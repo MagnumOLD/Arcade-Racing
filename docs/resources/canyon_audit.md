@@ -140,3 +140,30 @@ A/D route assignment, реальная стыковка road meshes и разм�
 - генератор: [build_canyon_zone_anchor_audit.py](../../tools/build_canyon_zone_anchor_audit.py).
 
 Это сужает поиск размещения: теперь известны отдельные мировые области обоих Touge-маршрутов, хотя полный набор transforms окружения и подтверждённая привязка дорожной геометрии всё ещё отсутствуют.
+
+
+## Дополнение от 2026-12-26: фактический импорт в Godot 4.8
+
+Проведён headless import test всех 38 DAE в отдельном временном проекте Godot 4.8. Все сцены загрузились и инстанцировались без ошибок.
+
+Итог по импортированным Godot Mesh resources:
+- 38 DAE scenes;
+- 76 MeshInstance3D nodes;
+- 230 surfaces;
+- 683 158 vertex entries;
+- 227 652 triangles;
+- UV присутствуют на всех 230 surfaces;
+- normals присутствуют на всех 230 surfaces.
+
+Выявлена причина прежних missing-texture errors: COLLADA-файлы содержали абсолютные Windows paths `E:/CARBON_MAP/textures` и `E:/Blender/Carbon/Textures`. Соответствующие DDS присутствуют, но Godot не мог разрешить старые пути. В тестовой копии все 204 `init_from` ссылки нормализованы к относительным `../Textures/...` путям; после этого missing-resource errors отсутствуют. Исходный ZIP и исходные DAE не менялись.
+
+Фактические triangle counts road meshes в Godot:
+- `RD_CTTOUGEA_ROAD_01`: 10 718;
+- `RD_CTTOUGEA_ROAD_02`: 7 920;
+- `RD_CTTOUGED_ROAD_01`: 18 720.
+
+Эти значения расходятся с прежней оценкой по raw COLLADA index arrays (14 600 / 10 712 / 25 312). Для runtime использовать пока Godot counts; старый способ подсчёта требует отдельной сверки.
+
+Полный отчёт: [godot_canyon_import_report.md](godot_canyon_import_report.md). Скрипт проверки: [godot_canyon_import_check.gd](../../tools/godot_canyon_import_check.gd). Нормализатор texture paths: [normalize_canyon_dae_texture_paths.py](../../tools/normalize_canyon_dae_texture_paths.py).
+
+Импорт геометрии и текстурных ресурсов подтверждён. Это ещё не подтверждает placement, стыковку road meshes, коллизии или готовность трассы к езде.
