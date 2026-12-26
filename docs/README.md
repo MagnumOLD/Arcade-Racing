@@ -24,7 +24,7 @@
 - [Аудит pivots и расположения колёс RX-7](resources/rx7_pivot_audit.md)
 - [Отчёт конвертации 3DS → OBJ](resources/vehicle_conversion_report.md)
 - [Manifest объектов Challenger](resources/challenger_mesh_manifest.csv)
-- [Список отсутствующих текстур каньона](resources/canyon_missing_texture_refs.txt)
+- [Исторические hash aliases текстур каньона (все разрешены)](resources/canyon_texture_aliases.txt)
 - [Manifest геометрии каньона](resources/canyon_mesh_manifest.csv)
 - [Модель физики NFS Underground 1](nfsu1_physics/physics_model.md)
 - [Архитектура переноса физики в Godot](godot_physics/port_architecture.md)
