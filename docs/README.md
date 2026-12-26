@@ -16,6 +16,8 @@
 - [Инвентаризация ресурсов](resources/asset_inventory.md)
 - [Аудит извлечённого каньона](resources/canyon_audit.md)
 - [Сверка placement JSON с полным индексом оригинального архива](resources/canyon_placement_audit.md)
+- [Полный recovery manifest каньона и source transforms](resources/canyon_recovery_manifest.md)
+- [Генератор CSV-манифестов каньона](../tools/build_canyon_recovery_manifest.py)
 - [Аудит материалов Challenger](resources/challenger_material_audit.md)
 - [Аудит осей и масштаба автомобилей](resources/vehicle_axis_scale_audit.md)
 - [Аудит pivots и расположения колёс RX-7](resources/rx7_pivot_audit.md)
