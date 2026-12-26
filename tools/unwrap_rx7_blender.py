@@ -81,7 +81,7 @@ def make_global_atlas(objects, angle_degrees, island_margin):
         island_margin=island_margin,
         area_weight=0.0,
         correct_aspect=True,
-        scale_to_bounds=False,
+        scale_to_bounds=True,
     )
     bpy.ops.object.mode_set(mode="OBJECT")
     bpy.context.view_layer.update()
@@ -175,6 +175,21 @@ def main():
             "max": [max(v[i] for v in values) for i in range(2)],
         }
 
+    uv_triangle_areas = []
+    for obj in mesh_objects:
+        layer = obj.data.uv_layers.active
+        for polygon in obj.data.polygons:
+            loop_indices = list(polygon.loop_indices)
+            if len(loop_indices) < 3:
+                continue
+            uv0 = layer.data[loop_indices[0]].uv
+            for i in range(1, len(loop_indices) - 1):
+                uv1 = layer.data[loop_indices[i]].uv
+                uv2 = layer.data[loop_indices[i + 1]].uv
+                area = abs((uv1.x - uv0.x) * (uv2.y - uv0.y) -
+                           (uv1.y - uv0.y) * (uv2.x - uv0.x)) * 0.5
+                uv_triangle_areas.append(float(area))
+
     output = Path(opts.output).resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action="SELECT")
@@ -197,6 +212,9 @@ def main():
         "total_polygons": sum(len(o.data.polygons) for o in mesh_objects),
         "objects_with_uv": sum(1 for o in mesh_objects if len(o.data.uv_layers) > 0),
         "total_uv_loops": len(uv_values),
+        "uv_triangle_count": len(uv_triangle_areas),
+        "uv_triangle_area_sum": sum(uv_triangle_areas),
+        "uv_degenerate_triangle_count": sum(1 for area in uv_triangle_areas if area < 1e-12),
         "uv_bounds": {"min": uv_min, "max": uv_max},
         "per_object_uv_bounds": object_uv_bounds,
         "wheel_nodes": {name: [round(float(v), 7) for v in bpy.data.objects[name].matrix_world.translation]
