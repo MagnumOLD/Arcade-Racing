@@ -7,7 +7,7 @@ func _initialize() -> void:
     call_deferred("_run")
 
 func _run() -> void:
-    var mesh_dir := DirAccess.open("res://assets/nfsc/Assets/Meshes")
+    var mesh_dir := DirAccess.open("res://nfsc/Assets/Meshes")
     if mesh_dir == null:
         push_error("Canyon mesh directory is missing")
         quit(2)
@@ -24,7 +24,7 @@ func _run() -> void:
     files.sort()
 
     for filename in files:
-        var resource_path := "res://assets/nfsc/Assets/Meshes/" + filename
+        var resource_path := "res://nfsc/Assets/Meshes/" + filename
         var packed := load(resource_path) as PackedScene
         if packed == null:
             failures.append(filename + ": failed to load PackedScene")
