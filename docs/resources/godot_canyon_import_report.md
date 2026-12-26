@@ -53,3 +53,14 @@ The original archive remains unchanged. The separate `nfsc-canyon-touge-godot-re
 - It does not yet test final visual materials in a rendered scene, only resource loading and mesh surface data.
 
 The next canyon task is to verify the two candidate route anchors and recover/derive placement transforms for the environment assets, then assemble and inspect a continuous route scene.
+
+
+## Candidate road scene validation
+
+Two road-only preview scenes were added to the Godot-ready resource project:
+- `CTTOUGEA_roads_candidate.tscn`: two CTTOUGEA road DAE scenes placed at the CTTOUGEA zone centre;
+- `CTTOUGED_road_candidate.tscn`: the CTTOUGED road DAE scene placed at the CTTOUGED zone centre.
+
+Both candidate scenes were loaded and instantiated in Godot 4.8. The CTTOUGEA main scene was also launched headlessly. The camera helper and DAE external-resource paths passed the validation workflow.
+
+The preview scenes preserve the candidate-only status of the zone-centre translations. They are intended for visual inspection, not as confirmed final route transforms. No terrain/forest/rock/bridge/tunnel placement or collision is included.
