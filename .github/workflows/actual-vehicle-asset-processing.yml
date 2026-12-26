@@ -54,13 +54,17 @@ jobs:
           MAX=$(find assets/challenger -type f -name 'CHALLENGERN.max' -print -quit)
           test -n "$RX7"
           test -n "$MAX"
+          CHALLENGER_DIR=$(dirname "$MAX")
+          mkdir -p "$CHALLENGER_DIR/maps"
+          find "$CHALLENGER_DIR" -maxdepth 1 -type f -iname '*.tga' -exec cp -n {} "$CHALLENGER_DIR/maps/" \\;
           echo "RX7_INPUT=$PWD/$RX7" >> "$GITHUB_ENV"
           echo "CHALLENGER_INPUT=$PWD/$MAX" >> "$GITHUB_ENV"
           {
             echo "SOURCE_EXTRACTION=PASS"
             echo "RX7_INPUT=$RX7"
             echo "CHALLENGER_INPUT=$MAX"
-            find assets/challenger -type f -printf '%P %s bytes\n' | sort
+            echo "TEXTURE_SEARCH_FOLDER=$CHALLENGER_DIR/maps"
+            find "$CHALLENGER_DIR/maps" -type f -printf '%f %s bytes\\n' | sort
           } | tee validation-logs/source-extraction.txt
 
       - name: Download Blender 4.5.13 LTS
@@ -103,6 +107,7 @@ jobs:
           "$BLENDER_BIN" --background --python-exit-code 1 \
             --python tools/import_challenger_maxdrop.py -- \
             --input "$CHALLENGER_INPUT" \
+            --units METERS \
             --output assets/challenger/CHALLENGERN_maxdrop_diagnostic.glb \
             --report validation-logs/challenger-maxdrop-report.json \
             2>&1 | tee validation-logs/challenger-maxdrop.log
@@ -120,11 +125,13 @@ jobs:
           assert rx["geometry_and_transforms_unchanged"] is True, rx
           assert set(rx["wheel_nodes"]) == {"t01", "t02", "t03", "t04"}, rx
           ch = json.loads(Path("validation-logs/challenger-maxdrop-report.json").read_text())
-          assert ch["mesh_objects"] > 0, ch
+          assert ch["mesh_objects"] == 49, ch
           assert ch["objects_with_uv"] == ch["mesh_objects"], ch
           assert all(ch["expected_wheel_nodes"].values()), ch
+          assert 4.0 <= max(ch["world_bounds_m"]["dimensions"]) <= 6.0, ch
+          assert 1.5 <= min(ch["world_bounds_m"]["dimensions"]) <= 2.8, ch
           print("RX7_ACTUAL_UV=PASS", rx["mesh_objects"], rx["total_vertices"], rx["total_polygons"])
-          print("CHALLENGER_ACTUAL_MAXDROP=PASS", ch["mesh_objects"], ch["total_vertices"], ch["total_polygons"], ch["material_count"])
+          print("CHALLENGER_ACTUAL_MAXDROP=PASS", ch["mesh_objects"], ch["total_vertices"], ch["total_polygons"], ch["world_bounds_m"]["dimensions"], "materials", ch["material_count"], "images", ch["images_loaded_count"])
           PY
 
       - name: Upload actual vehicle processing results
