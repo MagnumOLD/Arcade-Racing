@@ -31,6 +31,7 @@ var started := false
 var finished := false
 var headless_test_mode := false
 var headless_test_time := 0.0
+var headless_movement_verified := false
 var race_time := 0.0
 var forward_speed := 0.0
 var side_speed := 0.0
@@ -76,6 +77,12 @@ func _physics_process(delta: float) -> void:
 		return
 	if headless_test_mode:
 		headless_test_time += delta
+		if not headless_movement_verified and headless_test_time >= 1.4:
+			headless_movement_verified = true
+			if car.global_position.z > -2.0:
+				push_error("Arcade driving smoke test failed: the car did not move forward.")
+			else:
+				print("ARCADE_DRIVE_SMOKE_TEST_OK: car moved forward in Godot 4.8.")
 	_drive(delta)
 	_update_camera(delta)
 	_update_race(delta)
