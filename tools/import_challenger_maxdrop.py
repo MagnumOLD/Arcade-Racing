@@ -13,12 +13,24 @@ import sys
 from pathlib import Path
 
 import bpy
+from mathutils import Matrix, Vector
 from mathutils import Vector
 
 
 def args_after_separator():
     argv = sys.argv
     return argv[argv.index("--") + 1:] if "--" in argv else []
+
+
+def bounds_for_object(obj):
+    points = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
+    minimum = [min(float(p[i]) for p in points) for i in range(3)]
+    maximum = [max(float(p[i]) for p in points) for i in range(3)]
+    return {
+        "min": minimum,
+        "max": maximum,
+        "dimensions": [maximum[i] - minimum[i] for i in range(3)],
+    }
 
 
 def world_bounds(objects):
@@ -76,6 +88,43 @@ def main():
         raise RuntimeError(f"MaxDrop import did not finish: {result}")
 
     bpy.context.view_layer.update()
+    imported_mesh_objects = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    body = bpy.data.objects.get("Body")
+    if body is None:
+        raise RuntimeError("Canonical Body mesh is missing from the imported MAX scene")
+
+    # MaxDrop 1.3.0 leaves some identity-transform roots in the MAX file's
+    # source axis frame while applying the scene axis conversion to other
+    # roots. The four identity roots were checked against the paired 3DS OBJ:
+    # their vertices are still (length, width, height). Bring them into the
+    # same local frame and root transform as Body before exporting.
+    source_to_body = Matrix((
+        (1.0, 0.0, 0.0, 0.0),
+        (0.0, 0.0, 1.0, 0.0),
+        (0.0, -1.0, 0.0, 0.0),
+        (0.0, 0.0, 0.0, 1.0),
+    ))
+    axis_repaired_objects = []
+    body_matrix = body.matrix_world.copy()
+    for obj in imported_mesh_objects:
+        if obj is body:
+            continue
+        if all(abs(obj.matrix_world[row][col] - (1.0 if row == col else 0.0)) < 1e-6
+               for row in range(4) for col in range(4)):
+            obj.data.transform(source_to_body)
+            obj.matrix_world = body_matrix.copy()
+            axis_repaired_objects.append(obj.name)
+
+    removed_non_vehicle_objects = []
+    light_fx = bpy.data.objects.get("*Light FX*")
+    if light_fx is not None:
+        removed_non_vehicle_objects.append({
+            "name": light_fx.name,
+            "reason": "MaxDrop reports an unreadable Light FX primitive; it is a zero-area marker, not vehicle geometry.",
+        })
+        bpy.data.objects.remove(light_fx, do_unlink=True)
+
+    bpy.context.view_layer.update()
     mesh_objects = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     material_names = sorted({m.name for o in mesh_objects for m in o.data.materials if m})
     material_slots = sum(len(o.material_slots) for o in mesh_objects)
@@ -126,7 +175,11 @@ def main():
         "input": str(Path(opts.input).resolve()),
         "output": str(output),
         "units_override": opts.units,
+        "maxdrop_mesh_objects_before_cleanup": len(imported_mesh_objects),
         "mesh_objects": len(mesh_objects),
+        "axis_repaired_objects": sorted(axis_repaired_objects),
+        "removed_non_vehicle_objects": removed_non_vehicle_objects,
+        "per_object_bounds_m": {o.name: bounds_for_object(o) for o in mesh_objects},
         "total_vertices": sum(len(o.data.vertices) for o in mesh_objects),
         "total_polygons": sum(len(o.data.polygons) for o in mesh_objects),
         "objects_with_uv": sum(1 for o in mesh_objects if len(o.data.uv_layers) > 0),
