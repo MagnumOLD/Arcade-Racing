@@ -8,6 +8,8 @@ on:
       - 'tools/unwrap_rx7_blender.py'
       - 'tools/import_challenger_maxdrop.py'
       - 'tools/blender_toolchain_smoke_test.py'
+      - 'tools/3ds_to_obj.py'
+      - 'tools/test_3ds_to_obj_transparency.py'
       - '.github/workflows/blender-toolchain-validation.yml'
   workflow_dispatch:
 
@@ -27,6 +29,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: resource-preparation
+
+      - name: Test 3DS transparency conversion
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/test_3ds_to_obj_transparency.py
 
       - name: Download Blender 4.5.13 LTS
         shell: bash
