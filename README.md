@@ -1,42 +1,37 @@
 # Arcade Racing
 
-A personal arcade-driving prototype made with Godot 4.8.
+Личный аркадный гоночный проект на Godot 4.8. Новая версия подготавливается с чистой ресурсной и технической основы.
 
-## Current build
+## Текущая цель
 
-- Procedural canyon road with a sequence of bends, hairpins, cliff walls, intermittent barriers and a start/finish.
-- Third-person chase camera with speed-sensitive field of view.
-- Three different handling presets and distinct placeholder body shapes:
-  - Mazda RX-7 FD — lighter and more agile.
-  - Dodge Challenger — heavier, powerful and less eager to turn.
-  - BMW M3 GTR E46 — balanced, track-focused grip.
-- Custom arcade driving model: acceleration, braking, reverse, speed-sensitive steering, lateral grip, handbrake drift and recovery.
-- Speed, gear, RPM-style bar, race timer and route progress HUD.
-- One timed point-to-point canyon run.
-- Procedurally generated engine and tyre audio (prototype sound, not sampled vehicle recordings).
+- Одна извилистая трасса-каньон с опасными обрывами, узкими участками, быстрыми поворотами, шпильками и слепыми поворотами.
+- Mazda RX-7 FD3S и Dodge Challenger R/T — первые два автомобиля.
+- BMW M3 GTR E46 отложен до появления подходящей модели.
+- Управление с ориентиром на NFS Underground 1, с дополнительными референсами Underground 2, Most Wanted 2005 и Carbon.
+- Собственная модульная физическая модель, исследующая и воспроизводящая принципы NFS Underground 1.
+- Максимальное использование штатных возможностей Godot 4.8 без дублирования движка.
 
-The cars and canyon are currently built from procedural placeholder geometry. They are intentionally functional placeholders, not final-quality vehicle models or a finished environment art pass.
+## Текущий этап: подготовка ресурсов и физической спецификации
 
-## Controls
+См. [техническую документацию](docs/README.md).
 
-| Input | Action |
-|---|---|
-| W / Up | Accelerate |
-| S / Down | Brake / reverse |
-| A / Left | Steer left |
-| D / Right | Steer right |
-| Space | Handbrake |
-| R | Restart from the start |
-| Escape | Return to vehicle selection |
+- [Инвентаризация ресурсов](docs/resources/asset_inventory.md)
+- [Аудит каньона](docs/resources/canyon_audit.md)
+- [Модель физики NFSU1](docs/nfsu1_physics/physics_model.md)
+- [Архитектура физики Godot](docs/godot_physics/port_architecture.md)
+- [Спецификации автомобилей](docs/vehicle_specs/vehicle_specs.md)
+- [План тестирования физики](docs/testing/physics_test_plan.md)
 
-## Run
+## Важное о старом прототипе
 
-Open this folder in Godot 4.8 and press F6/F5, or run the Main.tscn scene.
+Существующая процедурная трасса, примитивные автомобили и прежняя упрощённая физика сохранены в этой ветке только как временный исторический материал. Они не являются основой новой версии. Не считать старые заглушки подготовленными игровыми ресурсами.
 
-## Development priorities
+## Правила разработки
 
-Driving feel comes first. The handling is an original arcade model, taking broad inspiration from classic arcade street racing rather than reproducing another game's physics or content.
-
-## Validation
-
-GitHub Actions runs a headless import/parse check and a short headless main-scene launch on pushes and pull requests.
+1. Сначала штатные средства Godot 4.8, затем собственный код при доказанной необходимости.
+2. Физика не зависит от визуальных моделей, камеры, UI или трассы.
+3. Характеристики каждого автомобиля хранятся отдельно от логики физики.
+4. Исходные архивы ресурсов сохраняются неизменными.
+5. Неподтверждённые характеристики и гипотезы явно маркируются.
+6. Не начинать интеграцию непроверенной геометрии или материалов.
+7. Проверять физические подсистемы в отдельной тестовой среде до сборки полноценной гонки.
