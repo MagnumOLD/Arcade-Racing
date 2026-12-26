@@ -5,11 +5,11 @@ extends Node3D
 func _ready() -> void:
     var camera := Camera3D.new()
     camera.name = "CandidatePreviewCamera"
+    add_child(camera)
     camera.position = zone_center + Vector3(0.0, 1700.0, 1700.0)
     camera.far = 6000.0
     camera.look_at(zone_center, Vector3.UP)
     camera.current = true
-    add_child(camera)
 
     var light := DirectionalLight3D.new()
     light.name = "PreviewSun"
