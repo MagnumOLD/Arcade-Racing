@@ -63,10 +63,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$BLENDER_BIN" --background --python tools/unwrap_rx7_blender.py -- \\
-            --input /tmp/rx7-uv-smoke-input.glb \\
-            --output /tmp/rx7-uv-smoke-output.glb \\
-            --report /tmp/rx7-uv-smoke-report.json \\
+          "$BLENDER_BIN" --background --python tools/unwrap_rx7_blender.py -- \
+            --input /tmp/rx7-uv-smoke-input.glb \
+            --output /tmp/rx7-uv-smoke-output.glb \
+            --report /tmp/rx7-uv-smoke-report.json \
             2>&1 | tee validation-logs/rx7-unwrap-smoke.log
           python3 - <<'PY'
           import json
@@ -84,14 +84,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$BLENDER_BIN" --background --python-exit-code 1 \\
-            --python /tmp/maxdrop-src/tests/smoke_import.py -- \\
-            /tmp/maxdrop-src/tests/fixtures/editable_mesh.max \\
-            /tmp/maxdrop-src/tests/fixtures/multi_uv.max \\
-            /tmp/maxdrop-src/tests/fixtures/instances.max \\
-            /tmp/maxdrop-src/tests/fixtures/units_mm.max \\
-            /tmp/maxdrop-src/tests/fixtures/hierarchy.max \\
-            /tmp/maxdrop-src/tests/fixtures/texmap_rules.max \\
+          "$BLENDER_BIN" --background --python-exit-code 1 \
+            --python /tmp/maxdrop-src/tests/smoke_import.py -- \
+            /tmp/maxdrop-src/tests/fixtures/editable_mesh.max \
+            /tmp/maxdrop-src/tests/fixtures/multi_uv.max \
+            /tmp/maxdrop-src/tests/fixtures/instances.max \
+            /tmp/maxdrop-src/tests/fixtures/units_mm.max \
+            /tmp/maxdrop-src/tests/fixtures/hierarchy.max \
+            /tmp/maxdrop-src/tests/fixtures/texmap_rules.max \
             2>&1 | tee validation-logs/maxdrop-fixtures.log
           grep -q 'IMPORT PASSED' validation-logs/maxdrop-fixtures.log
 
