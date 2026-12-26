@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fL --retry 3 \
-            https://download.blender.org/release/Blender4.5/blender-4.5.13-linux-x64.tar.xz \
+            https://mirror.blender.org/release/Blender4.5/blender-4.5.13-linux-x64.tar.xz \
             -o /tmp/blender.tar.xz
           mkdir -p /tmp/blender
           tar -xf /tmp/blender.tar.xz -C /tmp/blender
