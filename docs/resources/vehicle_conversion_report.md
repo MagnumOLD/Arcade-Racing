@@ -62,3 +62,12 @@ Godot 4.8 штатно импортирует glTF, DAE/COLLADA, OBJ и ряд �
 Поэтому OBJ из 3DS остаётся проверенным по геометрическим totals, но не является полным Challenger asset. Нельзя использовать его как окончательный source для колёс/тормозов без восстановления недостающих частей. MAX также содержит более богатую material metadata и texture dependencies; три external texture basenames отсутствуют в архиве (`CAMARO BRAKELIGHT.tga`, `LICENSE.tga`, `LICENSE MASK.tga`).
 
 Текущая стратегия: оставить 3DS OBJ как reference/backup, а MAX проверить совместимым importer/converter. Если MAX importer не даст надёжную геометрию и transforms, восстановить недостающие части вручную из проверенных source assets, а не считать их присутствующими.
+
+
+## Mazda RX-7: pivot-preserving GLB generated
+
+A separate `RX7_pivoted.glb` was generated from the audited OBJ plus `rx7_pivot_manifest.csv`. The output contains 164 geometry nodes and all 39 536 source triangles. The four wheel nodes `t01`–`t04` retain their exact pivot centres. Source millimetres and Z-up axes are converted to metres and Godot/glTF axes (X right, Y up, -Z forward).
+
+The GLB was reopened with Trimesh and round-trip checked: 164 geometry nodes, 39 536 triangles, extents 1.9101 × 1.2300 × 4.2878 m, and wheel pivot transforms intact. This is the first pivot-preserving RX-7 scene asset.
+
+Limitations remain: no UVs or textures exist in the source; MTL diffuse colours are provisional; glass opacity is not final; Godot 4.8 import and wheel animation remain untested. See [rx7_pivoted_gltf.md](rx7_pivoted_gltf.md).
