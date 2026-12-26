@@ -113,3 +113,12 @@ MAX Scene содержит семантические labels: `Body paint`, `Dec
 Это значит, что 3DS export не является полным эквивалентом MAX scene. Для дальнейшей интеграции Challenger нельзя считать один объект `TireFR` полной четырёхколёсной геометрией без восстановления трёх остальных колёс и их позиций. MAX остаётся более полным источником структуры, но пока не конвертирован и его node transforms не восстановлены.
 
 Полная таблица сравнения: [challenger_max_vs_3ds_object_diff.csv](challenger_max_vs_3ds_object_diff.csv).
+
+
+## Кандидат для импорта MAX: MaxDrop
+
+Найден актуальный независимый Blender importer [MaxDrop 1.3.0](https://jsiovn.github.io/maxdrop/), выпущенный 2026-12-24. Требует Blender 4.2+. Заявленная поддержка включает Editable Mesh/Poly, vertices/faces, material IDs, UV channels, smoothing groups, instances, hierarchy, scene units, Standard/Physical/Multi-Sub-Object materials и texture maps. Для старых сцен предусмотрен выбор text encoding для 3ds Max 2012 и старше.
+
+Это наиболее перспективный следующий способ проверить `CHALLENGERN.max`, но он **не тестировался на нашем файле 3ds Max 7.0**. Сам проект предупреждает, что версия 1.3.0 ещё не полная: часть modifiers/maps/lights упрощается или пропускается. Поэтому импорт должен быть проверен по объектам, колёсам, transforms, UV, material slots и найденным текстурам до использования результата в игре.
+
+План проверки: импортировать копию `CHALLENGERN.max` через MaxDrop с Units=Auto и доступной папкой TGA; сохранить текст MaxDrop Report; сравнить число объектов/вершин/граней с MAX metadata и 3DS export; отдельно проверить 4 wheel nodes и transforms; экспортировать в glTF только после успешной сверки. Если MaxDrop не поддержит Max 7.0 или потеряет нужные части, не считать его результат canonical.
