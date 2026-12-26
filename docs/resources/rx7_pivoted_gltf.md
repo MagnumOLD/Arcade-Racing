@@ -23,6 +23,7 @@ The GLB was reopened with Trimesh after export:
 - 39,536 triangles;
 - bounds approximately 1.9101 × 1.2300 × 4.2878 m;
 - four wheel pivot nodes survived;
+- each wheel mesh's local bounds centre is within approximately 0.036 mm of its pivot origin;
 - the `t01` node translation matches the audited source pivot.
 
 These extents agree with the RX-7 source geometry and published dimensions. The wheelbase remains 2.425 m and track between wheel pivot centres remains approximately 1.500 m.
