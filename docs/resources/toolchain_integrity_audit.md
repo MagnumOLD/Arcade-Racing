@@ -109,3 +109,16 @@ Corrective work:
 GitHub Actions run 52012533006 completed successfully. The new transparency regression step passed, as did the existing Blender 4.5.13, glTF round-trip, synthetic RX-7 unwrap pipeline, and MaxDrop 1.3.0 fixture checks. This is still a toolchain/regression result, not a run on the actual vehicle files.
 
 The remaining transfer issue is unchanged: the materialized files are local to the ChatGPT work session and the available GitHub connection exposes repository reads/writes and workflow-run inspection, but no binary upload or workflow-dispatch input mechanism. Therefore the actual RX-7 GLB unwrap and actual Challenger MAX import cannot yet be run in Actions. Do not mark those model-specific tasks complete.
+
+
+## Box transfer package verification (2026-12-27)
+
+The consolidated source package `Arcade-Racing-Box-transfer-package.zip` was uploaded to the connected Box account (13,956,232 bytes; Box file ID `2681378243207`). Box metadata confirms an open shared link with effective permission `can_download` and no password requirement.
+
+The package was then downloaded through the Box connector into the working session and verified locally:
+- ZIP integrity test passed with no corrupt members.
+- The archive contains the five expected source assets plus `SHA256SUMS.txt`.
+- All five source assets matched their recorded SHA-256 digests and byte sizes.
+- Package SHA-256: `bac1509a875bebf29cf4a5e2890cdcc4a0f4e64be787c464895f164f3a11e47d`.
+
+A dedicated GitHub Actions workflow was added on `resource-preparation` to test runner-side retrieval. The first run (52015957914) failed because Box's static download URL returned HTTP 403. A second attempt (52016018473) tested alternate routes: the static URL still returned 403, the shared page returned HTTP 200 but not a ZIP payload, and the Box content API returned HTTP 401 without OAuth credentials. Thus Box-to-session transfer and package integrity are verified, but anonymous Box-to-GitHub-runner transfer is not. Keep actual vehicle import/unwrap jobs blocked until a supported authenticated transfer route is configured; do not treat the CI download as complete.
