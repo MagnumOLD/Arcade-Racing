@@ -147,3 +147,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Workflow rerun trigger: source texture maps are staged beside CHALLENGERN.max/maps.
