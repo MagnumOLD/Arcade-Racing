@@ -12,7 +12,7 @@ Date: 2026-12-26. Engine: Godot 4.8.stable.official (6b1d9928d).
 
 ## Results
 
-<badge>PASS</badge> All 38 DAE scenes imported and instantiated successfully. No scene-load failures.
+**PASS** All 38 DAE scenes imported and instantiated successfully. No scene-load failures.
 
 | Metric | Result |
 |---|---:|
