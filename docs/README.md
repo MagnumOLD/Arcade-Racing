@@ -15,8 +15,10 @@
 
 - [Инвентаризация ресурсов](resources/asset_inventory.md)
 - [Аудит извлечённого каньона](resources/canyon_audit.md)
-- [Фактический импорт 38 DAE в Godot 4.8](resources/godot_canyon_import_report.md)
-- [Godot candidate road scenes](../tools/canyon_candidate_preview/README.md)
+- [Фактический импорт canyon DAE в Godot 4.8](resources/godot_canyon_import_report.md)
+- [Godot candidate road scenes CTTOUGEA/CTTOUGED](../tools/canyon_candidate_preview/README.md)
+- [Recovered TNDRIFTC Touge road candidate](../tools/touge_road_preview/README.md)
+- [Godot import validator for TNDRIFTC roads](../tools/godot_touge_import_check.gd)
 - [Сверка placement JSON с полным индексом оригинального архива](resources/canyon_placement_audit.md)
 - [Полный recovery manifest каньона и source transforms](resources/canyon_recovery_manifest.md)
 - [Генератор CSV-манифестов Palmont placements](../tools/build_canyon_recovery_manifest.py)
@@ -47,10 +49,10 @@
 - Challenger имеет UV на всех 38 объектах; назначение 56 материалов 30 TGA ещё не восстановлено. Исправлена ошибка fallback 3DS→MTL: 0% MAT_TRANSPARENCY теперь правильно даёт opacity 1.0; это не восстанавливает texture maps или недостающие MAX nodes.
 - RX-7 OBJ и 3DS не имеют UV; требуется UV-развёртка.
 - Для RX-7 подтверждены все 164 object pivots; четыре колеса имеют центры на базе 2 425 мм и колее 1 499,947 мм. OBJ сохраняет мировое расположение геометрии, но не сохраняет pivot hierarchy.
-- Canyon: все 38 DAE успешно импортированы в Godot 4.8; 76 MeshInstance3D, 230 surfaces, 227 652 imported triangles; все surfaces имеют UV и normals. 204 texture references нормализованы в рабочей копии, missing-resource errors — 0. Все 41 DDS присутствуют. Найдены world-space зоны CTTOUGEA/CTTOUGED и candidate road translations, но исходные transforms ещё не подтверждены.
+- Canyon: первоначальные 38 DAE успешно импортированы в Godot 4.8; 76 MeshInstance3D, 230 surfaces, 227 652 imported triangles; все surfaces имеют UV и normals. Дополнительно из полного NFSC-архива восстановлены два RD_TNDRIFTC_TOUGE road meshes, 121 связанных DDS-карт и 44 JSON. Два новых DAE успешно импортированы отдельно в Godot 4.8: 4 MeshInstance3D, 22 surfaces, 27 060 triangles, UV и normals на всех surfaces. Прямых placement transforms для TNDRIFTC road meshes в JSON нет; их размещение по zone centre остаётся кандидатом.
 - Отдельный аудит 2 097 ссылок в четырёх Palmont road/terrain groups подтвердил их наличие в полном индексе, но это широкий городской набор, включающий San Juan, а не список ресурсов одной canyon-трассы.
 - Документация модели NFSU1 и архитектуры переноса в Godot создана.
-- Godot 4.8 проверен через GitHub Actions: основной проект запускается; все 38 canyon DAE импортированы в отдельном тестовом проекте. Blender 4.5.13 + MaxDrop 1.3.0 smoke test пройден; фактический unwrap script проверен на синтетической машине с четырьмя wheel pivots, MaxDrop импортировал шесть representative .max fixtures. Реальный RX-7 GLB и конкретная Challenger MAX сцена ещё не обработаны: исходные бинарные файлы пока не доступны CI runner. Игровая физика и ресурсные модели не интегрированы.
+- Godot 4.8 проверен через GitHub Actions: основной проект запускается; все 38 canyon DAE импортированы в отдельном тестовом проекте. Blender 4.5.13 + MaxDrop 1.3.0 smoke test пройден; фактический unwrap script проверен на синтетической машине с четырьмя wheel pivots, MaxDrop импортировал шесть representative .max fixtures. Реальный RX-7 GLB и конкретная Challenger MAX сцена ещё не обработаны: исходные бинарные файлы пока не переданы CI runner. Игровая физика и ресурсные модели не интегрированы.
 - Не запускать старый процедурный прототип как критерий готовности новой версии.
 
 ## Принципы
