@@ -1,6 +1,11 @@
 name: Actual vehicle asset processing
 
 on:
+  push:
+    branches:
+      - resource-preparation
+    paths:
+      - '.github/workflows/actual-vehicle-asset-processing.yml'
   workflow_dispatch:
 
 permissions:
