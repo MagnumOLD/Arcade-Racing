@@ -1,0 +1,26 @@
+name: Godot validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  headless-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.8
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -O godot.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.8-stable_linux.x86_64
+
+      - name: Import and parse project
+        run: godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit
+
+      - name: Run main scene headlessly
+        run: godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 8
