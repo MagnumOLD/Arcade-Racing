@@ -12,11 +12,11 @@ from pathlib import Path
 
 
 HASH_PREFIX = re.compile(r"^(?:_x|0x)[0-9a-fA-F]{8}_", re.IGNORECASE)
-PATTERN = re.compile(r"(<init_from\\s*>)(.*?)(</init_from\\s*>)", re.IGNORECASE | re.DOTALL)
+PATTERN = re.compile(r"(<init_from\s*>)(.*?)(</init_from\s*>)", re.IGNORECASE | re.DOTALL)
 
 
 def normalize_reference(raw: str) -> str:
-    basename = raw.replace("\\\\", "/").split("/")[-1]
+    basename = raw.replace(chr(92), "/").split("/")[-1]
     basename = HASH_PREFIX.sub("", basename)
     if basename.lower().endswith("_dds"):
         basename = basename[:-4] + ".dds"
