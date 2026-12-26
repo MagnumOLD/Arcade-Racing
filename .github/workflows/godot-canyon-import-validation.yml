@@ -7,6 +7,7 @@ on:
     paths:
       - 'tools/godot_canyon_import_check.gd'
       - 'tools/normalize_canyon_dae_texture_paths.py'
+      - 'tools/canyon_candidate_preview/**'
       - '.github/workflows/godot-canyon-import-validation.yml'
   workflow_dispatch:
 
@@ -44,10 +45,12 @@ jobs:
           mkdir -p /tmp/canyon-test/assets
           cp -a /tmp/canyon-artifact/nfsc-canyon-touge/nfsc /tmp/canyon-test/assets/
           cp tools/godot_canyon_import_check.gd /tmp/canyon-test/validate_canyon.gd
+          cp tools/canyon_candidate_preview/* /tmp/canyon-test/
           cat > /tmp/canyon-test/project.godot <<'EOF'
           config_version=5
           [application]
           config/name="Arcade Racing Canyon Import Test"
+          run/main_scene="res://CTTOUGEA_roads_candidate.tscn"
           [rendering]
           renderer/rendering_method="gl_compatibility"
           EOF
@@ -97,12 +100,14 @@ jobs:
           report = json.loads(line.split('CANYON_DAE_IMPORT_SUMMARY=', 1)[1])
           assert report['dae_files_found'] == 38
           assert report['dae_scenes_loaded'] == 38
+          assert len(report['candidate_scenes']) == 2
+          assert [x['mesh_nodes'] for x in report['candidate_scenes']] == [4, 2]
           assert not report['failures'], report['failures']
           surfaces = sum(x['surfaces'] for x in report['results'])
           uv = sum(x['uv_surfaces'] for x in report['results'])
           normals = sum(x['normal_surfaces'] for x in report['results'])
           assert surfaces == uv == normals, (surfaces, uv, normals)
-          print(f"PASS: {surfaces} surfaces have UV and normals")
+          print(f"PASS: {surfaces} surfaces have UV and normals; candidate scenes: {report['candidate_scenes']}")
           PY
 
       - name: Upload import reports
