@@ -8,6 +8,7 @@ on:
       - '.github/workflows/actual-vehicle-asset-processing.yml'
       - 'tools/import_challenger_maxdrop.py'
       - 'tools/unwrap_rx7_blender.py'
+      - 'tools/build_rx7_pivoted_gltf.py'
   workflow_dispatch:
 
 permissions:
@@ -51,22 +52,43 @@ jobs:
           test -n "$CHALLENGER"
           unzip -q "$STAGE2" -d assets/rx7
           unzip -q "$CHALLENGER" -d assets/challenger
-          RX7=$(find assets/rx7 -type f -name 'RX7_pivoted.glb' -print -quit)
+          RX7_OBJ=$(find assets/rx7 -type f -name 'RX7.obj' -print -quit)
+          RX7_MTL=$(find assets/rx7 -type f -name 'RX7.mtl' -print -quit)
+          RX7_PIVOT=$(find assets/rx7 -type f -name 'rx7_pivot_manifest.csv' -print -quit)
           MAX=$(find assets/challenger -type f -name 'CHALLENGERN.max' -print -quit)
-          test -n "$RX7"
+          test -n "$RX7_OBJ"
+          test -n "$RX7_MTL"
+          test -n "$RX7_PIVOT"
           test -n "$MAX"
           CHALLENGER_DIR=$(dirname "$MAX")
           mkdir -p "$CHALLENGER_DIR/maps"
           find "$CHALLENGER_DIR" -maxdepth 1 -type f -iname '*.tga' -exec cp -n {} "$CHALLENGER_DIR/maps/" \;
-          echo "RX7_INPUT=$PWD/$RX7" >> "$GITHUB_ENV"
+          echo "RX7_OBJ=$PWD/$RX7_OBJ" >> "$GITHUB_ENV"
+          echo "RX7_MTL=$PWD/$RX7_MTL" >> "$GITHUB_ENV"
+          echo "RX7_PIVOT=$PWD/$RX7_PIVOT" >> "$GITHUB_ENV"
           echo "CHALLENGER_INPUT=$PWD/$MAX" >> "$GITHUB_ENV"
           {
             echo "SOURCE_EXTRACTION=PASS"
-            echo "RX7_INPUT=$RX7"
+            echo "RX7_OBJ=$RX7_OBJ"
+            echo "RX7_MTL=$RX7_MTL"
+            echo "RX7_PIVOT=$RX7_PIVOT"
             echo "CHALLENGER_INPUT=$MAX"
             echo "TEXTURE_SEARCH_FOLDER=$CHALLENGER_DIR/maps"
             find "$CHALLENGER_DIR/maps" -type f -printf '%f %s bytes\\n' | sort
           } | tee validation-logs/source-extraction.txt
+
+      - name: Rebuild RX-7 GLB with restored legacy material opacity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check numpy trimesh
+          python3 tools/build_rx7_pivoted_gltf.py \
+            --obj "$RX7_OBJ" \
+            --pivot-manifest "$RX7_PIVOT" \
+            --mtl "$RX7_MTL" \
+            --output assets/rx7/vehicles/mazda_rx7/RX7_pivoted_rebuilt.glb \
+            2>&1 | tee validation-logs/rx7-material-build.log
+          echo "RX7_INPUT=$PWD/assets/rx7/vehicles/mazda_rx7/RX7_pivoted_rebuilt.glb" >> "$GITHUB_ENV"
 
       - name: Download Blender 4.5.13 LTS
         shell: bash
@@ -127,6 +149,21 @@ jobs:
           assert rx["uv_triangle_area_sum"] > 0.05, rx
           assert rx["uv_degenerate_triangle_count"] == 0, rx
           assert set(rx["wheel_nodes"]) == {"t01", "t02", "t03", "t04"}, rx
+          import struct
+          glb = Path("assets/rx7/vehicles/mazda_rx7/RX7_uv_firstpass.glb").read_bytes()
+          offset = 12
+          document = None
+          while offset < len(glb):
+              size, kind = struct.unpack_from("<I4s", glb, offset)
+              offset += 8
+              chunk = glb[offset:offset + size]
+              offset += size
+              if kind == b"JSON":
+                  document = json.loads(chunk.decode("utf-8").rstrip(" \\x00"))
+                  break
+          assert document is not None, "RX-7 GLB JSON chunk missing"
+          transparent = [m for m in document.get("materials", []) if m.get("alphaMode") == "BLEND"]
+          assert transparent, "RX-7 GLB has no transparent materials after legacy MTL correction"
           ch = json.loads(Path("validation-logs/challenger-maxdrop-report.json").read_text())
           assert ch["mesh_objects"] == 48, ch
           assert ch["objects_with_uv"] == ch["mesh_objects"], ch
@@ -145,6 +182,7 @@ jobs:
         with:
           name: arcade-racing-actual-vehicle-processing
           path: |
+            assets/rx7/vehicles/mazda_rx7/RX7_pivoted_rebuilt.glb
             assets/rx7/vehicles/mazda_rx7/RX7_uv_firstpass.glb
             assets/challenger/CHALLENGERN_maxdrop_diagnostic.glb
             validation-logs/
