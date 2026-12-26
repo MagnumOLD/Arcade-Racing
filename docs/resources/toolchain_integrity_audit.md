@@ -82,3 +82,13 @@ GitHub Actions run 51978492660 completed successfully using official Blender 4.5
 - MaxDrop `import_scene.maxdrop` operator and required import properties: PASS.
 
 This confirms the toolchain and the API used by the two Blender scripts. It does **not** yet confirm RX-7 unwrap or import of the specific Challenger Max 7.0 scene. Those require the corresponding binary inputs to be accessible to the CI runner.
+
+
+## Extended Blender / MaxDrop validation
+
+GitHub Actions run 51979886006 passed after extending the smoke test:
+- The actual `unwrap_rx7_blender.py` script was executed on a disposable pivoted vehicle GLB containing a body and four named wheel nodes. It produced UVs for all 5 mesh objects and preserved the geometry topology, all object transforms and the four wheel pivot nodes.
+- MaxDrop's official `tests/smoke_import.py` was run against six representative fixtures: `editable_mesh.max`, `multi_uv.max`, `instances.max`, `units_mm.max`, `hierarchy.max`, and `texmap_rules.max`. The suite ended with `IMPORT PASSED`.
+- Imported fixture coverage included standard editable mesh, multi-UV, instances, unit scaling, hierarchy and multi-material/texture-map conversion.
+
+This verifies the RX-7 unwrap pipeline logic and MaxDrop 1.3.0 against representative fixtures. It still does not process the user's actual RX-7 GLB or the specific `CHALLENGERN.max` scene. The local vehicle archives have not been transferred to the runner, so those two model-specific jobs remain outstanding.
