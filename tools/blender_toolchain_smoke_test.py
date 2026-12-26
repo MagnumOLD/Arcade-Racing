@@ -3,6 +3,7 @@ import math
 import sys
 from pathlib import Path
 import bpy
+# Toolchain validation fixture; not a production asset.
 
 maxdrop_parent = Path(sys.argv[sys.argv.index("--") + 1])
 sys.path.insert(0, str(maxdrop_parent))
