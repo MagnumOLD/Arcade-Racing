@@ -11,6 +11,7 @@ the source MAX file. Review the report before treating the GLB as final.
 """
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -28,6 +29,15 @@ def main():
     parser.add_argument("--output", required=True)
     parser.add_argument("--report", required=True)
     opts = parser.parse_args(args_after_separator())
+
+    maxdrop_parent = os.environ.get("MAXDROP_PARENT")
+    if maxdrop_parent:
+        sys.path.insert(0, maxdrop_parent)
+    try:
+        import maxdrop
+        maxdrop.register()
+    except Exception as exc:
+        raise RuntimeError(f"Unable to register MaxDrop 1.3.0: {exc}") from exc
 
     if not hasattr(bpy.ops.import_scene, "maxdrop"):
         raise RuntimeError("MaxDrop operator is unavailable; install MaxDrop 1.3.0 in Blender")
