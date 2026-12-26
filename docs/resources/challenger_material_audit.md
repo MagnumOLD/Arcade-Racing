@@ -98,3 +98,18 @@ MAX Scene содержит семантические labels: `Body paint`, `Dec
 `CHALLENGERN BRAKELIGHT.tga`, `CHALLENGERN BRAKELIGHT GLASS.tga` и `CHALLENGERN BRAKELIGHT MASK.tga` присутствуют и могут быть кандидатами для проверки вместо отсутствующего Camaro brake-light reference, но прямое соответствие channel/material пока не доказано. Для `LICENSE.tga` и `LICENSE MASK.tga` прямых замен в архиве нет. Ничего не подменять автоматически.
 
 Этот этап прочитал OLE metadata и зависимости, но не декодировал proprietary scene graph, per-face material assignments, node transforms или geometry. Для использования MAX как canonical geometry source требуется проверить совместимый importer. Пока OBJ из 3DS остаётся единственным geometry export, проверенным по totals.
+
+
+## Сравнение MAX scene nodes с 3DS export
+
+Из `Scene` stream MAX извлечены 48 mesh/object node names. С объектами 3DS export совпадают 36 имён; 12 MAX nodes отсутствуют в 3DS, а 2 объекта 3DS (`RotorF`, `RotorR`) не имеют прямых одноимённых узлов в MAX.
+
+Критичные MAX-only части:
+- три дополнительных колеса: `TireRR`, `TireRL`, `TireFL` (в 3DS есть только `TireFR`);
+- четыре per-corner rotor nodes: `RotorFR`, `RotorRR`, `RotorRL`, `RotorFL` (в 3DS вместо них только `RotorF` и `RotorR`);
+- `BrakeFL`, `BrakeRL`;
+- `Hood Carbon`, `LicenseF`, `LicenseR`.
+
+Это значит, что 3DS export не является полным эквивалентом MAX scene. Для дальнейшей интеграции Challenger нельзя считать один объект `TireFR` полной четырёхколёсной геометрией без восстановления трёх остальных колёс и их позиций. MAX остаётся более полным источником структуры, но пока не конвертирован и его node transforms не восстановлены.
+
+Полная таблица сравнения: [challenger_max_vs_3ds_object_diff.csv](challenger_max_vs_3ds_object_diff.csv).
