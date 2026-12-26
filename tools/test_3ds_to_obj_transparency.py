@@ -2,11 +2,13 @@
 """Regression tests for 3DS transparency -> Wavefront MTL opacity conversion."""
 import importlib.util
 import struct
+import sys
 from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("3ds_to_obj.py")
 spec = importlib.util.spec_from_file_location("converter", SCRIPT)
 converter = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = converter
 spec.loader.exec_module(converter)
 
 
@@ -16,12 +18,8 @@ def chunk(chunk_id, payload):
 
 def material_with_transparency(value, floating=False):
     name = chunk(0xA000, b"TestMaterial\0")
-    if floating:
-        sub = chunk(0x0031, struct.pack("<f", value))
-    else:
-        sub = chunk(0x0030, struct.pack("<H", value))
-    transparency = chunk(0xA050, sub)
-    payload = name + transparency
+    sub = chunk(0x0031, struct.pack("<f", value)) if floating else chunk(0x0030, struct.pack("<H", value))
+    payload = name + chunk(0xA050, sub)
     return converter.parse_material(payload, 0, len(payload))
 
 
