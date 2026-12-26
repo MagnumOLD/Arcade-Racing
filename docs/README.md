@@ -16,6 +16,7 @@
 - [Инвентаризация ресурсов](resources/asset_inventory.md)
 - [Аудит извлечённого каньона](resources/canyon_audit.md)
 - [Аудит материалов Challenger](resources/challenger_material_audit.md)
+- [Аудит осей и масштаба автомобилей](resources/vehicle_axis_scale_audit.md)
 - [Manifest объектов Challenger](resources/challenger_mesh_manifest.csv)
 - [Список отсутствующих текстур каньона](resources/canyon_missing_texture_refs.txt)
 - [Manifest геометрии каньона](resources/canyon_mesh_manifest.csv)
