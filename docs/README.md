@@ -15,15 +15,24 @@
 
 - [Инвентаризация ресурсов](resources/asset_inventory.md)
 - [Аудит извлечённого каньона](resources/canyon_audit.md)
+- [Аудит материалов Challenger](resources/challenger_material_audit.md)
+- [Manifest объектов Challenger](resources/challenger_mesh_manifest.csv)
+- [Список отсутствующих текстур каньона](resources/canyon_missing_texture_refs.txt)
+- [Manifest геометрии каньона](resources/canyon_mesh_manifest.csv)
 - [Модель физики NFS Underground 1](nfsu1_physics/physics_model.md)
 - [Архитектура переноса физики в Godot](godot_physics/port_architecture.md)
 - [Спецификации автомобилей](vehicle_specs/vehicle_specs.md)
 - [План тестирования физики](testing/physics_test_plan.md)
 - [Стандарты подготовки ресурсов](resources/asset_pipeline.md)
 
-## Статус
+## Статус на 2026-12-26
 
-Документация и анализ каньона начаты. Автомобильные исходники не присутствуют в текущей рабочей папке, поэтому их нельзя считать проверенными повторно. Нельзя считать каньон восстановленным: извлечённые DAE и placement JSON пока не образуют подтверждённый полный комплект совпадающих ресурсов.
+- Исходный `ar.zip` восстановлен из Library; RX-7 и Challenger повторно проверены на уровне геометрии/UV/текстурных заголовков.
+- Challenger имеет UV на всех 38 объектах; назначение 56 материалов 30 TGA ещё не восстановлено.
+- RX-7 OBJ и 3DS не имеют UV; требуется UV-развёртка.
+- Каньон: 38 DAE проаудированы, 295 160 треугольников, 41/82 texture refs сопоставлены. Placement JSON пока не соответствует имеющемуся набору DAE.
+- Документация модели NFSU1 и архитектуры переноса в Godot создана.
+- Игровая физика и ресурсные модели ещё не интегрированы. Не запускать старый процедурный прототип как критерий готовности новой версии.
 
 ## Принципы
 
