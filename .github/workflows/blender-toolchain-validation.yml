@@ -46,15 +46,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fL --retry 3 \
-            https://github.com/jsiovn/maxdrop/releases/download/v1.3.0/maxdrop-1.3.0.zip \
-            -o /tmp/maxdrop.zip
-          mkdir -p /tmp/maxdrop-src
-          unzip -q /tmp/maxdrop.zip -d /tmp/maxdrop-src
-          MAXDROP_INIT=$(find /tmp/maxdrop-src -type f -path '*/maxdrop/__init__.py' | head -n1)
-          test -n "$MAXDROP_INIT"
-          MAXDROP_PARENT=$(dirname "$(dirname "$MAXDROP_INIT")")
-          echo "MAXDROP_PARENT=$MAXDROP_PARENT" >> "$GITHUB_ENV"
+          git clone --depth 1 --branch v1.3.0 https://github.com/jsiovn/maxdrop.git /tmp/maxdrop-src
+          test -f /tmp/maxdrop-src/maxdrop/__init__.py
+          echo "MAXDROP_PARENT=/tmp/maxdrop-src" >> "$GITHUB_ENV"
 
       - name: Run Blender UV, glTF and MaxDrop smoke tests
         shell: bash
