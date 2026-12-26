@@ -29,6 +29,8 @@ var selected_car := 0
 var yaw := 0.0
 var started := false
 var finished := false
+var headless_test_mode := false
+var headless_test_time := 0.0
 var race_time := 0.0
 var forward_speed := 0.0
 var side_speed := 0.0
@@ -61,7 +63,10 @@ func _ready() -> void:
 	_create_camera()
 	_create_audio()
 	_create_ui()
+	headless_test_mode = DisplayServer.get_name() == "headless"
 	_show_menu()
+	if headless_test_mode:
+		_start_game(0)
 
 func _process(_delta: float) -> void:
 	_update_audio()
@@ -69,6 +74,8 @@ func _process(_delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not started or car == null or finished:
 		return
+	if headless_test_mode:
+		headless_test_time += delta
 	_drive(delta)
 	_update_camera(delta)
 	_update_race(delta)
@@ -324,6 +331,8 @@ func _drive(delta: float) -> void:
 		_reset_car()
 
 	var throttle := Input.get_action_strength("accelerate")
+	if headless_test_mode:
+		throttle = 1.0 if headless_test_time < 1.0 else 0.0
 	var brake_input := Input.get_action_strength("brake")
 	var steer_input := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
 	var handbrake := Input.is_action_pressed("handbrake")
