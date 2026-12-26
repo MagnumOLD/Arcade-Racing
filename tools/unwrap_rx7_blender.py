@@ -79,7 +79,8 @@ def main():
         a, b = before[name], after[name]
         if a["vertices"] != b["vertices"] or a["polygons"] != b["polygons"]:
             raise RuntimeError(f"Geometry topology changed for {name}")
-        if any(abs(a["matrix_world"][row][col] - b["matrix_world"][row][col]) > 1e-7\n               for row in range(4) for col in range(4)):
+        if any(abs(a["matrix_world"][row][col] - b["matrix_world"][row][col]) > 1e-7
+               for row in range(4) for col in range(4)):
             raise RuntimeError(f"Object transform changed for {name}")
         if len(bpy.data.objects[name].data.uv_layers) == 0:
             raise RuntimeError(f"UV layer missing for {name}")
