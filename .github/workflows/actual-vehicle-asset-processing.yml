@@ -40,27 +40,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p assets/rx7 assets/challenger validation-logs
-          OUTER=$(find transfer -maxdepth 1 -type f -name '*.zip' -print -quit)
-          test -n "$OUTER"
-          mkdir -p transfer/outer
-          unzip -q "$OUTER" -d transfer/outer
-          INNER=$(find transfer/outer -maxdepth 1 -type f -name 'Arcade-Racing-Box-transfer-package.zip' -print -quit)
-          test -n "$INNER"
-          mkdir -p transfer/package
-          unzip -q "$INNER" -d transfer/package
-          STAGE2=transfer/package/sources/Arcade-Racing-prepared-vehicles-stage2.zip
-          CHALLENGER=transfer/package/sources/Arcade-Racing-Challenger-MaxDrop-test-pack.zip
-          test -s "$STAGE2"
-          test -s "$CHALLENGER"
+          mkdir -p assets/rx7 assets/challenger validation-logs transfer/package
+          PACKAGE=$(find transfer -maxdepth 1 -type f -name 'Arcade-Racing-Box-transfer-package.zip' -print -quit)
+          test -n "$PACKAGE"
+          unzip -q "$PACKAGE" -d transfer/package
+          STAGE2=$(find transfer/package -type f -name 'Arcade-Racing-prepared-vehicles-stage2.zip' -print -quit)
+          CHALLENGER=$(find transfer/package -type f -name 'Arcade-Racing-Challenger-MaxDrop-test-pack.zip' -print -quit)
+          test -n "$STAGE2"
+          test -n "$CHALLENGER"
           unzip -q "$STAGE2" -d assets/rx7
           unzip -q "$CHALLENGER" -d assets/challenger
-          test -s assets/rx7/vehicles/mazda_rx7/RX7_pivoted.glb
-          test -s assets/challenger/CHALLENGERN.max
-          echo "RX7_INPUT=$PWD/assets/rx7/vehicles/mazda_rx7/RX7_pivoted.glb" >> "$GITHUB_ENV"
-          echo "CHALLENGER_INPUT=$PWD/assets/challenger/CHALLENGERN.max" >> "$GITHUB_ENV"
-          echo "SOURCE_EXTRACTION=PASS" | tee validation-logs/source-extraction.txt
-          find assets/challenger -maxdepth 1 -type f -printf '%f %s bytes\n' | sort >> validation-logs/source-extraction.txt
+          RX7=$(find assets/rx7 -type f -name 'RX7_pivoted.glb' -print -quit)
+          MAX=$(find assets/challenger -type f -name 'CHALLENGERN.max' -print -quit)
+          test -n "$RX7"
+          test -n "$MAX"
+          echo "RX7_INPUT=$PWD/$RX7" >> "$GITHUB_ENV"
+          echo "CHALLENGER_INPUT=$PWD/$MAX" >> "$GITHUB_ENV"
+          {
+            echo "SOURCE_EXTRACTION=PASS"
+            echo "RX7_INPUT=$RX7"
+            echo "CHALLENGER_INPUT=$MAX"
+            find assets/challenger -type f -printf '%P %s bytes\n' | sort
+          } | tee validation-logs/source-extraction.txt
 
       - name: Download Blender 4.5.13 LTS
         shell: bash
