@@ -19,8 +19,22 @@ jobs:
           unzip -q godot.zip -d godot-bin
           chmod +x godot-bin/Godot_v4.8-stable_linux.x86_64
 
-      - name: Import and parse project
-        run: godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit
+      - name: Import and parse project (fail on engine errors)
+        shell: bash
+        run: |
+          set -o pipefail
+          godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit 2>&1 | tee editor-check.log
+          if grep -Eq 'SCRIPT ERROR|ERROR:' editor-check.log; then
+            echo "Godot reported script or project errors."
+            exit 1
+          fi
 
-      - name: Run main scene headlessly
-        run: godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 8
+      - name: Run main scene headlessly (fail on engine errors)
+        shell: bash
+        run: |
+          set -o pipefail
+          godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 8 2>&1 | tee runtime-check.log
+          if grep -Eq 'SCRIPT ERROR|ERROR:' runtime-check.log; then
+            echo "Godot reported runtime errors."
+            exit 1
+          fi
