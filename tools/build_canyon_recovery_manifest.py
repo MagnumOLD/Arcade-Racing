@@ -17,6 +17,7 @@ import argparse
 import csv
 import json
 import re
+from collections import defaultdict
 from pathlib import Path
 
 GROUPS = ("PalmontROADS", "PalmontTERRAIN", "PalmontSJROADS", "PalmontSJTERRAIN")
@@ -29,7 +30,7 @@ def read_index(path):
     if "\\n" in text and "\n" not in text:
         text = text.replace("\\n", "\n")
     for line in text.splitlines():
-        match = re.match(r"\\s*(\\d+)\\s+(levels/.*)", line)
+        match = re.match(r"\s*(\d+)\s+(levels/.*)", line)
         if match:
             files[match.group(2).lower()] = int(match.group(1))
     return files
@@ -47,6 +48,7 @@ def main():
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     rows = []
+    groups_by_path = defaultdict(set)
 
     for group in GROUPS:
         source = root / group / "items.level.json"
@@ -63,7 +65,7 @@ def main():
             size = indexed_files.get(archive_path)
             if size is None:
                 raise ValueError(f"{source}:{line_number}: not present in archive index: {shape}")
-            position = item.get("position") or ["", "", ""]
+            position = (item.get("position") or ["", "", ""])
             position = (position + ["", "", ""])[:3]
             scale = item.get("scale", "")
             rows.append({
@@ -80,6 +82,7 @@ def main():
                 "collision_type": item.get("collisionType", ""),
                 "render_enabled": item.get("isRenderEnabled", ""),
             })
+            groups_by_path[archive_path].add(group)
 
     unique = {}
     for row in rows:
@@ -96,11 +99,7 @@ def main():
         writer = csv.writer(handle)
         writer.writerow(("archive_path", "archive_bytes", "placement_group"))
         for path, size in sorted(unique.items()):
-            groups = ";".join(
-                group for group in GROUPS
-                if any(row["archive_path"] == path and row["group"] == group for row in rows)
-            )
-            writer.writerow((path, size, groups))
+            writer.writerow((path, size, ";".join(sorted(groups_by_path[path]))))
 
     print(f"Placements: {len(rows)}")
     print(f"Unique DAE paths: {len(unique)}")
