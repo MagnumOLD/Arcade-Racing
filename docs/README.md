@@ -17,7 +17,8 @@
 - [Аудит извлечённого каньона](resources/canyon_audit.md)
 - [Сверка placement JSON с полным индексом оригинального архива](resources/canyon_placement_audit.md)
 - [Полный recovery manifest каньона и source transforms](resources/canyon_recovery_manifest.md)
-- [Генератор CSV-манифестов каньона](../tools/build_canyon_recovery_manifest.py)
+- [Генератор CSV-манифестов Palmont placements](../tools/build_canyon_recovery_manifest.py)
+- [Генератор mapping COLLADA texture aliases](../tools/build_canyon_texture_manifest.py)
 - [Аудит материалов Challenger](resources/challenger_material_audit.md)
 - [Аудит осей и масштаба автомобилей](resources/vehicle_axis_scale_audit.md)
 - [Аудит pivots и расположения колёс RX-7](resources/rx7_pivot_audit.md)
@@ -37,7 +38,8 @@
 - Challenger имеет UV на всех 38 объектах; назначение 56 материалов 30 TGA ещё не восстановлено. Создан визуальный лист всех 30 текстур.
 - RX-7 OBJ и 3DS не имеют UV; требуется UV-развёртка.
 - Для RX-7 подтверждены все 164 object pivots; четыре колеса имеют центры на базе 2 425 мм и колее 1 499,947 мм. OBJ сохраняет мировое расположение геометрии, но не сохраняет pivot hierarchy.
-- Каньон: 38 DAE проаудированы, 295 160 треугольников, 41/82 texture refs сопоставлены. Дополнительная сверка полного индекса подтвердила наличие всех 2 097 DAE-ссылок четырёх route-related placement groups в исходном архиве; текущий пакет из 38 DAE их не содержит.
+- Canyon candidate assets: 38 DAE проаудированы, 295 160 треугольников. Все 204 COLLADA texture-reference occurrences (82 raw strings) сводятся к 41 уникальному DDS; все 41 уже присутствуют в пакете. Все 38 DAE объявляют meter + Z_UP. Их placement transforms пока не найдены.
+- Отдельный аудит 2 097 ссылок в четырёх Palmont road/terrain groups подтвердил их наличие в полном индексе, но это широкий городской набор, включающий San Juan, а не список ресурсов одной canyon-трассы.
 - Документация модели NFSU1 и архитектуры переноса в Godot создана.
 - Игровая физика и ресурсные модели ещё не интегрированы. Godot 4.8 и Blender в текущем рабочем окружении отсутствуют, поэтому импорт/UV unwrap не объявляются проверенными.
 - Не запускать старый процедурный прототип как критерий готовности новой версии.
