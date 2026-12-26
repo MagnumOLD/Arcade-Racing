@@ -12,7 +12,7 @@ var car_mesh_root: Node3D
 var camera: Camera3D
 var speed := 0.0
 var lateral_speed := 0.0
-var yaw := PI
+var yaw := 0.0
 var started := false
 var menu_layer: CanvasLayer
 var menu_panel: PanelContainer
@@ -133,7 +133,7 @@ func _create_car() -> void:
 	car = CharacterBody3D.new()
 	car.name = "PlayerCar"
 	car.position = Vector3(0, 1.0, 4)
-	car.rotation.y = PI
+	car.rotation.y = 0.0
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.9, 1.1, 4.2)
@@ -250,7 +250,7 @@ func _update_camera(delta: float) -> void:
 
 func _reset_car() -> void:
 	car.global_position = Vector3(0, 1.0, 4)
-	yaw = PI
+	yaw = 0.0
 	car.rotation.y = yaw
 	velocity = Vector3.ZERO
 	speed = 0.0
