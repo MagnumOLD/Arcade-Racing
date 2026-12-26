@@ -53,3 +53,12 @@ Godot 4.8 штатно импортирует glTF, DAE/COLLADA, OBJ и ряд �
 - README с ограничениями и импортными заметками.
 
 Оригинальные архивы не изменялись. Подготовленные модели не включены в публичный Git-репозиторий автоматически.
+
+
+## Дополнение: 3DS export Challenger неполный относительно MAX
+
+Повторное чтение `CHALLENGERN.max` показало 48 mesh/object node names против 38 объектов в `CHALLENGERN.3ds`. Совпадают 36 имён; 12 MAX nodes отсутствуют в 3DS, включая `TireRR`, `TireRL`, `TireFL`, per-corner rotors, два brake objects и license/hood-carbon parts. В 3DS присутствуют объединённые `RotorF` и `RotorR`, которых нет под такими именами в MAX.
+
+Поэтому OBJ из 3DS остаётся проверенным по геометрическим totals, но не является полным Challenger asset. Нельзя использовать его как окончательный source для колёс/тормозов без восстановления недостающих частей. MAX также содержит более богатую material metadata и texture dependencies; три external texture basenames отсутствуют в архиве (`CAMARO BRAKELIGHT.tga`, `LICENSE.tga`, `LICENSE MASK.tga`).
+
+Текущая стратегия: оставить 3DS OBJ как reference/backup, а MAX проверить совместимым importer/converter. Если MAX importer не даст надёжную геометрию и transforms, восстановить недостающие части вручную из проверенных source assets, а не считать их присутствующими.
