@@ -6,6 +6,8 @@ on:
       - resource-preparation
     paths:
       - 'tools/godot_canyon_import_check.gd'
+      - 'tools/normalize_canyon_dae_texture_paths.py'
+      - 'docs/resources/canyon_texture_reference_manifest.csv'
       - '.github/workflows/godot-canyon-import-validation.yml'
   workflow_dispatch:
 
@@ -51,6 +53,10 @@ jobs:
           renderer/rendering_method="gl_compatibility"
           EOF
           test "$(find /tmp/canyon-test/assets/nfsc/Assets/Meshes -maxdepth 1 -name '*.dae' | wc -l)" -eq 38
+          python3 tools/normalize_canyon_dae_texture_paths.py \\
+            --mesh-dir /tmp/canyon-test/assets/nfsc/Assets/Meshes \\
+            --texture-dir /tmp/canyon-test/assets/nfsc/Assets/Textures \\
+            --manifest docs/resources/canyon_texture_reference_manifest.csv
 
       - name: Download Godot 4.8 stable
         shell: bash
