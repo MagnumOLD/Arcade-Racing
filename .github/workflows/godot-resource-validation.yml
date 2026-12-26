@@ -1,0 +1,70 @@
+name: Godot 4.8 resource project validation
+
+on:
+  push:
+    branches:
+      - resource-preparation
+    paths:
+      - 'project.godot'
+      - 'Main.tscn'
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'assets/**'
+      - 'tools/**'
+      - '.github/workflows/godot-resource-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-resource-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout resource-preparation
+        uses: actions/checkout@v4
+        with:
+          ref: resource-preparation
+
+      - name: Download Godot 4.8 stable
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip \
+            -o /tmp/godot.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --version
+
+      - name: Import project and parse resources
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p validation-logs
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --editor --path "$GITHUB_WORKSPACE" --quit \
+            2>&1 | tee validation-logs/editor-import.log
+
+      - name: Launch main project scene
+        shell: bash
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path "$GITHUB_WORKSPACE" --quit-after 3 \
+            2>&1 | tee validation-logs/runtime-launch.log
+
+      - name: Upload validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-4.8-resource-validation
+          path: validation-logs/
+          if-no-files-found: warn
+          retention-days: 14
