@@ -56,8 +56,8 @@
 - 76 COLLADA geometry blocks;
 - 678 152 position vertices по массивам COLLADA;
 - 295 160 треугольников, подсчитанных по индексным массивам;
-- 82 texture references;
-- 41 соответствующий файл текстуры извлечён, 41 reference остаётся без файла;
+- 204 вхождения COLLADA `init_from`, 82 уникальные raw reference strings;
+- после hash/path-нормализации это 41 уникальный физический DDS, и все 41 уже присутствуют в пакете;
 - JSON-файлы содержат как данные уровня, так и placement groups большого Palmont City.
 
 Важное ограничение: **38 извлечённых DAE не совпадают по basename с именами мешей, на которые ссылаются placement JSON.** Например, в `PalmontROADS/items.level.json` встречаются `RD_CT_ROAD_01.dae`, `RD_CT_ROAD_02.dae` и другие, тогда как в архиве присутствуют `RD_CTTOUGEA_ROAD_01.dae`, `RD_CTTOUGEA_ROAD_02.dae` и `RD_CTTOUGED_ROAD_01.dae`. Прямое сопоставление basename дало 0 совпадений для проверенных CT placement records. Это может означать неполный экспорт, другой набор имён/версий или отсутствующие исходные меши. До разрешения этого расхождения нельзя заявлять, что трасса восстановлена.
@@ -124,7 +124,7 @@ OBJ:
 - В 3DS материалы называются `Material#0`…`Material#55`; текстурные map chunks и пути к TGA в этом файле не найдены.
 - Все 30 TGA проверены по заголовкам: 24/32-bit, преимущественно 32-bit RLE (TGA type 10) или uncompressed (type 2). Есть skin/decal 2048×2048, interior 512×512, rim 512×512, tire 256×256, light maps, masks и прочие вспомогательные карты.
 - `CHALLENGERN.bak` имеет те же totals (38/12 764/17 452/12 764), но размер отличается на 1 байт, а имя объекта `BLight` отличается от `BLightR`. Не считать файлы идентичными без дальнейшего сравнения.
-- `CHALLENGERN.max` — бинарный 3ds Max compound file. В текущей среде его корректное открытие не выполнено; не утверждать, что материалы из MAX восстановлены.
+- `CHALLENGERN.max` — OLE/CFB 3ds Max 7.0 scene. Metadata and texture paths are readable; geometry/scene graph remain unparsed.
 
 Подробный объектный manifest: `challenger_mesh_manifest.csv`.
 
