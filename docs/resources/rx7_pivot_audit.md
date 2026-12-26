@@ -48,3 +48,8 @@ OBJ retains the assembled vertex coordinates but does not retain per-object pivo
 A re-check of the supplied prepared package found that the previous RX-7 MTL had 97 materials with `d 0.000000` and four partially transparent entries. Since Wavefront MTL `d` means opacity while the source 3DS `MAT_TRANSPARENCY` chunk means transparency, the working-copy MTL was corrected by inversion. Its resulting opacity histogram is: 97 materials at 1.0, and one each at 0.5, 0.25, 0.75 and 0.7.
 
 The original RX-7 3DS file was not among the currently materialized source files, so the RX-7 values could not be independently re-parsed from the original chunk data in this pass. The corrected MTL is included in the separate corrected working package. The GLB remains a geometry/pivot preparation asset; its material alpha mode has not been validated in Godot and is not accepted as a final transparent-material implementation.
+
+
+## Re-check of the materialized GLB (2026-12-27)
+
+The actual supplied `RX7_pivoted.glb` was loaded with Trimesh in the current work session. It contains 164 geometry nodes, 39,536 triangles, and bounds/extents of approximately 1.910095 × 1.230000 × 4.287777 m. No geometry node has UV coordinates (0/164). This confirms that the real model still needs UV generation; the earlier CI run only validated the unwrap script on a synthetic five-object GLB and is not evidence that this vehicle has been unwrapped. The standalone verification is recorded in [challenger_3ds_reconversion_2026-12-27.md](challenger_3ds_reconversion_2026-12-27.md).
