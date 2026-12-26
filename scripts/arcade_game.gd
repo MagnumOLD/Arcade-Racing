@@ -281,7 +281,7 @@ func _build_car_visual(preset: Dictionary) -> void:
 			cylinder.radial_segments = 20
 			wheel.mesh = cylinder
 			wheel.rotation.z = PI / 2.0
-			wheel.position = Vector3(x * (body_width * 0.5 + 0.02), 0.38, z)
+			wheel.position = Vector3(x * (body_width * 0.5 + 0.02), 0.455, z)
 			wheel.material_override = dark_material
 			car_mesh_root.add_child(wheel)
 			var hub := MeshInstance3D.new()
