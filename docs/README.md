@@ -49,7 +49,7 @@
 - Canyon: все 38 DAE успешно импортированы в Godot 4.8; 76 MeshInstance3D, 230 surfaces, 227 652 imported triangles; все surfaces имеют UV и normals. 204 texture references нормализованы в рабочей копии, missing-resource errors — 0. Все 41 DDS присутствуют. Найдены world-space зоны CTTOUGEA/CTTOUGED и candidate road translations, но исходные transforms ещё не подтверждены.
 - Отдельный аудит 2 097 ссылок в четырёх Palmont road/terrain groups подтвердил их наличие в полном индексе, но это широкий городской набор, включающий San Juan, а не список ресурсов одной canyon-трассы.
 - Документация модели NFSU1 и архитектуры переноса в Godot создана.
-- Godot 4.8 проверен через GitHub Actions: основной проект запускается; все 38 canyon DAE импортированы в отдельном тестовом проекте. Blender/MaxDrop import, RX-7 UV unwrap и Godot import обеих машин ещё не выполнены. Игровая физика и ресурсные модели не интегрированы.
+- Godot 4.8 проверен через GitHub Actions: основной проект запускается; все 38 canyon DAE импортированы в отдельном тестовом проекте. Blender 4.5.13 + MaxDrop 1.3.0 smoke test пройден (Smart UV, glTF round-trip, MaxDrop operator). Фактический RX-7 unwrap и импорт конкретной Challenger MAX сцены ещё не выполнены, поскольку исходные бинарные файлы пока не доступны CI runner. Игровая физика и ресурсные модели не интегрированы.
 - Не запускать старый процедурный прототип как критерий готовности новой версии.
 
 ## Принципы
