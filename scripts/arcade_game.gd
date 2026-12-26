@@ -23,6 +23,7 @@ var route_total_length := 0.0
 var car: CharacterBody3D
 var car_mesh_root: Node3D
 var camera: Camera3D
+var wheel_nodes: Array[MeshInstance3D] = []
 var current_preset: Dictionary = {}
 var selected_car := 0
 var yaw := 0.0
@@ -229,6 +230,7 @@ func _build_car_visual(preset: Dictionary) -> void:
 	car_mesh_root.name = "CarVisual"
 	car.add_child(car_mesh_root)
 
+	wheel_nodes.clear()
 	var body_color: Color = preset["color"]
 	var dark_material := _material(Color(0.035, 0.045, 0.055), 0.38)
 	var glass_material := _material(Color(0.035, 0.09, 0.13), 0.22)
@@ -284,6 +286,7 @@ func _build_car_visual(preset: Dictionary) -> void:
 			wheel.position = Vector3(x * (body_width * 0.5 + 0.02), 0.455, z)
 			wheel.material_override = dark_material
 			car_mesh_root.add_child(wheel)
+			wheel_nodes.append(wheel)
 			var hub := MeshInstance3D.new()
 			var hub_mesh := CylinderMesh.new()
 			hub_mesh.top_radius = 0.19
@@ -295,6 +298,7 @@ func _build_car_visual(preset: Dictionary) -> void:
 			hub.position = wheel.position
 			hub.material_override = trim_material
 			car_mesh_root.add_child(hub)
+			wheel_nodes.append(hub)
 
 func _add_car_box(size: Vector3, pos: Vector3, material: Material) -> void:
 	var instance := MeshInstance3D.new()
@@ -383,6 +387,13 @@ func _drive(delta: float) -> void:
 
 	car.rotation.y = yaw
 	var speed_ratio := clampf(absf(forward_speed) / float(current_preset["top_speed"]), 0.0, 1.0)
+	var target_roll := steer_input * speed_ratio * 0.10 + clampf(side_speed / 24.0, -0.08, 0.08)
+	var target_pitch := (throttle - brake_input) * speed_ratio * 0.045
+	var body_smooth := 1.0 - exp(-8.0 * delta)
+	car_mesh_root.rotation.z = lerpf(car_mesh_root.rotation.z, target_roll, body_smooth)
+	car_mesh_root.rotation.x = lerpf(car_mesh_root.rotation.x, target_pitch, body_smooth)
+	for wheel in wheel_nodes:
+		wheel.rotate_object_local(Vector3.UP, -forward_speed * delta / 0.39)
 	camera.fov = lerpf(camera.fov, 76.0 + speed_ratio * 9.0, delta * 2.0)
 
 func _update_camera(delta: float) -> void:
