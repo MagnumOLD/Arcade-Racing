@@ -48,29 +48,39 @@ jobs:
               if len(roads) != 2:
                   raise SystemExit(f"Expected both touge road meshes, found {[i.filename for i in roads]}")
               selected = {i.filename: i for i in roads}
-              texture_names = set()
+              texture_refs = set()
+              texture_stems = set()
               for road in roads:
-                  raw = z.read(road)
-                  root = ET.fromstring(raw)
+                  root = ET.fromstring(z.read(road))
                   for node in root.iter():
                       if node.tag.rsplit("}", 1)[-1] == "init_from" and node.text:
-                          texture_names.add(PurePosixPath(node.text.strip().replace("\\\\", "/")).name.casefold())
+                          raw_ref = node.text.strip().replace("\\\\", "/")
+                          texture_refs.add(raw_ref)
+                          base = PurePosixPath(raw_ref).name.casefold()
+                          base = re.sub(r"^0x[0-9a-f]+_", "", base)
+                          base = re.sub(r"\\.(dds|png)$", "", base)
+                          base = re.sub(r"_(d|n|m|r|ao|o)$", "", base)
+                          texture_stems.add(base)
               textures = []
-              for name in sorted(texture_names):
-                  item = by_name.get(name)
-                  if item:
+              for item in files:
+                  if not item.filename.casefold().endswith(".dds"):
+                      continue
+                  base = PurePosixPath(item.filename).name.casefold()
+                  if any(base.startswith(stem + suffix) for stem in texture_stems for suffix in ("_", ".", " ")) or base in texture_stems:
                       selected[item.filename] = item
-                      textures.append({"name": name, "archive_path": item.filename, "size": item.file_size})
+                      textures.append({"archive_path": item.filename, "size": item.file_size})
               json_hits = []
+              all_json = []
               for item in files:
                   if not item.filename.casefold().endswith(".json"):
                       continue
+                  selected[item.filename] = item
+                  all_json.append({"archive_path": item.filename, "size": item.file_size})
                   try:
                       data = z.read(item).decode("utf-8", "ignore")
                   except Exception:
                       continue
                   if any(n.casefold() in data.casefold() for n in target_names) or "TNDRIFTC_TOUGE" in data.upper():
-                      selected[item.filename] = item
                       json_hits.append({"archive_path": item.filename, "size": item.file_size})
               for item in selected.values():
                   target = os.path.join(out, *PurePosixPath(item.filename).parts)
@@ -85,9 +95,11 @@ jobs:
                   "source_archive": "nfsc.zip",
                   "archive_entries": len(files),
                   "road_meshes": [{"archive_path": i.filename, "size": i.file_size} for i in roads],
-                  "dae_texture_refs": sorted(texture_names),
+                  "dae_texture_refs": sorted(texture_refs),
+                  "texture_stems": sorted(texture_stems),
                   "resolved_textures": textures,
                   "json_reference_hits": json_hits,
+                  "all_json_files": all_json,
                   "extracted_files": manifest,
                   "notes": "Only exact touge road meshes, their directly referenced textures, and JSON files mentioning the touge roads were extracted. Presence of these assets does not by itself prove route placement."
               }
@@ -95,7 +107,7 @@ jobs:
                   json.dump(report, f, indent=2)
               with open(os.path.join(out, "recovery-report.md"), "w") as f:
                   f.write("# NFS Carbon touge road recovery\\n\\n")
-                  f.write(f"- Archive entries: {len(files)}\\n- Road meshes: {len(roads)}\\n- Texture references: {len(texture_names)}\\n- Resolved textures: {len(textures)}\\n- JSON reference hits: {len(json_hits)}\\n- Extracted files: {len(manifest)}\\n\\n")
+                  f.write(f"- Archive entries: {len(files)}\\n- Road meshes: {len(roads)}\\n- Texture stems: {len(texture_stems)}\\n- Related DDS maps: {len(textures)}\\n- JSON files extracted: {len(all_json)}\\n- JSON reference hits: {len(json_hits)}\\n- Extracted files: {len(manifest)}\\n\\n")
                   f.write("## Road meshes\\n")
                   for road in roads: f.write(f"- {road.filename} ({road.file_size} bytes)\\n")
                   f.write("\\n## JSON reference hits\\n")
