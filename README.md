@@ -1,30 +1,42 @@
 # Arcade Racing
 
-A small personal arcade-driving prototype built with Godot 4.8.
+A personal arcade-driving prototype made with Godot 4.8.
 
-## Current prototype
+## Current build
 
-- Procedural canyon test road and surrounding rock walls.
-- Third-person chase camera.
-- Three selectable handling presets: Mazda RX-7 FD, Dodge Challenger, BMW M3 GTR.
-- Arcade driving model with acceleration, braking, reverse, speed-sensitive steering, handbrake and controllable drift.
-- Basic speed / gear / tachometer HUD.
+- Procedural canyon road with a sequence of bends, hairpins, cliff walls, intermittent barriers and a start/finish.
+- Third-person chase camera with speed-sensitive field of view.
+- Three different handling presets and distinct placeholder body shapes:
+  - Mazda RX-7 FD — lighter and more agile.
+  - Dodge Challenger — heavier, powerful and less eager to turn.
+  - BMW M3 GTR E46 — balanced, track-focused grip.
+- Custom arcade driving model: acceleration, braking, reverse, speed-sensitive steering, lateral grip, handbrake drift and recovery.
+- Speed, gear, RPM-style bar, race timer and route progress HUD.
+- One timed point-to-point canyon run.
+- Procedurally generated engine and tyre audio (prototype sound, not sampled vehicle recordings).
 
-The first pass uses procedural placeholder geometry so the project can be driven immediately without waiting for external vehicle or environment assets. Replace the placeholders with properly licensed models and environment assets as the project develops.
+The cars and canyon are currently built from procedural placeholder geometry. They are intentionally functional placeholders, not final-quality vehicle models or a finished environment art pass.
 
 ## Controls
 
-- W / Up: accelerate
-- S / Down: brake / reverse
-- A / D or Left / Right: steer
-- Space: handbrake
-- R: reset car
-- Escape: return to the vehicle selection menu
+| Input | Action |
+|---|---|
+| W / Up | Accelerate |
+| S / Down | Brake / reverse |
+| A / Left | Steer left |
+| D / Right | Steer right |
+| Space | Handbrake |
+| R | Restart from the start |
+| Escape | Return to vehicle selection |
 
 ## Run
 
-Open the project folder in Godot 4.8 and run the project (F6/F5).
+Open this folder in Godot 4.8 and press F6/F5, or run the Main.tscn scene.
 
 ## Development priorities
 
-Driving feel comes first. The handling is an original arcade model, primarily inspired by the responsiveness and drift balance of classic arcade street racers. No existing game's branding or assets are included.
+Driving feel comes first. The handling is an original arcade model, taking broad inspiration from classic arcade street racing rather than reproducing another game's physics or content.
+
+## Validation
+
+GitHub Actions runs a headless import/parse check and a short headless main-scene launch on pushes and pull requests.
