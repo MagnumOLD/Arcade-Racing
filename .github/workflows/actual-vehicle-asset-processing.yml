@@ -6,6 +6,7 @@ on:
       - resource-preparation
     paths:
       - '.github/workflows/actual-vehicle-asset-processing.yml'
+      - 'tools/import_challenger_maxdrop.py'
   workflow_dispatch:
 
 permissions:
