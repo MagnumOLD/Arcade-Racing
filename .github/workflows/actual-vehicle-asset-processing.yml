@@ -126,11 +126,13 @@ jobs:
           assert rx["geometry_and_transforms_unchanged"] is True, rx
           assert set(rx["wheel_nodes"]) == {"t01", "t02", "t03", "t04"}, rx
           ch = json.loads(Path("validation-logs/challenger-maxdrop-report.json").read_text())
-          assert ch["mesh_objects"] == 49, ch
+          assert ch["mesh_objects"] == 48, ch
           assert ch["objects_with_uv"] == ch["mesh_objects"], ch
           assert all(ch["expected_wheel_nodes"].values()), ch
+          assert {"Hood", "USpoiler", "Interior", "Driver"}.issubset(set(ch["axis_repaired_objects"])), ch
+          assert any(x["name"] == "*Light FX*" for x in ch["removed_non_vehicle_objects"]), ch
           assert 4.0 <= max(ch["world_bounds_m"]["dimensions"]) <= 6.0, ch
-          assert 1.5 <= min(ch["world_bounds_m"]["dimensions"]) <= 2.8, ch
+          assert 1.3 <= min(ch["world_bounds_m"]["dimensions"]) <= 2.3, ch
           print("RX7_ACTUAL_UV=PASS", rx["mesh_objects"], rx["total_vertices"], rx["total_polygons"])
           print("CHALLENGER_ACTUAL_MAXDROP=PASS", ch["mesh_objects"], ch["total_vertices"], ch["total_polygons"], ch["world_bounds_m"]["dimensions"], "materials", ch["material_count"], "images", ch["images_loaded_count"])
           PY
