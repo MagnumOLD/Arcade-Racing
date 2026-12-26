@@ -55,7 +55,6 @@ jobs:
           python3 tools/normalize_canyon_dae_texture_paths.py \
             --mesh-dir /tmp/canyon-test/assets/nfsc/Assets/Meshes \
             --texture-dir /tmp/canyon-test/assets/nfsc/Assets/Textures \
-            --manifest docs/resources/canyon_texture_reference_manifest.csv
 
       - name: Download Godot 4.8 stable
         shell: bash
