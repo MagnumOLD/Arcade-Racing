@@ -6,6 +6,7 @@ on:
       - resource-preparation
     paths:
       - ".github/workflows/box-asset-transfer-validation.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,38 +15,25 @@ jobs:
   download-and-verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Download Box transfer package
+      - name: Check Box token configuration
+        env:
+          BOX_ACCESS_TOKEN: ${{ secrets.BOX_ACCESS_TOKEN }}
+        run: |
+          if [[ -z "$BOX_ACCESS_TOKEN" ]]; then
+            echo "::error::Add BOX_ACCESS_TOKEN in repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+      - name: Download Box transfer package using authenticated API
         shell: bash
+        env:
+          BOX_ACCESS_TOKEN: ${{ secrets.BOX_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
-          static_url="https://app.box.com/shared/static/28bhrt9ef66oat2bwjjfiftpkw501tbn.zip"
-          shared_url="https://app.box.com/s/28bhrt9ef66oat2bwjjfiftpkw501tbn"
-          target="Arcade-Racing-Box-transfer-package.zip"
-
-          try_download() {
-            local label="$1"
-            shift
-            local code
-            code="$(curl --silent --show-error --location --retry 1 \
-              --user-agent "Mozilla/5.0 (compatible; GitHubActions/1.0)" \
-              --output "$target.tmp" --write-out "%{http_code}" "$@" || true)"
-            echo "$label: HTTP ${code:-curl-error}"
-            if [[ "$code" == "200" ]] && unzip -tq "$target.tmp" >/dev/null 2>&1; then
-              mv "$target.tmp" "$target"
-              return 0
-            fi
-            rm -f "$target.tmp"
-            return 1
-          }
-
-          try_download "Box static direct" "$static_url?download=1" ||
-          try_download "Box shared page" "$shared_url?download=1" ||
-          try_download "Box API shared-link content" \
-            -H "BoxApi: shared_link=$shared_url" \
-            "https://api.box.com/2.0/files/2681378243207/content" ||
-          { echo "All anonymous Box download routes failed"; exit 1; }
-
-          actual_size="$(stat -c '%s' "$target")"
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Authorization: Bearer ${BOX_ACCESS_TOKEN}" \
+            "https://api.box.com/2.0/files/2681378243207/content" \
+            --output Arcade-Racing-Box-transfer-package.zip
+          actual_size="$(stat -c '%s' Arcade-Racing-Box-transfer-package.zip)"
           echo "Downloaded size: $actual_size bytes"
           test "$actual_size" -eq 13956232
       - name: Verify ZIP integrity and inventory
@@ -56,10 +44,8 @@ jobs:
           echo "=== Archive inventory ==="
           unzip -Z1 Arcade-Racing-Box-transfer-package.zip | tee archive-inventory.txt
           python - <<'PY'
-          from pathlib import Path
           import zipfile
-
-          archive = Path("Arcade-Racing-Box-transfer-package.zip")
+          archive = "Arcade-Racing-Box-transfer-package.zip"
           with zipfile.ZipFile(archive) as zf:
               bad = zf.testzip()
               if bad:
