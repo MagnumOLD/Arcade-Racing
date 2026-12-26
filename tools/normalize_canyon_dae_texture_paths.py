@@ -26,7 +26,7 @@ def main():
 
     mesh_dir = Path(args.mesh_dir)
     texture_dir = Path(args.texture_dir)
-    pattern = re.compile(r"(<init_from\\s*>)(.*?)(</init_from\\s*>)", re.IGNORECASE | re.DOTALL)
+    pattern = re.compile(r"(<init_from\s*>)(.*?)(</init_from\s*>)", re.IGNORECASE | re.DOTALL)
     total = 0
     patched_files = 0
     unresolved = []
@@ -55,7 +55,7 @@ def main():
             total += count
 
     if unresolved:
-        raise SystemExit("Unresolved COLLADA texture references:\\n" + "\\n".join(unresolved[:50]))
+        raise SystemExit("Unresolved COLLADA texture references:\n" + "\n".join(unresolved[:50]))
     if patched_files != 38 or total != 204:
         raise SystemExit(f"Expected 204 references in 38 DAE files; got {total} in {patched_files}")
     print(f"PASS: normalized {total} COLLADA texture references across {patched_files} DAE files")
