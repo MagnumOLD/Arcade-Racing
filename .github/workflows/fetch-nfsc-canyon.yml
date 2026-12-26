@@ -18,7 +18,7 @@ jobs:
       - name: Download original archive from Google Drive
         run: |
           python -m pip install --disable-pip-version-check gdown
-          gdown --fuzzy "https://drive.google.com/file/d/10EpF20NvK3V_YClst7JH9owfThBO8PBU/view?usp=sharing" -O nfsc.zip
+          gdown "10EpF20NvK3V_YClst7JH9owfThBO8PBU" -O nfsc.zip
           test -s nfsc.zip
           ls -lh nfsc.zip
 
