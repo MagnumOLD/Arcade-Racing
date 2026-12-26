@@ -18,10 +18,36 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 --retry-delay 2 \
-            "https://app.box.com/shared/static/28bhrt9ef66oat2bwjjfiftpkw501tbn.zip" \
-            --output Arcade-Racing-Box-transfer-package.zip
-          test "$(stat -c '%s' Arcade-Racing-Box-transfer-package.zip)" -eq 13956232
+          static_url="https://app.box.com/shared/static/28bhrt9ef66oat2bwjjfiftpkw501tbn.zip"
+          shared_url="https://app.box.com/s/28bhrt9ef66oat2bwjjfiftpkw501tbn"
+          target="Arcade-Racing-Box-transfer-package.zip"
+
+          try_download() {
+            local label="$1"
+            shift
+            local code
+            code="$(curl --silent --show-error --location --retry 1 \
+              --user-agent "Mozilla/5.0 (compatible; GitHubActions/1.0)" \
+              --output "$target.tmp" --write-out "%{http_code}" "$@" || true)"
+            echo "$label: HTTP ${code:-curl-error}"
+            if [[ "$code" == "200" ]] && unzip -tq "$target.tmp" >/dev/null 2>&1; then
+              mv "$target.tmp" "$target"
+              return 0
+            fi
+            rm -f "$target.tmp"
+            return 1
+          }
+
+          try_download "Box static direct" "$static_url?download=1" ||
+          try_download "Box shared page" "$shared_url?download=1" ||
+          try_download "Box API shared-link content" \
+            -H "BoxApi: shared_link=$shared_url" \
+            "https://api.box.com/2.0/files/2681378243207/content" ||
+          { echo "All anonymous Box download routes failed"; exit 1; }
+
+          actual_size="$(stat -c '%s' "$target")"
+          echo "Downloaded size: $actual_size bytes"
+          test "$actual_size" -eq 13956232
       - name: Verify ZIP integrity and inventory
         shell: bash
         run: |
