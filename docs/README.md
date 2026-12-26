@@ -19,6 +19,11 @@
 - [Полный recovery manifest каньона и source transforms](resources/canyon_recovery_manifest.md)
 - [Генератор CSV-манифестов Palmont placements](../tools/build_canyon_recovery_manifest.py)
 - [Генератор mapping COLLADA texture aliases](../tools/build_canyon_texture_manifest.py)
+- [Извлечение CTTOUGEA/CTTOUGED zone anchors](../tools/build_canyon_zone_anchor_audit.py)
+- [Проверка целостности canyon resource pack](../tools/validate_canyon_resource_pack.py)
+- [Координаты canyon route zones](resources/canyon_route_zone_anchors.csv)
+- [Кандидатные world bounds road meshes](resources/canyon_road_candidate_placements.csv)
+- [Аудит toolchain и integrity ресурсов](resources/toolchain_integrity_audit.md)
 - [Аудит материалов Challenger](resources/challenger_material_audit.md)
 - [Внешние texture dependencies из CHALLENGERN.max](resources/challenger_max_texture_dependencies.csv)
 - [Сравнение MAX nodes и 3DS objects Challenger](resources/challenger_max_vs_3ds_object_diff.csv)
@@ -41,7 +46,7 @@
 - Challenger имеет UV на всех 38 объектах; назначение 56 материалов 30 TGA ещё не восстановлено. Создан визуальный лист всех 30 текстур.
 - RX-7 OBJ и 3DS не имеют UV; требуется UV-развёртка.
 - Для RX-7 подтверждены все 164 object pivots; четыре колеса имеют центры на базе 2 425 мм и колее 1 499,947 мм. OBJ сохраняет мировое расположение геометрии, но не сохраняет pivot hierarchy.
-- Canyon candidate assets: 38 DAE проаудированы, 295 160 треугольников. Все 204 COLLADA texture-reference occurrences (82 raw strings) сводятся к 41 уникальному DDS; все 41 уже присутствуют в пакете. Все 38 DAE объявляют meter + Z_UP. Их placement transforms пока не найдены.
+- Canyon candidate assets: 38 DAE проаудированы, 295 160 треугольников. Все 204 COLLADA texture-reference occurrences (82 raw strings) сводятся к 41 уникальному DDS; все 41 уже присутствуют в пакете. Все 38 DAE объявляют meter + Z_UP. В корневом MissionGroup найдены trigger zones CTTOUGEA и CTTOUGED с мировыми координатами; подготовлены candidate translations и world bounds road meshes. Это ориентиры, не подтверждённые исходные transforms — требуется проверка в 3D-сцене.
 - Отдельный аудит 2 097 ссылок в четырёх Palmont road/terrain groups подтвердил их наличие в полном индексе, но это широкий городской набор, включающий San Juan, а не список ресурсов одной canyon-трассы.
 - Документация модели NFSU1 и архитектуры переноса в Godot создана.
 - Игровая физика и ресурсные модели ещё не интегрированы. Godot 4.8 и Blender в текущем рабочем окружении отсутствуют, поэтому импорт/UV unwrap не объявляются проверенными.
