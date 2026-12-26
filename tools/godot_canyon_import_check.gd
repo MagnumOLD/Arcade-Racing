@@ -42,10 +42,31 @@ func _run() -> void:
             failures.append(filename + ": imported scene contains no usable mesh geometry")
         holder.free()
 
+    var candidate_results: Array[Dictionary] = []
+    for candidate_path in [
+        "res://CTTOUGEA_roads_candidate.tscn",
+        "res://CTTOUGED_road_candidate.tscn"
+    ]:
+        var candidate := load(candidate_path) as PackedScene
+        if candidate == null:
+            failures.append(candidate_path + ": candidate scene failed to load")
+            continue
+        var candidate_instance := candidate.instantiate()
+        var candidate_holder := Node3D.new()
+        root.add_child(candidate_holder)
+        candidate_holder.add_child(candidate_instance)
+        var candidate_meshes: Array[MeshInstance3D] = []
+        _collect_meshes(candidate_instance, candidate_meshes)
+        candidate_results.append({"scene": candidate_path, "mesh_nodes": candidate_meshes.size()})
+        if candidate_meshes.is_empty():
+            failures.append(candidate_path + ": candidate scene contains no meshes")
+        candidate_holder.free()
+
     print("CANYON_DAE_IMPORT_SUMMARY=" + JSON.stringify({
         "godot_version": Engine.get_version_info(),
         "dae_files_found": files.size(),
         "dae_scenes_loaded": results.size(),
+        "candidate_scenes": candidate_results,
         "failures": failures,
         "results": results
     }))
