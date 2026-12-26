@@ -62,6 +62,11 @@
 6. Сверить road graph и геометрию в тестовой сцене.
 7. Только после проверки непрерывности дороги готовить игровые коллизии.
 
+## Подробные manifests
+
+- `canyon_mesh_manifest.csv` — каждый из 38 DAE, число geometry blocks, position vertices, triangles, material symbols и размер исходного файла.
+- `canyon_missing_texture_refs.txt` — точный список 41 неразрешённой texture reference.
+
 ## Импорт в Godot
 
 Предпочтительный порядок:
