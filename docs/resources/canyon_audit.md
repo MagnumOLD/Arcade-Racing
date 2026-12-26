@@ -167,3 +167,6 @@ A/D route assignment, реальная стыковка road meshes и разм�
 Полный отчёт: [godot_canyon_import_report.md](godot_canyon_import_report.md). Скрипт проверки: [godot_canyon_import_check.gd](../../tools/godot_canyon_import_check.gd). Нормализатор texture paths: [normalize_canyon_dae_texture_paths.py](../../tools/normalize_canyon_dae_texture_paths.py).
 
 Импорт геометрии и текстурных ресурсов подтверждён. Это ещё не подтверждает placement, стыковку road meshes, коллизии или готовность трассы к езде.
+
+
+Дополнительно созданы две road-only candidate scenes в Godot-ready пакете: `CTTOUGEA_roads_candidate.tscn` и `CTTOUGED_road_candidate.tscn`. Обе сцены загружаются и инстанцируются в Godot 4.8; CTTOUGEA candidate main scene также успешно запускается headless. Это даёт проверяемую точку для визуальной проверки относительного положения дорожных мешей, но не подтверждает, что zone-centre translations совпадают с исходными transforms.
