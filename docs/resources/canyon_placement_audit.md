@@ -1,0 +1,47 @@
+# Canyon placement-to-mesh audit
+
+Date: 2026-12-26.
+
+## Corrected finding
+
+The earlier audit compared the placement JSON only against the 38 DAE files extracted into `nfsc-canyon-touge-textures.zip`. That comparison correctly found no exact basename matches, but it did **not** establish that the referenced meshes were absent from the original Palmont archive.
+
+A separate archive index, `nfsc-archive-index.zip`, contains the complete file listing for the original archive:
+- 28,686 files;
+- 8,966 DAE meshes;
+- 19,670 DDS textures;
+- 3,362,131,849 bytes uncompressed.
+
+The index confirms that every mesh referenced by the four route-related placement groups below exists in the original archive's `levels/nfsc/Assets/Meshes/` directory.
+
+| Placement group | Unique DAE references | Placement records | Present in original archive index | Present in current 38-mesh package |
+|---|---:|---:|---:|---:|
+| PalmontROADS | 530 | 530 | 530 | 0 |
+| PalmontTERRAIN | 1,421 | 1,421 | 1,421 | 0 |
+| PalmontSJROADS | 48 | 48 | 48 | 0 |
+| PalmontSJTERRAIN | 98 | 98 | 98 | 0 |
+| **Total** | **2,097** | **2,097** | **2,097** | **0** |
+
+The 38 extracted DAE files are a separate CTTOUGEA/CTTOUGED subset. They are not the meshes named by these placement records. They must not be substituted by filename similarity or treated as a complete route.
+
+## What this establishes
+
+- Placement records are not orphaned: the referenced mesh files are present in the original archive inventory.
+- The current extracted package is incomplete for reconstructing the placement groups.
+- The archive index supplies exact paths and uncompressed file sizes, but it does not contain mesh or texture bytes.
+- The placement JSON is newline-delimited JSON (one object per line), not a single JSON array/document.
+- The first-pass position and rotation values remain in source coordinate space. Axis handedness, units, rotation conversion and world scale still require a known-object validation before placement in Godot.
+
+## Next extraction step
+
+Retrieve the original archive or selectively extract the referenced DAE files and their material/texture dependencies using the exact paths in the index. Prioritize:
+1. road geometry from `PalmontROADS` and `PalmontSJROADS`;
+2. terrain, cliffs, tunnels, bridges and road-adjacent structures from the two terrain groups;
+3. only then secondary props and remaining city-wide groups.
+
+Do not import all 2,097 meshes blindly into the game. First classify the route-critical subset, resolve its material dependencies, validate source transforms, and establish continuous road geometry. Use Godot 4.8's native COLLADA importer for the first import test; keep collision geometry separate from render meshes.
+
+## Reproducible manifest
+
+A generated CSV accompanies this audit outside the repository: `canyon_placement_mesh_manifest.csv`. It records the placement group, referenced mesh name, placement count, original archive size, first source transform and source JSON line for all 2,097 unique references.
+
