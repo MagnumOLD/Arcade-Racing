@@ -1,0 +1,73 @@
+# Resource preparation — toolchain and integrity check
+
+Date: 2026-12-26. Branch: `resource-preparation`.
+
+## Runtime availability in this work session
+
+The working environment has Python 3.13, NumPy, Trimesh and Pillow. It does **not** have Blender, Godot 4.8, or the `bpy` module. Network access from the local execution container is unavailable, so installing Blender or downloading the engine here is not possible.
+
+Consequences:
+- archive integrity and static geometry checks can be performed here;
+- Blender automation scripts can be prepared and syntax-checked;
+- actual Blender/MaxDrop import and Godot runtime import must not be reported as completed until run in an environment containing those applications.
+
+## Verified input packages
+
+The following local packages passed ZIP CRC validation (`ZipFile.testzip() == None`):
+
+| Package | Size | Members | SHA-256 |
+|---|---:|---:|---|
+| Prepared vehicles stage 2 | 4,802,671 bytes | 50 | `ca8a863e30f5a745ae84d44b31107ae625ed2e3dc121a2da2b2674e75d5e06df` |
+| Challenger MaxDrop test pack | 1,879,176 bytes | 34 | `0ad5e7d943044c88cb82dc94cbfeb0ec5f4c1243e32390ca068b8798291aff7f` |
+| Canyon audit results | 641,021 bytes | 9 | `7f4c1f378057a8e9b04606bec5c47277ecdf9bb4189b2812dede0ccc67e1b9c1` |
+
+The Challenger test pack contains `CHALLENGERN.max` (2,084,352 bytes), `CHALLENGERN.3ds` (513,916 bytes), and all 30 TGA files from the recovered vehicle archive.
+
+## RX-7 GLB static validation
+
+The actual `RX7_pivoted.glb` from the stage-2 package was reopened with Trimesh:
+
+- 164 mesh geometries and 164 geometry nodes;
+- 39,536 triangles;
+- 118,608 exported triangle-corner vertices;
+- bounds: 1.910095 × 1.230000 × 4.287777 m;
+- four wheel pivot nodes `t01`–`t04` present;
+- all four wheel mesh local-bounds centres are within approximately 0.036 mm of their node origins;
+- **zero geometry objects have UV coordinates**.
+
+The zero-UV finding is expected from the source audit. The GLB is a geometry/pivot deliverable, not yet a textured vehicle. It has not been imported into Godot in this session.
+
+## Blender automation added
+
+Two repeatable scripts are now in `tools/`:
+
+### `unwrap_rx7_blender.py`
+
+Uses Blender's built-in Smart UV Project on all RX-7 mesh objects in multi-object edit mode. It is designed to create a single packed first-pass atlas while preserving object names, geometry topology, transforms and wheel origins. It writes a JSON report and exports a new GLB.
+
+The result is only a first-pass unwrap. Seams, distortion, texel density and texture painting still need visual review; do not overwrite the source GLB.
+
+### `import_challenger_maxdrop.py`
+
+Calls the MaxDrop operator in Blender, requests automatic scene units, UVs and materials, keeps supported modifiers, captures the MaxDrop report, checks expected four wheel node names and exports a diagnostic GLB plus JSON report.
+
+It does not fabricate missing parts or assign guessed textures. A successful script exit is not enough by itself: compare the report with the MAX metadata and visually inspect the scene.
+
+## MaxDrop compatibility finding
+
+MaxDrop 1.3.0 requires Blender 4.2 or newer and explicitly provides a text-encoding option for files saved by 3ds Max 2012 or older. Its documented import includes Editable Mesh/Poly geometry, material IDs, UV channels, smoothing groups, instances, hierarchy, scene units and Standard/Physical/Multi/Sub-Object materials.
+
+This makes the 3ds Max 7.0 file a reasonable test candidate, but it does not guarantee that every node, modifier or texture map in this specific scene will import. The official MaxDrop page labels 1.3.0 as stable but incomplete and documents unsupported modifiers/maps. The import report is therefore a required acceptance artifact.
+
+Source: https://jsiovn.github.io/maxdrop/
+
+## Canyon status remains unchanged
+
+The integrity check does not resolve the canyon placement problem. The 38 CTTOUGEA/CTTOUGED DAE candidates still have no matching placement transforms in the four broad Palmont placement groups. The 2,097 broad Palmont road/terrain references are not a canyon-only list. Do not mark the canyon reconstructed.
+
+## Next acceptance gates
+
+1. Run `unwrap_rx7_blender.py` with Blender 4.2+; inspect the UV atlas and verify geometry/pivots unchanged.
+2. Run `import_challenger_maxdrop.py` against the supplied MAX and retain its MaxDrop Report; compare four wheel nodes, counts, transforms, UVs and material maps.
+3. Import both outputs into Godot 4.8 and validate scene hierarchy, scale, materials and wheel pivots.
+4. Only then mark either vehicle as engine-validated.
