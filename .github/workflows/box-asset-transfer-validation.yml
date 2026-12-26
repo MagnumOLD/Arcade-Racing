@@ -62,3 +62,5 @@ jobs:
           path: Arcade-Racing-Box-transfer-package.zip
           if-no-files-found: error
           retention-days: 7
+
+# Re-run after BOX_ACCESS_TOKEN was added to repository secrets.
