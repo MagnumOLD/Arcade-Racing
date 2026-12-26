@@ -15,6 +15,7 @@
 
 - [Инвентаризация ресурсов](resources/asset_inventory.md)
 - [Аудит извлечённого каньона](resources/canyon_audit.md)
+- [Фактический импорт 38 DAE в Godot 4.8](resources/godot_canyon_import_report.md)
 - [Сверка placement JSON с полным индексом оригинального архива](resources/canyon_placement_audit.md)
 - [Полный recovery manifest каньона и source transforms](resources/canyon_recovery_manifest.md)
 - [Генератор CSV-манифестов Palmont placements](../tools/build_canyon_recovery_manifest.py)
