@@ -85,6 +85,25 @@ jobs:
             --headless --path /tmp/canyon-test --script res://validate_canyon.gd \
             2>&1 | tee validation-logs/scene-inspection.log
           grep -q 'CANYON_DAE_IMPORT_SUMMARY=' validation-logs/scene-inspection.log
+          if grep -q 'ERROR: Failed loading resource' validation-logs/editor-import.log; then
+            echo 'Missing Godot resource detected during import' >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          log = Path('validation-logs/scene-inspection.log').read_text(encoding='utf-8')
+          line = next(x for x in log.splitlines() if 'CANYON_DAE_IMPORT_SUMMARY={' in x)
+          report = json.loads(line.split('CANYON_DAE_IMPORT_SUMMARY=', 1)[1])
+          assert report['dae_files_found'] == 38
+          assert report['dae_scenes_loaded'] == 38
+          assert not report['failures'], report['failures']
+          surfaces = sum(x['surfaces'] for x in report['results'])
+          uv = sum(x['uv_surfaces'] for x in report['results'])
+          normals = sum(x['normal_surfaces'] for x in report['results'])
+          assert surfaces == uv == normals, (surfaces, uv, normals)
+          print(f"PASS: {surfaces} surfaces have UV and normals")
+          PY
 
       - name: Upload import reports
         if: always()
