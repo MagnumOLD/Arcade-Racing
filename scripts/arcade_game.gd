@@ -146,16 +146,16 @@ func _create_track() -> void:
 
 		_add_static_box(Vector3(TRACK_WIDTH, 0.7, length + 2.0), center + Vector3(0, -0.35, 0), Vector3(0, angle, 0), road_material)
 		for side in [-1.0, 1.0]:
-			var edge := center + right * side * (TRACK_WIDTH * 0.5 + 0.8)
+			var edge: Vector3 = center + right * float(side) * (TRACK_WIDTH * 0.5 + 0.8)
 			_add_visual_box(Vector3(1.4, 0.12, length + 1.0), edge + Vector3(0, 0.02, 0), Vector3(0, angle, 0), shoulder_material)
-			var cliff_center := center + right * side * 29.0 + Vector3(0, 14.0, 0)
+			var cliff_center: Vector3 = center + right * float(side) * 29.0 + Vector3(0, 14.0, 0)
 			_add_static_box(Vector3(24.0, 30.0, length + 3.0), cliff_center, Vector3(0, angle, 0), rock_material)
 			# Intermittent barriers leave exposed sections where a missed corner can send the car over the edge.
 			if (i + int(side)) % 4 != 0:
-				var rail_center := center + right * side * 9.55 + Vector3(0, 0.55, 0)
+				var rail_center: Vector3 = center + right * float(side) * 9.55 + Vector3(0, 0.55, 0)
 				_add_static_box(Vector3(0.28, 0.95, length * 0.72), rail_center, Vector3(0, angle, 0), barrier_material)
 			# Rock outcrops add scale and make the canyon feel less like a corridor.
-			var outcrop_center := center + right * side * (42.0 + float(i % 3) * 4.0) + Vector3(0, 17.0, 0)
+			var outcrop_center: Vector3 = center + right * float(side) * (42.0 + float(i % 3) * 4.0) + Vector3(0, 17.0, 0)
 			_add_visual_box(Vector3(18.0 + float(i % 3) * 3.0, 34.0, length + 5.0), outcrop_center, Vector3(0, angle, 0), rock_material)
 
 		# Broken center markings.
@@ -237,8 +237,8 @@ func _build_car_visual(preset: Dictionary) -> void:
 	var body_material := _material(body_color, 0.32)
 	var trim_material := _material(body_color.darkened(0.28), 0.48)
 
-	var is_muscle := preset["style"] == "challenger"
-	var is_race := preset["style"] == "bmw"
+	var is_muscle: bool = preset["style"] == "challenger"
+	var is_race: bool = preset["style"] == "bmw"
 	var body_length := 4.35 if is_muscle else 4.0
 	var body_width := 1.92 if is_muscle else 1.82
 
@@ -334,7 +334,7 @@ func _drive(delta: float) -> void:
 		if forward_speed < -0.8:
 			forward_speed = move_toward(forward_speed, 0.0, float(current_preset["brake"]) * delta)
 		else:
-			var accel_scale := 1.0 - clamp(forward_speed / float(current_preset["top_speed"]), 0.0, 0.82)
+			var accel_scale: float = 1.0 - clampf(forward_speed / float(current_preset["top_speed"]), 0.0, 0.82)
 			forward_speed = move_toward(forward_speed, float(current_preset["top_speed"]), float(current_preset["accel"]) * maxf(accel_scale, 0.18) * delta)
 	elif brake_input > 0.0:
 		if forward_speed > 0.8:
