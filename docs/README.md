@@ -20,6 +20,7 @@
 - [Генератор CSV-манифестов Palmont placements](../tools/build_canyon_recovery_manifest.py)
 - [Генератор mapping COLLADA texture aliases](../tools/build_canyon_texture_manifest.py)
 - [Аудит материалов Challenger](resources/challenger_material_audit.md)
+- [Внешние texture dependencies из CHALLENGERN.max](resources/challenger_max_texture_dependencies.csv)
 - [Аудит осей и масштаба автомобилей](resources/vehicle_axis_scale_audit.md)
 - [Аудит pivots и расположения колёс RX-7](resources/rx7_pivot_audit.md)
 - [Отчёт конвертации 3DS → OBJ](resources/vehicle_conversion_report.md)
