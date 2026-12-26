@@ -122,3 +122,10 @@ MAX Scene содержит семантические labels: `Body paint`, `Dec
 Это наиболее перспективный следующий способ проверить `CHALLENGERN.max`, но он **не тестировался на нашем файле 3ds Max 7.0**. Сам проект предупреждает, что версия 1.3.0 ещё не полная: часть modifiers/maps/lights упрощается или пропускается. Поэтому импорт должен быть проверен по объектам, колёсам, transforms, UV, material slots и найденным текстурам до использования результата в игре.
 
 План проверки: импортировать копию `CHALLENGERN.max` через MaxDrop с Units=Auto и доступной папкой TGA; сохранить текст MaxDrop Report; сравнить число объектов/вершин/граней с MAX metadata и 3DS export; отдельно проверить 4 wheel nodes и transforms; экспортировать в glTF только после успешной сверки. Если MaxDrop не поддержит Max 7.0 или потеряет нужные части, не считать его результат canonical.
+
+
+## Face-to-material usage in the 3DS export
+
+The converted 3DS OBJ contains 81 object/material face groups across 38 objects and uses 41 of the 56 exported material slots. The per-object face counts and provisional MTL diffuse colours are recorded in [challenger_3ds_material_usage.csv](challenger_3ds_material_usage.csv).
+
+This table preserves the actual 3DS assignment evidence, but it does not identify which `Material#N` corresponds to each semantic MAX material label. Do not infer the final texture assignment from material IDs alone. When the MAX scene is imported with a compatible reader, compare its material channels/face IDs against this CSV.
