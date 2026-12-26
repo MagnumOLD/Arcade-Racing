@@ -138,3 +138,15 @@ This table preserves the actual 3DS assignment evidence, but it does not identif
 Исправление: `opacity = 1 - transparency`. В исходном `CHALLENGERN.3ds` все 56 материалов имеют 0% transparency, поэтому корректный MTL содержит `d 1.000000` для всех 56 материалов. OBJ/MTL пересобраны; geometry/UV totals не изменились: 38 объектов, 12 764 вершин, 17 452 грани, 12 764 UV entries, 81 object/material face group.
 
 Исправленный конвертер `tools/3ds_to_obj.py`, regenerated OBJ/MTL и corrected face-group CSV включены в resource-preparation toolkit. Это исправляет только прозрачность и делает fallback геометрию видимой. Texture maps всё ещё не назначены, семантическая связь Material#N с MAX material labels не восстановлена, а 3DS export всё ещё не содержит полный набор MAX nodes/колёс. Поэтому Challenger пока не принят как финальная модель.
+
+
+## Correction verified during the 2026-12-27 continuation
+
+The earlier note above described the transparency fix, but a fresh inspection of the supplied prepared archives showed that their bundled Challenger MTL still contained 56 entries of `d 0.000000`. The converter was also absent from the GitHub branch despite being present in the supplied preparation ZIP. Both gaps are now addressed:
+
+- `tools/3ds_to_obj.py` is committed to `resource-preparation`; 3DS `MAT_TRANSPARENCY` is inverted when writing Wavefront MTL `d` (opacity).
+- `tools/test_3ds_to_obj_transparency.py` covers integer and float transparency chunks (0%, 50%, 75%, 100%, and float input).
+- Challenger `CHALLENGERN.3ds` was reprocessed with the corrected converter: 38 objects, 12,764 source vertices, 17,452 faces, 12,764 UV entries and 56 materials. All 56 MTL opacity values are now `d 1.000000`, matching the source's 0% transparency.
+- The original archives were not modified. A separate corrected working package was generated and attached in the ChatGPT conversation: SHA-256 `b86a71a09ea49b5b347bd135058f136138dd66553aa12801cb292c6962690806`.
+
+This corrects the fallback OBJ/MTL only. It does not complete the canonical MAX import, restore texture assignments, or validate the vehicle in Godot.
