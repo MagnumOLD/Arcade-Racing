@@ -128,6 +128,10 @@ def main():
     mesh_objects = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     material_names = sorted({m.name for o in mesh_objects for m in o.data.materials if m})
     material_slots = sum(len(o.material_slots) for o in mesh_objects)
+    object_materials = {
+        o.name: [slot.material.name if slot.material else None for slot in o.material_slots]
+        for o in mesh_objects
+    }
     expected_wheels = ["TireFR", "TireFL", "TireRR", "TireRL"]
     all_objects = set(bpy.data.objects.keys())
     wheel_presence = {name: name in all_objects for name in expected_wheels}
@@ -186,6 +190,7 @@ def main():
         "world_bounds_m": bounds,
         "material_count": len(material_names),
         "material_slot_count": material_slots,
+        "object_materials": object_materials,
         "materials": material_detail,
         "images_loaded": images,
         "images_loaded_count": len(images),
