@@ -64,3 +64,19 @@ Two road-only preview scenes were added to the Godot-ready resource project:
 Both candidate scenes were loaded and instantiated in Godot 4.8. The CTTOUGEA main scene was also launched headlessly. The camera helper and DAE external-resource paths passed the validation workflow.
 
 The preview scenes preserve the candidate-only status of the zone-centre translations. They are intended for visual inspection, not as confirmed final route transforms. No terrain/forest/rock/bridge/tunnel placement or collision is included.
+
+
+## TNDRIFTC touge roads — separate import validation
+
+Recovery run `51989585496` extracted the two `RD_TNDRIFTC_TOUGE` road meshes, 121 related DDS maps and all 44 JSON files from the original archive. Eleven DAE DDS references were normalized to the recovered files.
+
+Godot 4.8 validation run `51990071919` succeeded:
+- 2 DAE scenes instantiated as 4 MeshInstance3D nodes;
+- 22 surfaces;
+- 62,372 vertices;
+- 27,060 triangles;
+- UVs present on 22/22 surfaces;
+- normals present on 22/22 surfaces;
+- candidate road scene launched headlessly.
+
+The scene uses the TNDRIFTC zone centre from the BeamNG-derived `items.level.json`. The JSON inventory contains no explicit transforms or direct references to the two road filenames, so placement and road-to-road continuity remain unconfirmed.
