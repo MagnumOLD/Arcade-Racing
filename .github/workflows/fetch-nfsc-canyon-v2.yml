@@ -1,4 +1,4 @@
-name: Inspect NFS Carbon archive index
+name: Extract NFS Carbon canyon candidate
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  inspect:
+  extract:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -22,37 +22,69 @@ jobs:
           test -s nfsc.zip
           ls -lh nfsc.zip
 
-      - name: Build complete archive inventory
+      - name: Extract Canyon Touge candidate and dependencies
         run: |
           python - <<'PY'
-          import zipfile, collections
+          import zipfile, os, xml.etree.ElementTree as ET
           from pathlib import PurePosixPath
-          with zipfile.ZipFile("nfsc.zip") as z, open("archive-index.txt", "w", encoding="utf-8") as f:
-              entries = [i for i in z.infolist() if not i.is_dir()]
-              f.write(f"Files: {len(entries)}\\nTotal uncompressed bytes: {sum(i.file_size for i in entries)}\\n\\n")
-              tops = collections.Counter()
-              exts = collections.Counter()
-              for i in entries:
-                  p = PurePosixPath(i.filename)
-                  tops[p.parts[0] if p.parts else ""] += i.file_size
-                  exts[p.suffix.lower() or "[no extension]"] += 1
-              f.write("TOP LEVEL (uncompressed bytes):\\n")
-              for k,v in tops.most_common():
-                  f.write(f"{v:>14}  {k}\\n")
-              f.write("\\nEXTENSIONS (file count):\\n")
-              for k,v in exts.most_common():
-                  f.write(f"{v:>8}  {k}\\n")
-              f.write("\\nALL FILES:\\n")
-              for i in sorted(entries, key=lambda x:x.filename.lower()):
-                  f.write(f"{i.file_size:>12}  {i.filename}\\n")
+          src = "nfsc.zip"
+          out = "nfsc-canyon-touge"
+          os.makedirs(out, exist_ok=True)
+          with zipfile.ZipFile(src) as z:
+              files = [i for i in z.infolist() if not i.is_dir()]
+              by_name = {}
+              for i in files:
+                  by_name.setdefault(PurePosixPath(i.filename).name.casefold(), []).append(i)
+              selected = {i.filename: i for i in files if i.filename.casefold().endswith(".json") or i.filename.casefold().endswith("nfsc_preview.jpg")}
+              meshes = [i for i in files if i.filename.casefold().endswith(".dae") and "cttouge" in PurePosixPath(i.filename).name.casefold()]
+              print("CTTOUGE MESHES:", len(meshes), "BYTES:", sum(i.file_size for i in meshes))
+              refs = set()
+              for i in meshes:
+                  try:
+                      root = ET.fromstring(z.read(i))
+                      for el in root.iter():
+                          if el.tag.rsplit("}",1)[-1].lower() == "init_from" and el.text:
+                              refs.add(PurePosixPath(el.text.strip().replace("\\\\","/")).name.casefold())
+                  except Exception as e:
+                      print("DAE PARSE WARNING:", i.filename, str(e))
+                  selected[i.filename] = i
+              found = 0
+              missing = []
+              for name in sorted(refs):
+                  matches = by_name.get(name, [])
+                  if matches:
+                      for m in matches:
+                          selected[m.filename] = m
+                          found += 1
+                  else:
+                      missing.append(name)
+              print("TEXTURE REFERENCES:", len(refs), "MATCHED FILES:", found, "MISSING:", len(missing))
+              with open("extract-report.txt", "w", encoding="utf-8") as f:
+                  f.write("CTTOUGE Canyon/Touge candidate extraction\\n")
+                  f.write(f"Meshes: {len(meshes)}\\nMesh bytes: {sum(i.file_size for i in meshes)}\\n")
+                  f.write(f"Texture refs: {len(refs)}\\nMatched texture files: {found}\\n")
+                  f.write("Missing texture refs:\\n" + "\\n".join(missing) + "\\n\\n")
+                  f.write("Extracted files:\\n")
+                  for name, item in sorted(selected.items()):
+                      f.write(f"{item.file_size:>12}  {name}\\n")
+              for item in selected.values():
+                  target = os.path.join(out, *PurePosixPath(item.filename).parts[1:])
+                  os.makedirs(os.path.dirname(target), exist_ok=True)
+                  with z.open(item) as r, open(target, "wb") as w:
+                      while True:
+                          b = r.read(8 * 1024 * 1024)
+                          if not b: break
+                          w.write(b)
           PY
-          ls -lh archive-index.txt
-          head -80 archive-index.txt
+          du -sh nfsc-canyon-touge
+          cat extract-report.txt
 
-      - name: Upload archive inventory
+      - name: Upload extracted candidate
         uses: actions/upload-artifact@v4
         with:
-          name: nfsc-archive-index
-          path: archive-index.txt
+          name: nfsc-canyon-touge
+          path: |
+            nfsc-canyon-touge/
+            extract-report.txt
           retention-days: 3
           compression-level: 0
