@@ -41,3 +41,10 @@ OBJ retains the assembled vertex coordinates but does not retain per-object pivo
 - Pivot-preserving glTF hierarchy is now generated; see [rx7_pivoted_gltf.md](rx7_pivoted_gltf.md).
 - Validate four wheel spin axes and steering pivots in Godot 4.8.
 - Separate and assign materials only after UVs and object groups are verified.
+
+
+## Material opacity correction (2026-12-27)
+
+A re-check of the supplied prepared package found that the previous RX-7 MTL had 97 materials with `d 0.000000` and four partially transparent entries. Since Wavefront MTL `d` means opacity while the source 3DS `MAT_TRANSPARENCY` chunk means transparency, the working-copy MTL was corrected by inversion. Its resulting opacity histogram is: 97 materials at 1.0, and one each at 0.5, 0.25, 0.75 and 0.7.
+
+The original RX-7 3DS file was not among the currently materialized source files, so the RX-7 values could not be independently re-parsed from the original chunk data in this pass. The corrected MTL is included in the separate corrected working package. The GLB remains a geometry/pivot preparation asset; its material alpha mode has not been validated in Godot and is not accepted as a final transparent-material implementation.
