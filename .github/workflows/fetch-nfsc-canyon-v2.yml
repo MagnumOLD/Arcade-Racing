@@ -25,7 +25,7 @@ jobs:
       - name: Extract Canyon Touge candidate and dependencies
         run: |
           python - <<'PY'
-          import zipfile, os, xml.etree.ElementTree as ET
+          import zipfile, os, re, xml.etree.ElementTree as ET
           from pathlib import PurePosixPath
           src = "nfsc.zip"
           out = "nfsc-canyon-touge"
@@ -44,7 +44,9 @@ jobs:
                       root = ET.fromstring(z.read(i))
                       for el in root.iter():
                           if el.tag.rsplit("}",1)[-1].lower() == "init_from" and el.text:
-                              refs.add(PurePosixPath(el.text.strip().replace("\\\\","/")).name.casefold())
+                              name = PurePosixPath(el.text.strip().replace("\\\\","/")).name.casefold()
+                              name = re.sub(r"^0x[0-9a-f]{8}_", "", name)
+                              refs.add(name)
                   except Exception as e:
                       print("DAE PARSE WARNING:", i.filename, str(e))
                   selected[i.filename] = i
@@ -59,10 +61,12 @@ jobs:
                   else:
                       missing.append(name)
               print("TEXTURE REFERENCES:", len(refs), "MATCHED FILES:", found, "MISSING:", len(missing))
+              total = sum(i.file_size for i in selected.values())
               with open("extract-report.txt", "w", encoding="utf-8") as f:
                   f.write("CTTOUGE Canyon/Touge candidate extraction\\n")
                   f.write(f"Meshes: {len(meshes)}\\nMesh bytes: {sum(i.file_size for i in meshes)}\\n")
                   f.write(f"Texture refs: {len(refs)}\\nMatched texture files: {found}\\n")
+                  f.write(f"Selected files: {len(selected)}\\nSelected uncompressed bytes: {total}\\n")
                   f.write("Missing texture refs:\\n" + "\\n".join(missing) + "\\n\\n")
                   f.write("Extracted files:\\n")
                   for name, item in sorted(selected.items()):
