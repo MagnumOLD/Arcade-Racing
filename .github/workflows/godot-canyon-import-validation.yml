@@ -57,7 +57,7 @@ jobs:
           test "$(find /tmp/canyon-test/assets/nfsc/Assets/Meshes -maxdepth 1 -name '*.dae' | wc -l)" -eq 38
           python3 tools/normalize_canyon_dae_texture_paths.py \
             --mesh-dir /tmp/canyon-test/assets/nfsc/Assets/Meshes \
-            --texture-dir /tmp/canyon-test/assets/nfsc/Assets/Textures \
+            --texture-dir /tmp/canyon-test/assets/nfsc/Assets/Textures
 
       - name: Download Godot 4.8 stable
         shell: bash
@@ -109,6 +109,14 @@ jobs:
           assert surfaces == uv == normals, (surfaces, uv, normals)
           print(f"PASS: {surfaces} surfaces have UV and normals; candidate scenes: {report['candidate_scenes']}")
           PY
+
+      - name: Launch CTTOUGEA candidate road scene
+        shell: bash
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \\
+            --headless --path /tmp/canyon-test --quit-after 3 \\
+            2>&1 | tee validation-logs/candidate-scene-launch.log
 
       - name: Upload import reports
         if: always()
