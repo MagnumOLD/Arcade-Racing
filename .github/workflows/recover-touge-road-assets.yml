@@ -58,7 +58,7 @@ jobs:
                           texture_refs.add(raw_ref)
                           base = PurePosixPath(raw_ref).name.casefold()
                           base = re.sub(r"^0x[0-9a-f]+_", "", base)
-                          base = re.sub(r"\\.(dds|png)$", "", base)
+                          base = re.sub(r"\.(dds|png)$", "", base)
                           base = re.sub(r"_(d|n|m|r|ao|o)$", "", base)
                           texture_stems.add(base)
               textures = []
