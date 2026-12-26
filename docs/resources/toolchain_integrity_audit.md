@@ -4,7 +4,7 @@ Date: 2026-12-26. Branch: `resource-preparation`.
 
 ## Runtime availability in this work session
 
-The working environment has Python 3.13, NumPy, Trimesh and Pillow. It does **not** have Blender, Godot 4.8, or the `bpy` module. Network access from the local execution container is unavailable, so installing Blender or downloading the engine here is not possible.
+The local execution container has Python 3.13, NumPy, Trimesh and Pillow, but no Blender, Godot 4.8, or `bpy` module. Network access from that container is unavailable. Godot 4.8 validation is therefore run in GitHub Actions on an isolated Ubuntu runner; Blender/MaxDrop execution is still blocked by the lack of a runner input path for the locally held vehicle archives.
 
 Consequences:
 - archive integrity and static geometry checks can be performed here;
@@ -35,7 +35,7 @@ The actual `RX7_pivoted.glb` from the stage-2 package was reopened with Trimesh:
 - all four wheel mesh local-bounds centres are within approximately 0.036 mm of their node origins;
 - **zero geometry objects have UV coordinates**.
 
-The zero-UV finding is expected from the source audit. The GLB is a geometry/pivot deliverable, not yet a textured vehicle. It has not been imported into Godot in this session.
+The zero-UV finding is expected from the source audit. The GLB is a geometry/pivot deliverable, not yet a textured vehicle. It has not yet been imported into Godot; the canyon import validation is separate and does not include this local GLB.
 
 ## Blender automation added
 
