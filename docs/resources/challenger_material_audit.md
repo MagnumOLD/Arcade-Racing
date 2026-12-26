@@ -150,3 +150,12 @@ The earlier note above described the transparency fix, but a fresh inspection of
 - The original archives were not modified. A separate corrected working package was generated and attached in the ChatGPT conversation: SHA-256 `b86a71a09ea49b5b347bd135058f136138dd66553aa12801cb292c6962690806`.
 
 This corrects the fallback OBJ/MTL only. It does not complete the canonical MAX import, restore texture assignments, or validate the vehicle in Godot.
+
+
+## Actual reconversion result (2026-12-27)
+
+The source `Arcade-Racing-Challenger-MaxDrop-test-pack.zip` was materialized from the user's Library and CRC-checked. A fresh run against the actual `CHALLENGERN.3ds` confirmed the repository converter's corrected transparency logic: 38 source objects, 12,764 vertices, 17,452 faces, 12,764 UV coordinates, 56 materials, and 81 face/material groups. Trimesh reads the exported OBJ as 41 geometry groups because material splits create additional groups; all 41 carry UVs. All 56 MTL opacity entries are `d 1.000000`.
+
+Important correction: the older `Arcade-Racing-prepared-vehicles-stage2.zip` still contains an outdated bundled converter and stale Challenger MTL with `d 0.000000`. Do not use that embedded converter/output. The corrected converter is the repository version `tools/3ds_to_obj.py`; a fresh corrected fallback OBJ/MTL was generated in the current work session. The standalone reconversion report is [challenger_3ds_reconversion_2026-12-27.md](challenger_3ds_reconversion_2026-12-27.md).
+
+The source `CHALLENGERN.max` has not yet been imported; the above is only a verified 3DS fallback reconversion, not completion of the canonical Challenger model.
