@@ -42,8 +42,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/canyon-test/assets
-          cp -a /tmp/canyon-artifact/nfsc-canyon-touge/nfsc /tmp/canyon-test/assets/
+          mkdir -p /tmp/canyon-test
+          cp -a /tmp/canyon-artifact/nfsc-canyon-touge/nfsc /tmp/canyon-test/
           cp tools/godot_canyon_import_check.gd /tmp/canyon-test/validate_canyon.gd
           cp tools/canyon_candidate_preview/* /tmp/canyon-test/
           cat > /tmp/canyon-test/project.godot <<'EOF'
@@ -54,10 +54,10 @@ jobs:
           [rendering]
           renderer/rendering_method="gl_compatibility"
           EOF
-          test "$(find /tmp/canyon-test/assets/nfsc/Assets/Meshes -maxdepth 1 -name '*.dae' | wc -l)" -eq 38
+          test "$(find /tmp/canyon-test/nfsc/Assets/Meshes -maxdepth 1 -name '*.dae' | wc -l)" -eq 38
           python3 tools/normalize_canyon_dae_texture_paths.py \
-            --mesh-dir /tmp/canyon-test/assets/nfsc/Assets/Meshes \
-            --texture-dir /tmp/canyon-test/assets/nfsc/Assets/Textures
+            --mesh-dir /tmp/canyon-test/nfsc/Assets/Meshes \
+            --texture-dir /tmp/canyon-test/nfsc/Assets/Textures
 
       - name: Download Godot 4.8 stable
         shell: bash
