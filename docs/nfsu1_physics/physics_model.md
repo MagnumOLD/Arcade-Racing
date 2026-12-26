@@ -71,11 +71,17 @@
 
 До предела статического сцепления колесо может передавать боковую силу, зависящую от угла увода. После срыва сила ограничивается sliding limit вдоль направления вектора скольжения.
 
+В разобранной цепочке оба предела умножаются на вертикальную нагрузку и несколько независимых масштабов сцепления колеса (обычный wheel grip scale, общий power/grip scale и отдельный drift-mode rear scale). Концептуально:
+
+`static_limit = mu_static(surface, tire) * wheel_load * wheel_grip_scale * global_grip_scale * mode_scale`
+
+`sliding_limit = mu_sliding(surface, tire) * wheel_load * wheel_grip_scale * global_grip_scale * mode_scale`
+
 Пределы зависят от:
 - коэффициентов поверхности;
 - параметров шины;
 - вертикальной нагрузки;
-- grip scale;
+- нескольких независимых grip scales;
 - состояния скольжения.
 
 Следствие для Arcade Racing: нельзя применять один общий `lateral_grip` к кузову. Каждое колесо должно иметь собственный контакт, slip и force limit.
