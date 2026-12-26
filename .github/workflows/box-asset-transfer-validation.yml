@@ -1,0 +1,52 @@
+name: Box asset transfer validation
+
+on:
+  push:
+    branches:
+      - resource-preparation
+    paths:
+      - ".github/workflows/box-asset-transfer-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  download-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Box transfer package
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://app.box.com/shared/static/28bhrt9ef66oat2bwjjfiftpkw501tbn.zip" \
+            --output Arcade-Racing-Box-transfer-package.zip
+          test "$(stat -c '%s' Arcade-Racing-Box-transfer-package.zip)" -eq 13956232
+      - name: Verify ZIP integrity and inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -t Arcade-Racing-Box-transfer-package.zip
+          echo "=== Archive inventory ==="
+          unzip -Z1 Arcade-Racing-Box-transfer-package.zip | tee archive-inventory.txt
+          python - <<'PY'
+          from pathlib import Path
+          import zipfile
+
+          archive = Path("Arcade-Racing-Box-transfer-package.zip")
+          with zipfile.ZipFile(archive) as zf:
+              bad = zf.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt archive member: {bad}")
+              files = [n for n in zf.namelist() if not n.endswith("/")]
+              if not files:
+                  raise SystemExit("Archive is empty")
+              print(f"Verified {len(files)} files; uncompressed size: {sum(i.file_size for i in zf.infolist())} bytes")
+          PY
+      - name: Preserve downloaded package as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-racing-box-transfer-package
+          path: Arcade-Racing-Box-transfer-package.zip
+          if-no-files-found: error
+          retention-days: 7
