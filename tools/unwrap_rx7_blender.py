@@ -71,8 +71,8 @@ def make_global_atlas(objects, angle_degrees, island_margin):
     # A single active mesh makes Smart UV Project pack islands from every
     # source object into one shared 0..1 atlas instead of overlapping 164
     # separately packed per-object layouts.
-    if mesh.uv_layers:
-        mesh.uv_layers.clear()
+    while len(mesh.uv_layers):
+        mesh.uv_layers.remove(mesh.uv_layers[0])
     mesh.uv_layers.new(name="GlobalAtlas")
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
@@ -98,10 +98,13 @@ def make_global_atlas(objects, angle_degrees, island_margin):
     mapped = [dict() for _ in objects]
     object_attr = mesh.attributes["uv_source_object"]
     loop_attr = mesh.attributes["uv_source_loop"]
-    for combined_loop in mesh.loops:
-        obj_index = object_attr.data[combined_loop.polygon_index].value
-        source_loop = loop_attr.data[combined_loop.index].value
-        mapped[obj_index][source_loop] = tuple(float(v) for v in uv_layer.data[combined_loop.index].uv)
+    for polygon in mesh.polygons:
+        obj_index = object_attr.data[polygon.index].value
+        for combined_loop_index in polygon.loop_indices:
+            source_loop = loop_attr.data[combined_loop_index].value
+            mapped[obj_index][source_loop] = tuple(
+                float(v) for v in uv_layer.data[combined_loop_index].uv
+            )
 
     for object_index, source in enumerate(objects):
         coordinates = mapped[object_index]
