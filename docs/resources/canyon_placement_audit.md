@@ -45,3 +45,12 @@ Do not import all 2,097 meshes blindly into the game. First classify the route-c
 
 A generated CSV accompanies this audit outside the repository: `canyon_placement_mesh_manifest.csv`. It records the placement group, referenced mesh name, placement count, original archive size, first source transform and source JSON line for all 2,097 unique references.
 
+
+
+## Scope clarification: 2,097 references are not a canyon-only set
+
+The four groups above are broad Palmont road/terrain groups. They include San Juan (`PalmontSJROADS`, `PalmontSJTERRAIN`) and city-wide content. Their 2,097 DAE references are a broad archive inventory, **not** a list of meshes required for one canyon route. Do not extract/import all 2,097 as the canyon.
+
+The separate `CTTOUGEA`/`CTTOUGED` family contains 38 canyon-touge candidate DAE files in the current package. None of those 38 names is referenced by the four groups above, so those groups do not supply their placement transforms. The 38 files' COLLADA texture references resolve to 41 unique DDS files, all already present in the current package.
+
+The canyon-specific placement data is still unresolved. The source map information advertises multiple canyon spawn points, while the BeamNG map thread states the canyons are not available in the published map release. The next step is to identify the intended A/D route asset set and recover or reconstruct its placements; the broad 2,097-reference inventory must remain separate from that task.
