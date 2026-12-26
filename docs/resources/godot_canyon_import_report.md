@@ -1,0 +1,55 @@
+# Godot 4.8 canyon COLLADA import report
+
+Date: 2026-12-26. Engine: Godot 4.8.stable.official (6b1d9928d).
+
+## Test method
+
+- Downloaded the recovered canyon Actions artifact from run 51918579507.
+- Copied the extracted source tree into an isolated temporary Godot project; the original ZIP and original DAE files were not changed.
+- Rewrote only the temporary DAE working copy's absolute Windows texture references to relative `../Textures/<filename>.dds` paths. The normalized basename is accepted only when the exact DDS exists in the sibling texture directory.
+- Normalized all 204 `init_from` references across all 38 DAE files.
+- Imported the isolated project with Godot 4.8 headless editor, then loaded and instantiated all 38 COLLADA scenes and inspected each MeshInstance3D surface.
+
+## Results
+
+<badge>PASS</badge> All 38 DAE scenes imported and instantiated successfully. No scene-load failures.
+
+| Metric | Result |
+|---|---:|
+| DAE scenes | 38 / 38 |
+| MeshInstance3D nodes | 76 |
+| Mesh surfaces | 230 |
+| Vertex entries | 683,158 |
+| Triangles reported by imported Godot meshes | 227,652 |
+| Surfaces with UV coordinates | 230 / 230 |
+| Surfaces with normals | 230 / 230 |
+| Missing texture resource errors after path normalization | 0 |
+
+The COLLADA `Z_UP` coordinate convention is converted by Godot into its Y-up scene convention. For example, the CTTOUGEA road 01 imported bounds are approximately 1,234.448 × 418.089 × 1,149.319 m, corresponding to the source X × Z × Y extents. This confirms the expected axis permutation in the import result.
+
+### Road mesh import counts
+
+| Mesh | Imported triangles | Surfaces |
+|---|---:|---:|
+| `RD_CTTOUGEA_ROAD_01.dae` | 10,718 | 12 |
+| `RD_CTTOUGEA_ROAD_02.dae` | 7,920 | 12 |
+| `RD_CTTOUGED_ROAD_01.dae` | 18,720 | 12 |
+
+These are counts from the actual Godot 4.8 imported Mesh resources. They differ from earlier raw COLLADA estimates (14,600 / 10,712 / 25,312). Use the imported-engine counts as the current runtime reference; the discrepancy in the old raw index-counting method remains to be reconciled before quoting source triangle totals.
+
+## Texture-path problem found and fixed in the working copy
+
+The original DAE files contain absolute paths such as `/E:/CARBON_MAP/textures/...` and `/E:/Blender/Carbon/Textures/...`. Godot correctly attempted to resolve these as project-relative resources and reported missing files, even though the corresponding DDS images were present in the archive.
+
+A deterministic path normalizer now removes the legacy eight-character hash prefix from each reference only when the exact normalized DDS basename exists in the package, then writes a relative sibling path. After normalization, the Godot import log contains zero missing-resource errors.
+
+The original archive remains unchanged. The separate `nfsc-canyon-touge-godot-ready.zip` package contains the normalized working copy.
+
+## What this test does not prove
+
+- It does not reconstruct the original per-object placements for terrain, rocks, bridges, tunnels, props or forest pieces.
+- It does not confirm the candidate CTTOUGEA/CTTOUGED zone-centre road translations.
+- It does not establish road continuity, collision suitability, or a drivable route.
+- It does not yet test final visual materials in a rendered scene, only resource loading and mesh surface data.
+
+The next canyon task is to verify the two candidate route anchors and recover/derive placement transforms for the environment assets, then assemble and inspect a continuous route scene.
