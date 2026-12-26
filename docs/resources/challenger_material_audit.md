@@ -129,3 +129,12 @@ MAX Scene содержит семантические labels: `Body paint`, `Dec
 The converted 3DS OBJ contains 81 object/material face groups across 38 objects and uses 41 of the 56 exported material slots. The per-object face counts and provisional MTL diffuse colours are recorded in [challenger_3ds_material_usage.csv](challenger_3ds_material_usage.csv).
 
 This table preserves the actual 3DS assignment evidence, but it does not identify which `Material#N` corresponds to each semantic MAX material label. Do not infer the final texture assignment from material IDs alone. When the MAX scene is imported with a compatible reader, compare its material channels/face IDs against this CSV.
+
+
+## Дополнение от 2026-12-26: исправлена прозрачность fallback OBJ/MTL
+
+При повторной проверке обнаружена ошибка в локальном конвертере 3DS → OBJ. Chunk `0xA050` в 3DS — это `MAT_TRANSPARENCY`, то есть процент прозрачности, а не opacity. Старый конвертер записывал его значение напрямую в MTL `d`, из-за чего все 56 материалов получили `d 0.000000` и выглядели полностью прозрачными.
+
+Исправление: `opacity = 1 - transparency`. В исходном `CHALLENGERN.3ds` все 56 материалов имеют 0% transparency, поэтому корректный MTL содержит `d 1.000000` для всех 56 материалов. OBJ/MTL пересобраны; geometry/UV totals не изменились: 38 объектов, 12 764 вершин, 17 452 грани, 12 764 UV entries, 81 object/material face group.
+
+Исправленный конвертер `tools/3ds_to_obj.py`, regenerated OBJ/MTL и corrected face-group CSV включены в resource-preparation toolkit. Это исправляет только прозрачность и делает fallback геометрию видимой. Texture maps всё ещё не назначены, семантическая связь Material#N с MAX material labels не восстановлена, а 3DS export всё ещё не содержит полный набор MAX nodes/колёс. Поэтому Challenger пока не принят как финальная модель.
