@@ -83,6 +83,14 @@ def make_global_atlas(objects, angle_degrees, island_margin):
         correct_aspect=True,
         scale_to_bounds=True,
     )
+    # Smart UV Project creates the islands; an explicit pack with scaling
+    # ensures the shared atlas uses its available 0..1 space rather than
+    # preserving the source model's metre-scale UV area.
+    bpy.ops.uv.pack_islands(
+        rotate=True,
+        margin=opts.island_margin,
+        scale=True,
+    )
     bpy.ops.object.mode_set(mode="OBJECT")
     bpy.context.view_layer.update()
 
