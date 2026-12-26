@@ -38,6 +38,6 @@ OBJ retains the assembled vertex coordinates but does not retain per-object pivo
 ## Remaining RX-7 work
 
 - Generate UVs; the source has none.
-- Build a scene format/hierarchy that preserves object pivots.
+- Pivot-preserving glTF hierarchy is now generated; see [rx7_pivoted_gltf.md](rx7_pivoted_gltf.md).
 - Validate four wheel spin axes and steering pivots in Godot 4.8.
 - Separate and assign materials only after UVs and object groups are verified.
