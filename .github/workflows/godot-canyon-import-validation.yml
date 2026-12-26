@@ -7,7 +7,6 @@ on:
     paths:
       - 'tools/godot_canyon_import_check.gd'
       - 'tools/normalize_canyon_dae_texture_paths.py'
-      - 'docs/resources/canyon_texture_reference_manifest.csv'
       - '.github/workflows/godot-canyon-import-validation.yml'
   workflow_dispatch:
 
