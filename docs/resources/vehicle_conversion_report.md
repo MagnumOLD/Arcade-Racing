@@ -71,3 +71,10 @@ A separate `RX7_pivoted.glb` was generated from the audited OBJ plus `rx7_pivot_
 The GLB was reopened with Trimesh and round-trip checked: 164 geometry nodes, 39 536 triangles, extents 1.9101 × 1.2300 × 4.2878 m, and wheel pivot transforms intact. This is the first pivot-preserving RX-7 scene asset.
 
 Limitations remain: no UVs or textures exist in the source; MTL diffuse colours are provisional; glass opacity is not final; Godot 4.8 import and wheel animation remain untested. See [rx7_pivoted_gltf.md](rx7_pivoted_gltf.md).
+
+
+## Дополнение: корректная обработка MAT_TRANSPARENCY Challenger
+
+В локальном fallback-конвертере исправлено чтение 3DS material chunk `0xA050`: это процент transparency, а не opacity. Старый код ошибочно записывал его напрямую в MTL `d`, в результате чего 56 материалов становились полностью прозрачными. Теперь `d = 1 - transparency`; все 56 материалов Challenger в исходном 3DS имеют 0% transparency и экспортируются с `d 1.000000`.
+
+После исправления OBJ totals остаются неизменными: 38 объектов, 12 764 вершин, 17 452 граней и 12 764 UV entries. Это устраняет ошибку видимости, но не восстанавливает TGA assignments и недостающие MAX-only nodes. Исправленный конвертер и OBJ/MTL входят в resource-preparation toolkit.
