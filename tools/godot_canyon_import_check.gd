@@ -68,14 +68,14 @@ func _inspect_scene(filename: String, scene_root: Node) -> Dictionary:
             continue
         for surface in range(mesh.get_surface_count()):
             var arrays := mesh.surface_get_arrays(surface)
-            var vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+            var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
             if vertices != null:
                 vertex_total += vertices.size()
                 triangle_total += int(vertices.size() / 3)
-            var uvs := arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+            var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
             if uvs != null and not uvs.is_empty():
                 uv_surfaces += 1
-            var normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+            var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
             if normals != null and not normals.is_empty():
                 normal_surfaces += 1
             surface_total += 1
