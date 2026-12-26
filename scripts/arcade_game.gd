@@ -346,7 +346,7 @@ func _drive(delta: float) -> void:
 
 	var speed_factor := clampf(absf(forward_speed) / 18.0, 0.12, 1.0)
 	var reverse_sign := -1.0 if forward_speed < -0.8 else 1.0
-	var steer_authority := lerpf(0.52, 1.0, clampf(absf(forward_speed) / 42.0, 0.0, 1.0))
+	var steer_authority := lerpf(0.48, 0.25, clampf(absf(forward_speed) / float(current_preset["top_speed"]), 0.0, 1.0))
 	yaw += steer_input * float(current_preset["steer"]) * speed_factor * steer_authority * reverse_sign * delta
 
 	forward = Vector3(sin(yaw), 0.0, -cos(yaw))
@@ -437,6 +437,7 @@ func _reset_car() -> void:
 	side_speed = 0.0
 	drift_amount = 0.0
 	race_time = 0.0
+	throttle_amount = 0.0
 	finished = false
 	started = true
 	finish_label.visible = false
@@ -473,7 +474,8 @@ func _update_audio() -> void:
 	if not started:
 		squeal = 0.0
 	while engine_playback.get_frames_available() > 0:
-		var sample := sin(audio_phase) * (0.045 + throttle_amount * 0.035)
+		var engine_level := (0.045 + throttle_amount * 0.035) if started else 0.0
+		var sample := sin(audio_phase) * engine_level
 		sample += sin(audio_phase * 2.01) * 0.018
 		audio_phase = fmod(audio_phase + TAU * engine_frequency / sample_rate, TAU)
 		engine_playback.push_frame(Vector2(sample, sample))
