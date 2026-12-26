@@ -77,3 +77,24 @@
 ## Важное
 
 Не менять оригинальные TGA. Любая конвертация для Godot должна сохранять исходный файл и создавать отдельную импортируемую копию. Alpha channel проверить до выбора режима прозрачности/roughness.
+
+
+## Дополнение: чтение metadata из CHALLENGERN.max
+
+Файл `CHALLENGERN.max` оказался OLE/CFB scene 3ds Max 7.0. Из его `Scene` stream извлечены внешние texture paths и семантические material/object labels.
+
+Метаданные MAX указывают 50 объектов, 16 160 вершин и 21 628 граней. Отдельный `CHALLENGERN.3ds` содержит 38 объектов, 12 764 вершин и 17 452 грани. Это реальное расхождение; пока неизвестно, какие части потеряны/объединены при 3DS export. MAX содержит более подробный набор имён объектов, включая отдельные двери, стёкла, роторы, тормозные детали и номерные пластины.
+
+Texture dependencies:
+- 56 TGA path occurrences;
+- 20 уникальных path/basename pairs;
+- 17 уникальных basenames присутствуют в `ar.zip`;
+- 3 отсутствуют: `CAMARO BRAKELIGHT.tga`, `LICENSE.tga`, `LICENSE MASK.tga`.
+
+Большинство absolute paths указывают на каталоги других автомобилей, но их basename-файлы находятся в исходном архиве: `BOTTOM`, `BRAKDISC`, `TIREBACK`, `TIRE`, `CARBON`, `DOORLINE`, `DOORLINE MASK`, `DRIVER`, `WINDOW MASK`, `WDEFROST` и другие. Это подтверждает наличие изображений, но не доказывает, что автор намеренно использовал именно эти чужие car textures.
+
+MAX Scene содержит семантические labels: `Body paint`, `Decals`, `BackLights Glass`, `Misc`, `Bottom`, `HeadLights Glass`, `DoorLine`, `Driver`, `Interior`, `HeadLights`, `Windows`, `Defrost`, `Brake Disc`, `Rotor`, `Tire Back`, `Tire`, `Brake Pads Right/Left`, `Carbon`, `Hood Carbon`, `License`.
+
+`CHALLENGERN BRAKELIGHT.tga`, `CHALLENGERN BRAKELIGHT GLASS.tga` и `CHALLENGERN BRAKELIGHT MASK.tga` присутствуют и могут быть кандидатами для проверки вместо отсутствующего Camaro brake-light reference, но прямое соответствие channel/material пока не доказано. Для `LICENSE.tga` и `LICENSE MASK.tga` прямых замен в архиве нет. Ничего не подменять автоматически.
+
+Этот этап прочитал OLE metadata и зависимости, но не декодировал proprietary scene graph, per-face material assignments, node transforms или geometry. Для использования MAX как canonical geometry source требуется проверить совместимый importer. Пока OBJ из 3DS остаётся единственным geometry export, проверенным по totals.
