@@ -1,4 +1,4 @@
-name: Fetch NFS Carbon canyon assets v2
+name: Inspect NFS Carbon archive index
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  fetch:
+  inspect:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -22,51 +22,37 @@ jobs:
           test -s nfsc.zip
           ls -lh nfsc.zip
 
-      - name: Inspect archive and extract canyon-related files
+      - name: Build complete archive inventory
         run: |
           python - <<'PY'
-          import zipfile, os
+          import zipfile, collections
           from pathlib import PurePosixPath
-          src = "nfsc.zip"
-          out = "canyon-assets"
-          os.makedirs(out, exist_ok=True)
-          with zipfile.ZipFile(src) as z:
+          with zipfile.ZipFile("nfsc.zip") as z, open("archive-index.txt", "w", encoding="utf-8") as f:
               entries = [i for i in z.infolist() if not i.is_dir()]
-              print("ARCHIVE FILE COUNT:", len(entries))
-              print("ARCHIVE TOP-LEVEL:")
-              for n in sorted({PurePosixPath(i.filename).parts[0] for i in entries if PurePosixPath(i.filename).parts}):
-                  print(" -", n)
-              chosen = []
+              f.write(f"Files: {len(entries)}\\nTotal uncompressed bytes: {sum(i.file_size for i in entries)}\\n\\n")
+              tops = collections.Counter()
+              exts = collections.Counter()
               for i in entries:
-                  parts = [p.casefold() for p in PurePosixPath(i.filename).parts]
-                  if any("canyon" in p for p in parts):
-                      chosen.append(i)
-              print("CANYON MATCHES:", len(chosen))
-              total = sum(i.file_size for i in chosen)
-              print("CANYON BYTES:", total)
-              with open("canyon-manifest.txt", "w", encoding="utf-8") as f:
-                  f.write(f"Archive files: {len(entries)}\\nCanyon matches: {len(chosen)}\\nSelected bytes: {total}\\n\\n")
-                  for i in chosen:
-                      f.write(f"{i.file_size:>12}  {i.filename}\\n")
-              for i in chosen:
-                  target = os.path.join(out, *PurePosixPath(i.filename).parts)
-                  os.makedirs(os.path.dirname(target), exist_ok=True)
-                  with z.open(i) as r, open(target, "wb") as w:
-                      while True:
-                          b = r.read(8 * 1024 * 1024)
-                          if not b: break
-                          w.write(b)
+                  p = PurePosixPath(i.filename)
+                  tops[p.parts[0] if p.parts else ""] += i.file_size
+                  exts[p.suffix.lower() or "[no extension]"] += 1
+              f.write("TOP LEVEL (uncompressed bytes):\\n")
+              for k,v in tops.most_common():
+                  f.write(f"{v:>14}  {k}\\n")
+              f.write("\\nEXTENSIONS (file count):\\n")
+              for k,v in exts.most_common():
+                  f.write(f"{v:>8}  {k}\\n")
+              f.write("\\nALL FILES:\\n")
+              for i in sorted(entries, key=lambda x:x.filename.lower()):
+                  f.write(f"{i.file_size:>12}  {i.filename}\\n")
           PY
-          du -sh canyon-assets || true
-          cat canyon-manifest.txt
+          ls -lh archive-index.txt
+          head -80 archive-index.txt
 
-      - name: Upload extracted canyon assets
+      - name: Upload archive inventory
         uses: actions/upload-artifact@v4
         with:
-          name: nfsc-canyon-assets
-          path: |
-            canyon-assets/
-            canyon-manifest.txt
-          if-no-files-found: warn
+          name: nfsc-archive-index
+          path: archive-index.txt
           retention-days: 3
           compression-level: 0
