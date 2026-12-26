@@ -1,0 +1,133 @@
+name: Actual vehicle asset processing
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: actual-vehicle-processing
+  cancel-in-progress: false
+
+jobs:
+  process-vehicles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout resource-preparation
+        uses: actions/checkout@v4
+        with:
+          ref: resource-preparation
+
+      - name: Download verified Box package artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: arcade-racing-box-transfer-package
+          path: transfer
+          repository: ${{ github.repository }}
+          run-id: 52019830997
+          github-token: ${{ github.token }}
+
+      - name: Extract original source archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/rx7 assets/challenger validation-logs
+          OUTER=$(find transfer -maxdepth 1 -type f -name '*.zip' -print -quit)
+          test -n "$OUTER"
+          mkdir -p transfer/outer
+          unzip -q "$OUTER" -d transfer/outer
+          INNER=$(find transfer/outer -maxdepth 1 -type f -name 'Arcade-Racing-Box-transfer-package.zip' -print -quit)
+          test -n "$INNER"
+          mkdir -p transfer/package
+          unzip -q "$INNER" -d transfer/package
+          STAGE2=transfer/package/sources/Arcade-Racing-prepared-vehicles-stage2.zip
+          CHALLENGER=transfer/package/sources/Arcade-Racing-Challenger-MaxDrop-test-pack.zip
+          test -s "$STAGE2"
+          test -s "$CHALLENGER"
+          unzip -q "$STAGE2" -d assets/rx7
+          unzip -q "$CHALLENGER" -d assets/challenger
+          test -s assets/rx7/vehicles/mazda_rx7/RX7_pivoted.glb
+          test -s assets/challenger/CHALLENGERN.max
+          echo "RX7_INPUT=$PWD/assets/rx7/vehicles/mazda_rx7/RX7_pivoted.glb" >> "$GITHUB_ENV"
+          echo "CHALLENGER_INPUT=$PWD/assets/challenger/CHALLENGERN.max" >> "$GITHUB_ENV"
+          echo "SOURCE_EXTRACTION=PASS" | tee validation-logs/source-extraction.txt
+          find assets/challenger -maxdepth 1 -type f -printf '%f %s bytes\n' | sort >> validation-logs/source-extraction.txt
+
+      - name: Download Blender 4.5.13 LTS
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 https://mirror.blender.org/release/Blender4.5/blender-4.5.13-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          mkdir -p /tmp/blender
+          tar -xf /tmp/blender.tar.xz -C /tmp/blender
+          BLENDER_BIN=$(find /tmp/blender -type f -name blender -perm -111 | head -n1)
+          test -x "$BLENDER_BIN"
+          echo "BLENDER_BIN=$BLENDER_BIN" >> "$GITHUB_ENV"
+          "$BLENDER_BIN" --version | head -n1
+
+      - name: Install MaxDrop 1.3.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch v1.3.0 https://github.com/jsiovn/maxdrop.git /tmp/maxdrop-src
+          test -f /tmp/maxdrop-src/maxdrop/__init__.py
+          echo "MAXDROP_PARENT=/tmp/maxdrop-src" >> "$GITHUB_ENV"
+
+      - name: Generate UVs on the actual RX-7 model
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$BLENDER_BIN" --background --python tools/unwrap_rx7_blender.py -- \
+            --input "$RX7_INPUT" \
+            --output assets/rx7/vehicles/mazda_rx7/RX7_uv_firstpass.glb \
+            --report validation-logs/rx7-uv-report.json \
+            2>&1 | tee validation-logs/rx7-uv.log
+
+      - name: Import the actual Challenger MAX scene through MaxDrop
+        shell: bash
+        run: |
+          set -euo pipefail
+          export BLENDER_USER_SCRIPTS=/tmp/blender-user-scripts
+          mkdir -p "$BLENDER_USER_SCRIPTS/addons"
+          ln -s "$MAXDROP_PARENT/maxdrop" "$BLENDER_USER_SCRIPTS/addons/maxdrop"
+          "$BLENDER_BIN" --background --python-exit-code 1 \
+            --python tools/import_challenger_maxdrop.py -- \
+            --input "$CHALLENGER_INPUT" \
+            --output assets/challenger/CHALLENGERN_maxdrop_diagnostic.glb \
+            --report validation-logs/challenger-maxdrop-report.json \
+            2>&1 | tee validation-logs/challenger-maxdrop.log
+
+      - name: Validate actual model processing results
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          rx = json.loads(Path("validation-logs/rx7-uv-report.json").read_text())
+          assert rx["mesh_objects"] == 164, rx
+          assert rx["objects_with_uv"] == 164, rx
+          assert rx["geometry_and_transforms_unchanged"] is True, rx
+          assert set(rx["wheel_nodes"]) == {"t01", "t02", "t03", "t04"}, rx
+          ch = json.loads(Path("validation-logs/challenger-maxdrop-report.json").read_text())
+          assert ch["mesh_objects"] > 0, ch
+          assert ch["objects_with_uv"] == ch["mesh_objects"], ch
+          assert all(ch["expected_wheel_nodes"].values()), ch
+          print("RX7_ACTUAL_UV=PASS", rx["mesh_objects"], rx["total_vertices"], rx["total_polygons"])
+          print("CHALLENGER_ACTUAL_MAXDROP=PASS", ch["mesh_objects"], ch["total_vertices"], ch["total_polygons"], ch["material_count"])
+          PY
+
+      - name: Upload actual vehicle processing results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-racing-actual-vehicle-processing
+          path: |
+            assets/rx7/vehicles/mazda_rx7/RX7_uv_firstpass.glb
+            assets/challenger/CHALLENGERN_maxdrop_diagnostic.glb
+            validation-logs/
+          if-no-files-found: warn
+          retention-days: 14
