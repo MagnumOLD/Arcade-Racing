@@ -6,7 +6,7 @@ import re
 from pathlib import Path, PurePosixPath
 
 HASH_PREFIX = re.compile(r"^(?:_x|0x)[0-9a-f]{8}_", re.IGNORECASE)
-PATTERN = re.compile(r"(<init_from\\s*>)(.*?)(</init_from\\s*>)", re.IGNORECASE | re.DOTALL)
+PATTERN = re.compile(r"(<init_from\s*>)(.*?)(</init_from\s*>)", re.IGNORECASE | re.DOTALL)
 
 def main():
     parser = argparse.ArgumentParser()
