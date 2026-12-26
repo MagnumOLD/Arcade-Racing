@@ -4,7 +4,7 @@ Date: 2026-12-26. Branch: `resource-preparation`.
 
 ## Runtime availability in this work session
 
-The local execution container has Python 3.13, NumPy, Trimesh and Pillow, but no Blender, Godot 4.8, or `bpy` module. Network access from that container is unavailable. Godot 4.8 validation is therefore run in GitHub Actions on an isolated Ubuntu runner; Blender/MaxDrop execution is still blocked by the lack of a runner input path for the locally held vehicle archives.
+The local execution container has Python 3.13, NumPy, Trimesh and Pillow, but no Blender, Godot 4.8, or `bpy` module. The CI toolchain is now provisioned and validated in GitHub Actions: Blender 4.5.13 LTS and MaxDrop 1.3.0 both run on an isolated Ubuntu runner. The remaining limitation is that the vehicle source archives are held in the local working session and are not yet available to that runner for the model-specific import jobs.
 
 Consequences:
 - archive integrity and static geometry checks can be performed here;
@@ -71,3 +71,14 @@ The integrity check does not resolve the canyon placement problem. The 38 CTTOUG
 2. Run `import_challenger_maxdrop.py` against the supplied MAX and retain its MaxDrop Report; compare four wheel nodes, counts, transforms, UVs and material maps.
 3. Import both outputs into Godot 4.8 and validate scene hierarchy, scale, materials and wheel pivots.
 4. Only then mark either vehicle as engine-validated.
+
+
+## Blender 4.5 / MaxDrop 1.3.0 smoke test
+
+GitHub Actions run 51978492660 completed successfully using official Blender 4.5.13 LTS and MaxDrop 1.3.0 source tag:
+- Blender Smart UV Project on a disposable mesh: PASS (24 UV loop entries);
+- Blender glTF export/import round-trip: PASS;
+- MaxDrop module registration: PASS;
+- MaxDrop `import_scene.maxdrop` operator and required import properties: PASS.
+
+This confirms the toolchain and the API used by the two Blender scripts. It does **not** yet confirm RX-7 unwrap or import of the specific Challenger Max 7.0 scene. Those require the corresponding binary inputs to be accessible to the CI runner.
