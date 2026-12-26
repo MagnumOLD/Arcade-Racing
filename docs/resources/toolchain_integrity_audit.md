@@ -92,3 +92,20 @@ GitHub Actions run 51979886006 passed after extending the smoke test:
 - Imported fixture coverage included standard editable mesh, multi-UV, instances, unit scaling, hierarchy and multi-material/texture-map conversion.
 
 This verifies the RX-7 unwrap pipeline logic and MaxDrop 1.3.0 against representative fixtures. It still does not process the user's actual RX-7 GLB or the specific `CHALLENGERN.max` scene. The local vehicle archives have not been transferred to the runner, so those two model-specific jobs remain outstanding.
+
+
+## 3DS material opacity regression and toolchain CI (2026-12-27)
+
+The prepared vehicle archives were rechecked after being materialized into the working session. This exposed stale OBJ/MTL outputs: Challenger's 56 MTL materials still had `d 0.000000`, despite the earlier audit text describing the intended transparency inversion. The converter had also not been committed as a repository file.
+
+Corrective work:
+- Added `tools/3ds_to_obj.py` to the branch. It now interprets 3DS `MAT_TRANSPARENCY` as transparency and writes Wavefront MTL `d = 1 - transparency`.
+- Added `tools/test_3ds_to_obj_transparency.py` with integer and float chunk regression cases.
+- Added the test to the Blender/MaxDrop GitHub Actions workflow.
+- Reprocessed the supplied Challenger 3DS fallback. Verified 38 objects, 12,764 source vertices, 17,452 faces, 12,764 UV entries and 56 materials; all 56 resulting MTL values are `d 1.000000`.
+- Corrected the working-copy RX-7 MTL values by inversion. The original RX-7 3DS was not present in the materialized source package, so that correction is not independently re-parsed against source chunks.
+- Generated a separate corrected working archive; original source archives were left unchanged.
+
+GitHub Actions run 52012533006 completed successfully. The new transparency regression step passed, as did the existing Blender 4.5.13, glTF round-trip, synthetic RX-7 unwrap pipeline, and MaxDrop 1.3.0 fixture checks. This is still a toolchain/regression result, not a run on the actual vehicle files.
+
+The remaining transfer issue is unchanged: the materialized files are local to the ChatGPT work session and the available GitHub connection exposes repository reads/writes and workflow-run inspection, but no binary upload or workflow-dispatch input mechanism. Therefore the actual RX-7 GLB unwrap and actual Challenger MAX import cannot yet be run in Actions. Do not mark those model-specific tasks complete.
