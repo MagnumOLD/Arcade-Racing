@@ -147,3 +147,10 @@ SHA-256:
 3. Повторить mesh/UV/material audit.
 4. Визуально проверить оси, pivots, колёса и комплектность.
 5. Для каньона сопоставить все placement `shapeName` с полным набором DAE из исходного архива, а не только с текущими 38 файлами.
+
+
+## RX-7 pivoted glTF update (2026-12-26)
+
+A pivot-preserving `RX7_pivoted.glb` has now been generated from the audited OBJ and 164-row pivot manifest. It contains 164 geometry nodes and all 39 536 source triangles. Four wheel nodes `t01`–`t04` retain their source pivot centres; the export converts millimetres to metres and Z-up source coordinates to Godot/glTF axes. Trimesh round-trip validation confirmed the object count, triangle count, bounds and wheel transforms.
+
+This is a geometry/pivot preparation asset only. RX-7 still has no UV coordinates or source textures; MTL diffuse colours are provisional, and Godot 4.8 import/wheel animation remain untested. The next step is UV creation and a real Godot import check.
