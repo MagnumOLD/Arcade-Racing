@@ -1,7 +1,7 @@
 extends Node
 
 
-const MAX_ROUTE_FRAMES := 36000
+const MAX_ROUTE_FRAMES := 48000
 const WAYPOINT_REACH_DISTANCE_M := 22.0
 const STUCK_FRAME_LIMIT := 1200
 const MAX_ALLOWED_LOW_CONTACT_RATIO := 0.10
@@ -84,7 +84,7 @@ func _run_test() -> void:
             waypoint_index += 1
 
         var speed_kmh := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
-        var lookahead_distance := clampf(10.0 + speed_kmh / 3.6 * 0.7, 12.0, 30.0)
+        var lookahead_distance := clampf(7.0 + speed_kmh / 3.6 * 0.3, 10.0, 18.0)
         var target := _get_lookahead_point(route_points, waypoint_index, position, lookahead_distance)
         var target_index := waypoint_index
         var local_target: Vector3 = vehicle.global_transform.basis.orthonormalized().inverse() * (target - position)
@@ -206,10 +206,10 @@ func _get_route_speed_limit(points: Array[Vector3], index: int) -> float:
     var chord := last - first
     var twice_area := absf(segment_a.cross(segment_b))
     if twice_area < 0.05:
-        return 130.0
+        return 110.0
     var radius := segment_a.length() * segment_b.length() * chord.length() / (2.0 * twice_area)
     var safe_speed := sqrt(0.75 * 9.81 * radius) * 3.6 * 0.85
-    return clampf(safe_speed, 48.0, 130.0)
+    return clampf(safe_speed, 48.0, 110.0)
 
 
 
