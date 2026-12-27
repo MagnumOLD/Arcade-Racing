@@ -6,9 +6,11 @@ var _start_transform: Transform3D
 var _finish_trigger: Area3D
 var _hud: CanvasLayer
 var _race_finished: bool = false
+var _pause_layer: CanvasLayer
 
 
 func _ready() -> void:
+    process_mode = Node.PROCESS_MODE_ALWAYS
     _build_world()
     _spawn_player_vehicle()
     _create_finish_trigger()
@@ -75,6 +77,7 @@ func _spawn_player_vehicle() -> void:
     _vehicle = VehicleFactory.create_vehicle(GameSession.selected_vehicle_id, true)
     if _vehicle == null:
         return
+    _vehicle.process_mode = Node.PROCESS_MODE_PAUSABLE
     _vehicle.global_transform = _start_transform
     add_child(_vehicle)
 
@@ -123,12 +126,14 @@ func _create_camera_and_hud() -> void:
 
     var audio_node := Node3D.new()
     audio_node.name = "VehicleAudio"
+    audio_node.process_mode = Node.PROCESS_MODE_PAUSABLE
     audio_node.set_script(load("res://game/scripts/audio/vehicle_audio.gd"))
     audio_node.set("vehicle", _vehicle)
     _vehicle.add_child(audio_node)
 
     var camera_rig := Node3D.new()
     camera_rig.name = "PlayerChaseCamera"
+    camera_rig.process_mode = Node.PROCESS_MODE_PAUSABLE
     camera_rig.set_script(load("res://game/scripts/camera/chase_camera.gd"))
     add_child(camera_rig)
     camera_rig.set("target", _vehicle)
@@ -136,6 +141,7 @@ func _create_camera_and_hud() -> void:
 
     _hud = CanvasLayer.new()
     _hud.name = "RaceHUD"
+    _hud.process_mode = Node.PROCESS_MODE_PAUSABLE
     _hud.set_script(load("res://game/scripts/ui/race_hud.gd"))
     add_child(_hud)
     _hud.call("bind_vehicle", _vehicle)
@@ -143,9 +149,104 @@ func _create_camera_and_hud() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("pause"):
-        get_tree().change_scene_to_file("res://game/scenes/main_menu.tscn")
-    elif event.is_action_pressed("reset_vehicle"):
+        if get_tree().paused:
+            _resume_race()
+        else:
+            _pause_race()
+        get_viewport().set_input_as_handled()
+    elif event.is_action_pressed("reset_vehicle") and not get_tree().paused:
         _reset_vehicle()
+        get_viewport().set_input_as_handled()
+
+
+func _pause_race() -> void:
+    if _pause_layer != null:
+        return
+    get_tree().paused = true
+
+    _pause_layer = CanvasLayer.new()
+    _pause_layer.name = "PauseOverlay"
+    _pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+    add_child(_pause_layer)
+
+    var root := Control.new()
+    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _pause_layer.add_child(root)
+
+    var dim := ColorRect.new()
+    dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    dim.color = Color(0.0, 0.0, 0.0, 0.72)
+    dim.mouse_filter = Control.MOUSE_FILTER_STOP
+    root.add_child(dim)
+
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.add_child(center)
+
+    var panel := PanelContainer.new()
+    panel.custom_minimum_size = Vector2(360.0, 0.0)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.055, 0.065, 0.08, 0.97)
+    panel_style.set_corner_radius_all(10)
+    panel_style.set_content_margin_all(24.0)
+    panel.add_theme_stylebox_override("panel", panel_style)
+    center.add_child(panel)
+
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 14)
+    panel.add_child(column)
+
+    var title := Label.new()
+    title.text = "PAUSED"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 28)
+    column.add_child(title)
+
+    var resume_button := Button.new()
+    resume_button.name = "ResumeButton"
+    resume_button.text = "Resume"
+    resume_button.custom_minimum_size = Vector2(300.0, 46.0)
+    resume_button.pressed.connect(_resume_race)
+    column.add_child(resume_button)
+
+    var restart_button := Button.new()
+    restart_button.name = "RestartButton"
+    restart_button.text = "Restart Race"
+    restart_button.custom_minimum_size = Vector2(300.0, 46.0)
+    restart_button.pressed.connect(_restart_race)
+    column.add_child(restart_button)
+
+    var menu_button := Button.new()
+    menu_button.name = "MenuButton"
+    menu_button.text = "Main Menu"
+    menu_button.custom_minimum_size = Vector2(300.0, 46.0)
+    menu_button.pressed.connect(_return_to_menu)
+    column.add_child(menu_button)
+
+    resume_button.grab_focus()
+
+
+func _resume_race() -> void:
+    get_tree().paused = false
+    _clear_pause_overlay()
+
+
+func _restart_race() -> void:
+    get_tree().paused = false
+    _clear_pause_overlay()
+    get_tree().reload_current_scene()
+
+
+func _return_to_menu() -> void:
+    get_tree().paused = false
+    _clear_pause_overlay()
+    get_tree().change_scene_to_file("res://game/scenes/main_menu.tscn")
+
+
+func _clear_pause_overlay() -> void:
+    if _pause_layer != null:
+        _pause_layer.queue_free()
+        _pause_layer = null
 
 
 func _reset_vehicle() -> void:
