@@ -22,11 +22,11 @@ def main() -> int:
     header_start = text.find(shape_header)
     if header_start < 0:
         raise SystemExit(f"Road collision resource {shape_resource_id} was not found")
-    header_end = text.find("\\n", header_start) + 1
+    header_end = text.find("\n", header_start) + 1
     if header_end <= 0:
         raise SystemExit(f"Road collision resource {shape_resource_id} has an invalid header")
-    if not re.match(r"\\s*backface_collision\\s*=", text[header_end:]):
-        text = text[:header_end] + "backface_collision = true\\n" + text[header_end:]
+    if not re.match(r"\s*backface_collision\s*=", text[header_end:]):
+        text = text[:header_end] + "backface_collision = true\n" + text[header_end:]
 
     shape_id = re.escape(shape_resource_id)
     resource_pattern = re.compile(
