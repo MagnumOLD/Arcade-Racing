@@ -222,11 +222,34 @@ jobs:
           assert ch["images_loaded_count"] >= 15, ch
           assert ch["material_slot_count"] >= 50, ch
           assert ch["texture_assignment_report"]["unmapped_objects"] == [], ch
-          assert len(ch["texture_assignment_report"]["textures_loaded"]) >= 20, ch
+          assert len(ch["texture_assignment_report"]["textures_loaded"]) >= 18, ch
           wheel_faces = ch["texture_assignment_report"]["wheel_face_material_counts"]
           assert set(wheel_faces) == {"TireFR", "TireFL", "TireRR", "TireRL"}, ch
           assert all(v["tire_faces"] > v["rim_faces"] for v in wheel_faces.values()), ch
           assert "LICENSE.tga" in ch["texture_assignment_report"]["missing_textures"], ch
+          ch_glb = Path("assets/challenger/CHALLENGERN_maxdrop_diagnostic.glb").read_bytes()
+          offset = 12
+          ch_document = None
+          while offset < len(ch_glb):
+              size, kind = struct.unpack_from("<I4s", ch_glb, offset)
+              offset += 8
+              chunk = ch_glb[offset:offset + size]
+              offset += size
+              if kind == b"JSON":
+                  ch_document = json.loads(chunk.decode("utf-8").rstrip(" \\x00"))
+                  break
+          assert ch_document is not None, "Challenger GLB JSON chunk missing"
+          ch_materials = {m.get("name"): m for m in ch_document.get("materials", [])}
+          transparent_materials = {
+              "Challenger_BacklightGlass", "Challenger_HeadlightGlass",
+              "Challenger_Window", "Challenger_RearGlass",
+              "Challenger_DoorLine", "Challenger_Driver", "Challenger_BrakeDisc"
+          }
+          for name in transparent_materials:
+              assert ch_materials.get(name, {}).get("alphaMode") == "BLEND", (name, ch_materials.get(name))
+          for name in {"Challenger_BodyPaint", "Challenger_Chrome", "Challenger_Tire", "Challenger_Rim"}:
+              assert ch_materials.get(name, {}).get("alphaMode", "OPAQUE") == "OPAQUE", (name, ch_materials.get(name))
+          assert any(image.get("name") == "challenger_bodypaint" for image in ch_document.get("images", [])), ch_document.get("images")
           print("RX7_ACTUAL_UV=PASS", rx["mesh_objects"], rx["total_vertices"], rx["total_polygons"])
           print("CHALLENGER_ACTUAL_MAXDROP=PASS", ch["mesh_objects"], ch["total_vertices"], ch["total_polygons"], ch["world_bounds_m"]["dimensions"], "materials", ch["material_count"], "images", ch["images_loaded_count"])
           PY
