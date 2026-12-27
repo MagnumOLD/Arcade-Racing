@@ -214,7 +214,7 @@ func _contains_node_name(node: Node, needle: String) -> bool:
 
 
 func _count_nodes(node: Node, counts: Dictionary) -> void:
-    if node is MeshInstance3D:
+    if node is MeshInstance3D and node.visible:
         counts["meshes"] += 1
     elif node is CollisionShape3D:
         counts["collisions"] += 1
