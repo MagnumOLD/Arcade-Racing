@@ -119,7 +119,7 @@ jobs:
           - CTTOUGED canyon route with 609 original JSON prop placements, 137 point lights, 11 shared route-environment meshes, four inferred structures, and start/finish markers.
           - Mazda RX-7 FD3S model with generated UVs and preserved wheel pivots.
           - Dodge Challenger Concept model imported from the original MAX scene, with restored/baked texture maps and four wheel pivots.
-          - Custom RigidBody3D four-wheel vehicle controller, configurable vehicle profiles, third-person chase camera, menu and race HUD.
+          - Custom RigidBody3D four-wheel vehicle controller, configurable vehicle profiles, third-person chase camera, procedural engine/tire/wind audio, menu and race HUD.
 
           Open this folder in Godot 4.8. The project entry scene is `game/scenes/main_menu.tscn`.
 
