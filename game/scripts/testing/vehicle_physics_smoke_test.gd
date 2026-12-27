@@ -295,8 +295,12 @@ func _run_canyon_spawn_test() -> Dictionary:
 
 func _collect_collision_debug(root_node: Node) -> Array[Dictionary]:
     var result: Array[Dictionary] = []
-    for body_node in root_node.find_children("*", "StaticBody3D", true, false):
+    var bodies := root_node.find_children("*", "StaticBody3D", true, false)
+    result.append({"static_body_count": bodies.size()})
+    for body_node in bodies:
         var body := body_node as StaticBody3D
+        if body.name != "RoadSurface_StaticBody":
+            continue
         var shapes: Array[Dictionary] = []
         for child in body.get_children():
             if child is CollisionShape3D:
@@ -323,6 +327,7 @@ func _collect_collision_debug(root_node: Node) -> Array[Dictionary]:
             "shapes": shapes,
         })
     return result
+
 
 func _validate_vehicle_report(label: String, report: Dictionary, failures: Array[String]) -> void:
     if report.has("error"):
