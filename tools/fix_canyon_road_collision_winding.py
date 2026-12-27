@@ -17,7 +17,18 @@ def main() -> int:
     )
     if not collision_node:
         raise SystemExit("RoadSurface collision shape node was not found")
-    shape_id = re.escape(collision_node.group(1))
+    shape_resource_id = collision_node.group(1)
+    shape_header = f'[sub_resource type="ConcavePolygonShape3D" id="{shape_resource_id}"]'
+    header_start = text.find(shape_header)
+    if header_start < 0:
+        raise SystemExit(f"Road collision resource {shape_resource_id} was not found")
+    header_end = text.find("\\n", header_start) + 1
+    if header_end <= 0:
+        raise SystemExit(f"Road collision resource {shape_resource_id} has an invalid header")
+    if not re.match(r"\\s*backface_collision\\s*=", text[header_end:]):
+        text = text[:header_end] + "backface_collision = true\\n" + text[header_end:]
+
+    shape_id = re.escape(shape_resource_id)
     resource_pattern = re.compile(
         rf'(\[sub_resource type="ConcavePolygonShape3D" id="{shape_id}"\]\s*\n'
         rf'data\s*=\s*PackedVector3Array\()(.*?)(\)\s*\n)',
@@ -50,7 +61,7 @@ def main() -> int:
     replacement = resource_match.group(1) + corrected + resource_match.group(3)
     text = text[:resource_match.start()] + replacement + text[resource_match.end():]
     scene_path.write_text(text, encoding="utf-8")
-    print(f"ROAD_COLLISION_WINDING_FIXED triangles={len(triangles)} average_normal_y_before={average_before:.6f} average_normal_y_after={average_after:.6f}")
+    print(f"ROAD_COLLISION_WINDING_FIXED triangles={len(triangles)} average_normal_y_before={average_before:.6f} average_normal_y_after={average_after:.6f} backface_collision=true")
     return 0
 
 
