@@ -132,6 +132,7 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
 
     race.call("_pause_race")
     var pause_layer := race.get_node_or_null("PauseOverlay") as CanvasLayer
+    var pause_overlay_created := pause_layer != null
     var pause_tree_paused := get_tree().paused
     var pause_resume_button := pause_layer != null and pause_layer.find_child("ResumeButton", true, false) != null
     var pause_restart_button := pause_layer != null and pause_layer.find_child("RestartButton", true, false) != null
@@ -178,7 +179,7 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
         "audio_player_created": audio_player != null,
         "audio_playing": audio_player.playing if audio_player != null else false,
         "audio_playback_created": audio_player.get_stream_playback() != null if audio_player != null else false,
-        "pause_overlay_created": pause_layer != null,
+        "pause_overlay_created": pause_overlay_created,
         "pause_tree_paused": pause_tree_paused,
         "pause_resume_button": pause_resume_button,
         "pause_restart_button": pause_restart_button,
