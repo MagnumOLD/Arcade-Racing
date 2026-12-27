@@ -234,7 +234,10 @@ jobs:
           wheel_faces = ch["texture_assignment_report"]["wheel_face_material_counts"]
           assert set(wheel_faces) == {"TireFR", "TireFL", "TireRR", "TireRL"}, ch
           assert all(v["tire_faces"] > v["rim_faces"] for v in wheel_faces.values()), ch
-          assert "LICENSE.tga" in ch["texture_assignment_report"]["missing_textures"], ch
+          assert "LICENSE.tga" in ch["texture_assignment_report"]["missing_source_textures"], ch
+          assert "BRAKEPAD.tga" in ch["texture_assignment_report"]["missing_source_textures"], ch
+          assert "challenger_license.png" in ch["texture_assignment_report"]["textures_loaded"], ch
+          assert "challenger_brakepad.png" in ch["texture_assignment_report"]["textures_loaded"], ch
           ch_glb = Path("assets/challenger/CHALLENGERN_maxdrop_diagnostic.glb").read_bytes()
           offset = 12
           ch_document = None
@@ -255,9 +258,12 @@ jobs:
           }
           for name in transparent_materials:
               assert ch_materials.get(name, {}).get("alphaMode") == "BLEND", (name, ch_materials.get(name))
-          for name in {"Challenger_BodyPaint", "Challenger_Chrome", "Challenger_Tire", "Challenger_Rim"}:
+          for name in {"Challenger_BodyPaint", "Challenger_Chrome", "Challenger_Tire", "Challenger_Rim", "Challenger_BrakePad", "Challenger_License"}:
               assert ch_materials.get(name, {}).get("alphaMode") in (None, "OPAQUE"), (name, ch_materials.get(name))
-          assert any(image.get("name") == "challenger_bodypaint" for image in ch_document.get("images", [])), ch_document.get("images")
+          for name in {"Challenger_BrakePad", "Challenger_License"}:
+              assert "baseColorTexture" in ch_materials.get(name, {}).get("pbrMetallicRoughness", {}), (name, ch_materials.get(name))
+          image_names = {image.get("name") for image in ch_document.get("images", [])}
+          assert {"challenger_bodypaint", "challenger_license", "challenger_brakepad"}.issubset(image_names), image_names
           print("RX7_ACTUAL_UV=PASS", rx["mesh_objects"], rx["total_vertices"], rx["total_polygons"])
           print("CHALLENGER_ACTUAL_MAXDROP=PASS", ch["mesh_objects"], ch["total_vertices"], ch["total_polygons"], ch["world_bounds_m"]["dimensions"], "materials", ch["material_count"], "images", ch["images_loaded_count"])
           PY
