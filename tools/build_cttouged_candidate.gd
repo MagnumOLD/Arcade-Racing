@@ -381,7 +381,7 @@ func _build() -> void:
         "vegetation_material_overrides": stats.get("vegetation_material_overrides", 0),
         "vegetation_unmatched_material_rules": stats.get("vegetation_unmatched_material_rules", []),
         "vegetation_inferred_alpha_materials": stats.get("vegetation_inferred_alpha_materials", 0),
-        "vegetation_alpha_textures_detected": stats.get("vegetation_alpha_textures_detected", 0),
+        "vegetation_inferred_alpha_textures": stats.get("vegetation_inferred_alpha_textures", 0),
         "procedural_ground_mesh_instances": stats["procedural_ground_mesh_instances"],
         "procedural_ground_triangles": stats["procedural_ground_triangles"],
         "procedural_ground_collision_shapes": stats["procedural_ground_collision_shapes"],
@@ -592,7 +592,7 @@ func _apply_source_x_tu_material_flags(group_root: Node) -> Dictionary:
         "vegetation_source_material_rules": 0,
         "vegetation_source_material_rules_matched": 0,
         "vegetation_inferred_alpha_materials": 0,
-        "vegetation_alpha_textures_detected": 0,
+        "vegetation_inferred_alpha_textures": 0,
         "vegetation_alpha_scissor_surfaces": 0,
         "vegetation_double_sided_surfaces": 0,
         "vegetation_material_overrides": 0,
@@ -707,7 +707,7 @@ func _apply_source_x_tu_material_flags(group_root: Node) -> Dictionary:
 
     result["vegetation_source_material_rules_matched"] = matched_rules.size()
     result["vegetation_inferred_alpha_materials"] = inferred_rules.size()
-    result["vegetation_alpha_textures_detected"] = alpha_textures.size()
+    result["vegetation_inferred_alpha_textures"] = alpha_textures.size()
     for token in rules.keys():
         if not matched_rules.has(token):
             result["vegetation_unmatched_material_rules"].append(token)
