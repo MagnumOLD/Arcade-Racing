@@ -98,7 +98,8 @@ func _run_flat_vehicle_test(
 
     vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
     var acceleration_samples: Array[Dictionary] = []
-    for frame_index in range(600):
+    var time_to_100_seconds: float = -1.0
+    for frame_index in range(1200):
         await physics_frame
         if (frame_index + 1) % 120 == 0:
             var sample := vehicle.get_telemetry()
@@ -111,6 +112,8 @@ func _run_flat_vehicle_test(
                 "traction_control_scale": float(sample.get("traction_control_scale", 1.0)),
                 "longitudinal_force_sum_n": _sum_float_array(sample.get("wheel_longitudinal_forces_n", [])),
             })
+            if time_to_100_seconds < 0.0 and float(sample.get("speed_kmh", 0.0)) >= 100.0:
+                time_to_100_seconds = float(frame_index + 1) / 120.0
     var acceleration := vehicle.get_telemetry()
     var accelerated_speed := float(acceleration.get("speed_kmh", 0.0))
 
@@ -142,6 +145,7 @@ func _run_flat_vehicle_test(
         "traction_control_scale": float(acceleration.get("traction_control_scale", 1.0)),
         "wheel_longitudinal_forces_n": acceleration.get("wheel_longitudinal_forces_n", []),
         "acceleration_samples": acceleration_samples,
+        "time_to_100_seconds": time_to_100_seconds,
         "position_finite": _is_finite_vector(vehicle.global_position),
         "velocity_finite": _is_finite_vector(vehicle.linear_velocity),
     }
