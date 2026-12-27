@@ -6,6 +6,9 @@ on:
       - resource-preparation
     paths:
       - .github/workflows/recover-canyon-route-assets.yml
+      - tools/normalize_canyon_textures.py
+      - tools/audit_canyon_dae.py
+      - tools/audit_canyon_route_json.py
 
 permissions:
   contents: read
@@ -96,7 +99,8 @@ jobs:
                           unresolved.append({"dae": item.filename, "reference": value, "basename": base})
                       else:
                           # The source archive may contain duplicate basenames; prefer the exact first path.
-                          selected_dds[candidates[0].filename] = candidates[0]
+                          chosen = sorted(candidates, key=lambda x: x.filename.casefold())[0]
+                          selected_dds[chosen.filename] = chosen
 
                   target = os.path.join(mesh_dir, PurePosixPath(item.filename).name)
                   with open(target, "wb") as f:
