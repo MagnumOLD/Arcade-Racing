@@ -109,6 +109,7 @@ func _run_flat_vehicle_test(
                 "gear": sample.get("gear", "1"),
                 "driven_slip_ratio": float(sample.get("average_driven_slip_ratio", 0.0)),
                 "traction_control_scale": float(sample.get("traction_control_scale", 1.0)),
+                "longitudinal_force_sum_n": _sum_float_array(sample.get("wheel_longitudinal_forces_n", [])),
             })
     var acceleration := vehicle.get_telemetry()
     var accelerated_speed := float(acceleration.get("speed_kmh", 0.0))
@@ -139,6 +140,7 @@ func _run_flat_vehicle_test(
         "drive_torque_nm": float(acceleration.get("drive_torque_nm", 0.0)),
         "driven_slip_ratio": float(acceleration.get("average_driven_slip_ratio", 0.0)),
         "traction_control_scale": float(acceleration.get("traction_control_scale", 1.0)),
+        "wheel_longitudinal_forces_n": acceleration.get("wheel_longitudinal_forces_n", []),
         "acceleration_samples": acceleration_samples,
         "position_finite": _is_finite_vector(vehicle.global_position),
         "velocity_finite": _is_finite_vector(vehicle.linear_velocity),
@@ -218,6 +220,13 @@ func _validate_vehicle_report(label: String, report: Dictionary, failures: Array
         failures.append(label + " steering did not produce a measurable yaw response.")
     if not bool(report.get("position_finite", false)) or not bool(report.get("velocity_finite", false)):
         failures.append(label + " physics produced a non-finite transform or velocity.")
+
+
+func _sum_float_array(values: Array) -> float:
+    var total := 0.0
+    for value in values:
+        total += float(value)
+    return total
 
 
 func _is_finite_vector(value: Vector3) -> bool:
