@@ -90,7 +90,7 @@ func _create_finish_trigger() -> void:
     _finish_trigger = Area3D.new()
     _finish_trigger.name = "RaceFinishTrigger"
     _finish_trigger.collision_layer = 0
-    _finish_trigger.collision_mask = 1
+    _finish_trigger.collision_mask = 4
     _finish_trigger.monitoring = true
     var collision := CollisionShape3D.new()
     collision.name = "FinishShape"
