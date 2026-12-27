@@ -33,6 +33,7 @@ func _ready() -> void:
     root.add_child(panel)
 
     _finish_label = Label.new()
+    _finish_label.name = "FinishLabel"
     _finish_label.text = "FINISH"
     _finish_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _finish_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
