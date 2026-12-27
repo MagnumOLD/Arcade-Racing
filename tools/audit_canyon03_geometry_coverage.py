@@ -135,7 +135,7 @@ def parse_geometry(g):
             "triangles":int(tri_count),"triangle_indices":np.asarray(triangle_indices,dtype=np.int32).reshape((-1,3)),
             "material_symbols":symbols}
 
-def node_instances(node, parent, group, geoms, rows):
+def node_instances(node, parent, group, geoms, rows, ground_triangles=None):
     world = parent @ matrix_for(node)
     name = node.attrib.get("name") or node.attrib.get("id") or ""
     for inst in node.findall("c:instance_geometry",NS):
@@ -158,6 +158,11 @@ def node_instances(node, parent, group, geoms, rows):
             horizontal_area=float(areas[horizontal_mask].sum())
             horizontal_triangles=int(horizontal_mask.sum())
         horizontal_area_ratio=horizontal_area/max(total_surface_area,1e-12)
+        if ground_triangles is not None and tri_idx.size:
+            if "normals" in locals():
+                surface_mask=(np.abs(normals[:,2])/np.maximum(lengths,1e-12)>=0.80) & (areas>0.1)
+                if surface_mask.any():
+                    ground_triangles.append(np.stack([a0[surface_mask],a1[surface_mask],a2[surface_mask]],axis=1))
         lo=worldp.min(axis=0); hi=worldp.max(axis=0); dims=hi-lo
         footprint=float(dims[0]*dims[1])
         node_name=name; geom_name=g["name"]
@@ -175,6 +180,7 @@ def node_instances(node, parent, group, geoms, rows):
         broad=(footprint>=100 and dims[2]<=max(dims[0],dims[1])*0.45 and g["triangles"]>=2)
         rows.append({
             "group":group,"node":node_name,"geometry_id":gid,"geometry_name":geom_name,
+            "root_x":float(world[0,3]),"root_y":float(world[1,3]),"root_z":float(world[2,3]),
             "vertices":int(len(p)),"triangles":g["triangles"],
             "min_x":float(lo[0]),"min_y":float(lo[1]),"min_z":float(lo[2]),
             "max_x":float(hi[0]),"max_y":float(hi[1]),"max_z":float(hi[2]),
@@ -188,7 +194,7 @@ def node_instances(node, parent, group, geoms, rows):
             "bound_materials":";".join(mats)
         })
     for child in node.findall("c:node",NS):
-        node_instances(child,world,group,geoms,rows)
+        node_instances(child,world,group,geoms,rows,ground_triangles)
 
 def audit(path, group):
     root=ET.parse(path).getroot()
@@ -196,23 +202,62 @@ def audit(path, group):
     for g in root.findall(".//c:library_geometries/c:geometry",NS):
         info=parse_geometry(g)
         if info is not None: geoms[info["id"]]=info
-    rows=[]
+    rows=[]; ground_triangles=[]
     for scene in root.findall(".//c:library_visual_scenes/c:visual_scene",NS):
         for node in scene.findall("c:node",NS):
-            node_instances(node,np.eye(4),group,geoms,rows)
-    return geoms,rows
+            node_instances(node,np.eye(4),group,geoms,rows,ground_triangles if group=="TN" else None)
+    return geoms,rows,ground_triangles
+
+def match_ground_to_vegetation(triangle_batches, roots, cell_size=25.0):
+    if not triangle_batches or not roots:
+        return {"surface_triangles":0,"vegetation_roots":len(roots),"matches_within_1m":0,"matches_within_3m":0,"matches_within_5m":0,"matches_within_10m":0}
+    triangles=np.concatenate(triangle_batches,axis=0)
+    # Spatial bins index horizontal triangle bounds; only nearby triangles are tested per tree.
+    bins={}
+    for i,t in enumerate(triangles):
+        lo=np.floor(t[:,:2].min(axis=0)/cell_size).astype(int)
+        hi=np.floor(t[:,:2].max(axis=0)/cell_size).astype(int)
+        for ix in range(lo[0],hi[0]+1):
+            for iy in range(lo[1],hi[1]+1):
+                bins.setdefault((ix,iy),[]).append(i)
+    distances=[]
+    for x,y,z in roots:
+        key=(math.floor(x/cell_size),math.floor(y/cell_size))
+        best=None
+        for i in bins.get(key,[]):
+            t=triangles[i]
+            ax,ay=t[0,0],t[0,1]; bx,by=t[1,0],t[1,1]; cx,cy=t[2,0],t[2,1]
+            den=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy)
+            if abs(den)<1e-9: continue
+            w0=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/den
+            w1=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/den
+            w2=1.0-w0-w1
+            if min(w0,w1,w2)<-1e-5: continue
+            ground_z=w0*t[0,2]+w1*t[1,2]+w2*t[2,2]
+            delta=abs(z-ground_z)
+            if best is None or delta<best: best=delta
+        if best is not None: distances.append(best)
+    ds=np.asarray(distances,dtype=float)
+    return {"surface_triangles":int(len(triangles)),"vegetation_roots":int(len(roots)),
+            "roots_overlapping_surface_xy":int(len(ds)),
+            "matches_within_1m":int((ds<=1).sum()),"matches_within_3m":int((ds<=3).sum()),
+            "matches_within_5m":int((ds<=5).sum()),"matches_within_10m":int((ds<=10).sum()),
+            "vertical_delta_median_m":float(np.median(ds)) if len(ds) else None,
+            "vertical_delta_p95_m":float(np.percentile(ds,95)) if len(ds) else None}
 
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--source-dir",type=Path,default=Path("Canyon03"))
     ap.add_argument("--output-dir",type=Path,default=Path("reports/canyon03-geometry-audit"))
     a=ap.parse_args(); a.output_dir.mkdir(parents=True,exist_ok=True)
-    allrows=[]; file_summaries=[]; failures=[]
+    allrows=[]; file_summaries=[]; failures=[]; ground_triangles=[]; vegetation_roots=[]
     for group in GROUPS:
         path=a.source_dir/group/"PalmontCity.dae"
         if not path.is_file():
             failures.append("missing "+str(path)); continue
-        geoms,rows=audit(path,group); allrows.extend(rows)
+        geoms,rows,tri_batches=audit(path,group); allrows.extend(rows)
+        if group=="TN": ground_triangles.extend(tri_batches)
+        if group=="XTu": vegetation_roots=[(r["root_x"],r["root_y"],r["root_z"]) for r in rows]
         file_summaries.append({"group":group,"geometry_blocks":len(geoms),"instances":len(rows),
                                "named_or_material_surface_hits":sum(r["name_terrain_hit"] or r["material_terrain_hit"] for r in rows),
                                "broad_surface_candidates":sum(r["broad_surface_candidate"] for r in rows)})
@@ -221,7 +266,10 @@ def main():
     with (a.output_dir/"all_geometry_instances.csv").open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(allrows)
     candidates=[r for r in allrows if r["name_terrain_hit"] or r["material_terrain_hit"] or r["broad_surface_candidate"]]
+    ground_match=match_ground_to_vegetation(ground_triangles,vegetation_roots)
+    (a.output_dir/"vegetation_ground_surface_match.json").write_text(json.dumps(ground_match,indent=2),encoding="utf-8")
     report={"source":"Canyon03 original COLLADA source groups","coordinate_basis":"original source coordinates, Z-up",
+            "vegetation_ground_surface_match":ground_match,
             "groups":file_summaries,"total_instances":len(allrows),"candidate_count":len(candidates),
             "candidate_instances":candidates,"largest_horizontal_instances":allrows[:150],
             "failures":failures}
