@@ -66,7 +66,7 @@ func _build() -> void:
     road_instance.name = "CTTOUGED_Road"
     road_instance.position = road_position
     _process_collision_meshes(road_instance, true, 1, 1.0)
-    _add_road_surface_collisions(road_instance)
+    _mark_road_collision_as_drivable(road_instance)
     root.add_child(road_instance)
 
     var shared_environment_root := Node3D.new()
@@ -264,7 +264,7 @@ func _build() -> void:
         "missing_meshes": stats["missing_meshes"],
         "errors": stats["errors"],
         "rotation_matrix_source": "Torque3D row-major 3x3; converted from Z-up to Godot Y-up",
-        "collision_policy": "Colmesh duplicates are removed from rendering; meshes >= 0.75m max dimension become static concave collision shapes. Road collision is always enabled.",
+        "collision_policy": "Original road Colmesh is the sole drivable collision surface; its geometry is identical to the visible road mesh, so no duplicate road collider is generated.",
     }
     var file := FileAccess.open("res://candidate-report.json", FileAccess.WRITE)
     if file:
@@ -344,37 +344,15 @@ func _placement_transform(placement: Dictionary) -> Transform3D:
     return Transform3D(godot_basis, godot_position)
 
 
-func _add_road_surface_collisions(instance: Node3D) -> void:
-    var mesh_nodes := instance.find_children("*", "MeshInstance3D", true, false)
-    for value in mesh_nodes:
-        var mesh_instance := value as MeshInstance3D
-        if mesh_instance == null or mesh_instance.mesh == null:
+func _mark_road_collision_as_drivable(instance: Node3D) -> void:
+    var road_bodies := instance.find_children("*_StaticBody", "StaticBody3D", true, false)
+    for value in road_bodies:
+        var body := value as StaticBody3D
+        if body == null:
             continue
-        var node_name := mesh_instance.name.to_lower()
-        if not node_name.contains("road") or node_name.contains("colmesh") or node_name.contains("collision"):
-            continue
-
-        var shape := mesh_instance.mesh.create_trimesh_shape()
-        if shape == null:
-            stats["errors"].append("Could not create road surface collision for " + mesh_instance.name)
-            continue
-
-        var body := StaticBody3D.new()
-        body.name = mesh_instance.name + "_RoadSurfaceCollision"
-        body.transform = mesh_instance.transform
-        body.collision_layer = 1
-        body.collision_mask = 0
-        body.set_meta("surface_friction", 1.0)
+        body.name = "RoadSurface_StaticBody"
         body.set_meta("is_drivable_surface", true)
-        var collision := CollisionShape3D.new()
-        collision.name = "RoadSurfaceCollisionShape"
-        collision.shape = shape
-        body.add_child(collision)
-        mesh_instance.get_parent().add_child(body)
-        stats["collision_shapes"] += 1
-        stats["static_bodies"] += 1
-        stats["road_surface_collision_shapes"] += 1
-
+        stats["road_surface_collision_shapes"] += body.get_child_count() > 0 and body.get_child(0) is CollisionShape3D
 
 func _process_collision_meshes(instance: Node3D, force_collision: bool, collision_layer: int, surface_friction: float) -> void:
     var mesh_nodes := instance.find_children("*", "MeshInstance3D", true, false)
