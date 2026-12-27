@@ -19,14 +19,12 @@ func _run_test() -> void:
     var rx7_report := await _run_flat_vehicle_test(
         "RX-7",
         "res://game/resources/vehicles/rx7_fd3s.tres",
-        "res://assets/vehicles/mazda_rx7/RX7.glb",
-        ground
+        "res://assets/vehicles/mazda_rx7/RX7.glb"
     )
     var challenger_report := await _run_flat_vehicle_test(
         "Challenger",
         "res://game/resources/vehicles/challenger_concept.tres",
-        "res://assets/vehicles/dodge_challenger/Challenger.glb",
-        ground
+        "res://assets/vehicles/dodge_challenger/Challenger.glb"
     )
     ground.queue_free()
     await process_frame
@@ -74,8 +72,7 @@ func _create_test_ground() -> StaticBody3D:
 func _run_flat_vehicle_test(
     label: String,
     config_path: String,
-    model_path: String,
-    ground: StaticBody3D
+    model_path: String
 ) -> Dictionary:
     var config := load(config_path) as VehicleConfig
     var model := load(model_path) as PackedScene
