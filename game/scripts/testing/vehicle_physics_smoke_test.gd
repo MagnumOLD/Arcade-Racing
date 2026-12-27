@@ -249,6 +249,24 @@ func _run_canyon_spawn_test() -> Dictionary:
     wide_ray.hit_back_faces = true
     wide_ray.hit_from_inside = true
     var wide_surface_hit := space.intersect_ray(wide_ray)
+
+    var probe_body := StaticBody3D.new()
+    probe_body.name = "TemporarySpawnRayProbe"
+    probe_body.collision_layer = 1
+    var probe_shape := CollisionShape3D.new()
+    var probe_box := BoxShape3D.new()
+    probe_box.size = Vector3(4.0, 0.1, 4.0)
+    probe_shape.shape = probe_box
+    probe_body.add_child(probe_shape)
+    probe_body.global_position = spawn_position - Vector3.UP * 0.7
+    _test_root.add_child(probe_body)
+    await physics_frame
+    var probe_ray := PhysicsRayQueryParameters3D.create(
+        spawn_position + Vector3.UP * 30.0,
+        spawn_position - Vector3.UP * 30.0,
+        0xFFFFFFFF
+    )
+    var probe_hit := _test_root.get_world_3d().direct_space_state.intersect_ray(probe_ray)
     var road_collision_debug := _collect_collision_debug(track)
     var config := load("res://game/resources/vehicles/rx7_fd3s.tres") as VehicleConfig
     var model := load("res://assets/vehicles/mazda_rx7/RX7.glb") as PackedScene
@@ -280,6 +298,8 @@ func _run_canyon_spawn_test() -> Dictionary:
         "spawn_surface_collider": String((spawn_surface_hit.get("collider") as Node).name) if not spawn_surface_hit.is_empty() and spawn_surface_hit.get("collider") is Node else "",
         "wide_ray_hit": not wide_surface_hit.is_empty(),
         "wide_ray_collider": String((wide_surface_hit.get("collider") as Node).get_path()) if not wide_surface_hit.is_empty() and wide_surface_hit.get("collider") is Node else "",
+        "temporary_probe_hit": not probe_hit.is_empty(),
+        "temporary_probe_collider": String((probe_hit.get("collider") as Node).get_path()) if not probe_hit.is_empty() and probe_hit.get("collider") is Node else "",
         "road_collision_debug": road_collision_debug,
         "speed_kmh": float(driving.get("speed_kmh", 0.0)),
         "position": vehicle.global_position,
