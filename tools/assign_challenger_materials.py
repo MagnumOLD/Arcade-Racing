@@ -82,7 +82,12 @@ def _make_material(loader, name, base_texture=None, mask_texture=None,
         if overlay_node is None:
             continue
         overlay_node.location = (x, 280)
-        if overlay_mask:
+        if overlay_mask == "__luminance__":
+            bw = nodes.new("ShaderNodeRGBToBW")
+            bw.location = (x + 180, -80)
+            links.new(overlay_node.outputs["Color"], bw.inputs["Color"])
+            factor_output = bw.outputs["Val"]
+        elif overlay_mask:
             mask_image = loader.load(overlay_mask, "Non-Color")
             mask_node = _texture_node(nodes, mask_image, overlay_mask)
             if mask_node:
@@ -177,7 +182,7 @@ def apply_challenger_materials(mesh_objects, texture_dir):
         "BodyPaint": _make_material(
             loader, "Challenger_BodyPaint", "CHALLENGERN SKIN.tga",
             overlays=(
-                ("CHALLENGERN DECALS.tga", None),
+                ("CHALLENGERN DECALS.tga", "__luminance__"),
                 ("CHALLENGERN BADGING.tga", "CHALLENGERN BADGING MASK.tga"),
             ),
             normal_texture="CHALLENGERN BADGING NORMAL.tga",
@@ -204,7 +209,7 @@ def apply_challenger_materials(mesh_objects, texture_dir):
                                  metallic=0.0, roughness=0.18, alpha=0.34),
         "RearGlass": _make_material(loader, "Challenger_RearGlass",
                                     "WINDOW FRONT.tga", "WINDOW FRONT MASK.tga",
-                                    overlays=(("WDEFROST.tga", None),),
+                                    overlays=(("WDEFROST.tga", "__luminance__"),),
                                     metallic=0.0, roughness=0.18, alpha=0.34),
         "DoorLine": _make_material(loader, "Challenger_DoorLine",
                                    "DOORLINE.tga", "DOORLINE MASK.tga",
