@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/scripts/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+vehicle_id = &"challenger_concept"
+display_name = "Dodge Challenger Concept"
+model_offset = Vector3(0, -0.7, 0.056)
+model_yaw_offset = 3.14159265358979
+wheel_names = PackedStringArray("TireFL", "TireFR", "TireRL", "TireRR")
+front_wheel_names = PackedStringArray("TireFL", "TireFR")
+driven_wheel_names = PackedStringArray("TireRL", "TireRR")
+wheel_spin_axis = Vector3(1, 0, 0)
+mass_kg = 1890.0
+center_of_mass_offset = Vector3(0, -0.16, 0)
+collision_size = Vector3(1.9, 0.66, 4.65)
+collision_offset = Vector3(0, 0, 0)
+linear_damp = 0.025
+angular_damp = 0.4
+wheel_radius = 0.376
+wheelbase_m = 2.95
+track_width_m = 1.928
+suspension_rest_length = 0.38
+suspension_travel = 0.2
+spring_stiffness_n_m = 33000.0
+damper_compression_n_s_m = 5200.0
+damper_rebound_n_s_m = 4600.0
+suspension_alignment_factor = 0.85
+anti_roll_stiffness_n_m = 6500.0
+tire_static_friction = 1.15
+tire_sliding_friction = 0.86
+lateral_stiffness = 7.8
+longitudinal_stiffness = 9.5
+tire_peak_slip_angle_rad = 0.16
+tire_slide_angle_rad = 0.58
+tire_peak_slip_ratio = 0.13
+tire_slide_slip_ratio = 0.68
+wheel_inertia_kg_m2 = 1.9
+max_steer_angle_rad = 0.49
+high_speed_steer_factor = 0.34
+front_brake_bias = 0.62
+max_brake_torque_nm = 5200.0
+handbrake_torque_nm = 7200.0
+idle_rpm = 750.0
+redline_rpm = 6500.0
+shift_up_rpm = 6200.0
+shift_down_rpm = 3000.0
+shift_time_s = 0.32
+final_drive_ratio = 3.06
+drivetrain_efficiency = 0.88
+reverse_gear_ratio = 2.9
+engine_braking_nm = 95.0
+engine_rpm_response = 6.5
+gear_ratios = PackedFloat32Array(2.66, 1.78, 1.30, 1.0, 0.80, 0.63)
+torque_rpm_points = PackedFloat32Array(850, 1500, 2500, 3500, 4500, 4800, 5500, 6000, 6500)
+torque_nm_points = PackedFloat32Array(300, 400, 490, 540, 565, 569, 550, 505, 430)
+drag_coefficient = 0.43
+frontal_area_m2 = 2.25
+downforce_coefficient = 0.62
+rear_assist_p280 = 0.0
+rear_assist_p284 = 2.5
+rear_assist_ramp_rate = 0.85
+yaw_assist_strength = 1.5
+yaw_assist_drift_threshold_rad = 0.2
+wheel_query_collision_mask = 1
