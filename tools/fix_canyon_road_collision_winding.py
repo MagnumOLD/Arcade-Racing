@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make the canyon road collision independent of imported DAE child-node paths."""
+"""Correct winding/backface handling for the road collider in the unpacked canyon candidate."""
 from __future__ import annotations
 import re
 import sys
@@ -21,45 +21,28 @@ def main() -> int:
     scene_path = Path(sys.argv[1])
     text = scene_path.read_text(encoding="utf-8")
 
-    # The road mesh is an imported DAE instance. Parenting the drivable body below
-    # one of that import's internal nodes made the collision disappear in the
-    # exported Windows runtime. Keep the visual mesh as-is, but put the collider
-    # directly under the stable TSCN root with the road instance's world transform.
-    road_match, road_block, _ = node_block(
-        text, r'(?m)^\[node name="CTTOUGED_Road"[^\]]*\]'
-    )
-    transform_match = re.search(r"(?m)^transform\s*=\s*(Transform3D\([^\n]+\))", road_block)
-    road_transform = transform_match.group(1) if transform_match else "Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)"
-
+    # The candidate builder unpacks the imported DAE scene. The road collider is
+    # already a direct child of CTTOUGED_Road, with its local transform preserved.
     body_match, body_block, body_block_end = node_block(
-        text, r'(?m)^\[node name="RoadSurface_StaticBody" type="StaticBody3D" parent="CTTOUGED_Road/base00/start01"[^\]]*\]'
+        text, r'(?m)^\[node name="RoadSurface_StaticBody" type="StaticBody3D" parent="CTTOUGED_Road"[^\]]*\]'
     )
-    body_header = body_match.group(0).replace('parent="CTTOUGED_Road/base00/start01"', 'parent="."')
-    body_block = body_block.replace(body_match.group(0), body_header, 1)
+    body_header = body_match.group(0)
     if not re.search(r"(?m)^collision_layer\s*=", body_block):
         body_block = body_block.replace(body_header, body_header + "\ncollision_layer = 1", 1)
     else:
         body_block = re.sub(r"(?m)^collision_layer\s*=.*$", "collision_layer = 1", body_block)
     if not re.search(r"(?m)^collision_mask\s*=", body_block):
         body_block = body_block.replace(body_header, body_header + "\ncollision_mask = 0", 1)
-    if not re.search(r"(?m)^transform\s*=", body_block):
-        body_block = body_block.replace(body_header, body_header + "\ntransform = " + road_transform, 1)
     else:
-        body_block = re.sub(r"(?m)^transform\s*=.*$", "transform = " + road_transform, body_block)
-
+        body_block = re.sub(r"(?m)^collision_mask\s*=.*$", "collision_mask = 0", body_block)
     text = text[:body_match.start()] + body_block + text[body_block_end:]
 
-    collision_parent = 'parent="CTTOUGED_Road/base00/start01/RoadSurface_StaticBody"'
-    if collision_parent not in text:
-        raise SystemExit("Road collision shape parent path was not found")
-    text = text.replace(collision_parent, 'parent="RoadSurface_StaticBody"', 1)
-
     collision_node = re.search(
-        r'(?m)^\[node name="CollisionShape" type="CollisionShape3D" parent="RoadSurface_StaticBody"[^\]]*\]\s*\nshape\s*=\s*SubResource\("([^"]+)"\)',
+        r'(?m)^\[node name="CollisionShape" type="CollisionShape3D" parent="CTTOUGED_Road/RoadSurface_StaticBody"[^\]]*\]\s*\nshape\s*=\s*SubResource\("([^"]+)"\)',
         text,
     )
     if not collision_node:
-        raise SystemExit("RoadSurface collision shape node was not found after reparenting")
+        raise SystemExit("RoadSurface collision shape node was not found under CTTOUGED_Road")
     shape_resource_id = collision_node.group(1)
     shape_header = f'[sub_resource type="ConcavePolygonShape3D" id="{shape_resource_id}"]'
     header_start = text.find(shape_header)
@@ -95,19 +78,20 @@ def main() -> int:
         raise SystemExit(f"Road collision data has invalid vertex count: {len(values) // 3}")
     triangles = [values[index:index + 9] for index in range(0, len(values), 9)]
 
-    def normal_y(t: list[float]) -> float:
-        ax, ay, az, bx, by, bz, cx, cy, cz = t
+    def normal_y(triangle: list[float]) -> float:
+        ax, ay, az, bx, by, bz, cx, cy, cz = triangle
         return (bz - az) * (cx - ax) - (bx - ax) * (cz - az)
 
-    average_before = sum(normal_y(t) for t in triangles) / len(triangles)
+    average_before = sum(normal_y(triangle) for triangle in triangles) / len(triangles)
     if abs(average_before) < 1e-8:
         raise SystemExit("Road collision triangle winding is degenerate; refusing to guess")
     if average_before < 0.0:
         for triangle in triangles:
             triangle[3:6], triangle[6:9] = triangle[6:9], triangle[3:6]
-    average_after = sum(normal_y(t) for t in triangles) / len(triangles)
+    average_after = sum(normal_y(triangle) for triangle in triangles) / len(triangles)
     if average_after <= 0.0:
         raise SystemExit("Road collision winding correction did not produce upward-facing triangles")
+
     corrected = ", ".join(format(value, ".9g") for triangle in triangles for value in triangle)
     replacement = resource_match.group(1) + corrected + resource_match.group(3)
     text = text[:resource_match.start()] + replacement + text[resource_match.end():]
@@ -115,7 +99,7 @@ def main() -> int:
     print(
         f"ROAD_COLLISION_WINDING_FIXED triangles={len(triangles)} "
         f"average_normal_y_before={average_before:.6f} average_normal_y_after={average_after:.6f} "
-        "backface_collision=true collider_parent=root collision_layer=1"
+        "backface_collision=true collider_parent=CTTOUGED_Road collision_layer=1"
     )
     return 0
 
