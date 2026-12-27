@@ -202,6 +202,14 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
         for _frame in range(4):
             await get_tree().physics_frame
     var finish_reached := bool(race.call("is_race_finished"))
+    var finish_time_seconds := float(race.call("get_elapsed_race_seconds"))
+    await get_tree().process_frame
+    await get_tree().process_frame
+    var finish_time_after_wait_seconds := float(race.call("get_elapsed_race_seconds"))
+    var finish_timer_stopped := is_equal_approx(finish_time_seconds, finish_time_after_wait_seconds)
+    race.call("_reset_vehicle")
+    var timer_reset_seconds := float(race.call("get_elapsed_race_seconds"))
+    var timer_restarted := bool(race.get("_race_timer_running"))
     var finish_input_locked := vehicle != null and not vehicle.input_enabled
     var finish_hud_visible := false
     if hud != null:
@@ -232,6 +240,10 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
         "pause_resumed": pause_resumed,
         "driving_speed_kmh": float(driving.get("speed_kmh", 0.0)),
         "finish_reached": finish_reached,
+        "finish_time_seconds": finish_time_seconds,
+        "finish_timer_stopped": finish_timer_stopped,
+        "timer_reset_seconds": timer_reset_seconds,
+        "timer_restarted": timer_restarted,
         "finish_input_locked": finish_input_locked,
         "finish_hud_visible": finish_hud_visible,
     }
@@ -242,6 +254,10 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
         report["finish_input_error"] = "Vehicle controls remained enabled after finishing."
     if not finish_hud_visible:
         report["finish_hud_error"] = "Finish message was not shown on the HUD."
+    if finish_time_seconds <= 0.0 or not finish_timer_stopped:
+        report["finish_timer_error"] = "Race timer did not advance and stop at the finish."
+    if not is_zero_approx(timer_reset_seconds) or not timer_restarted:
+        report["timer_reset_error"] = "Race timer did not reset and restart with the vehicle reset."
 
     race.queue_free()
     await get_tree().process_frame
@@ -284,7 +300,7 @@ func _validate_vehicle_case(report: Dictionary, failures: Array[String]) -> void
         failures.append(label + ": race did not resume cleanly after closing the pause overlay.")
     if float(report["driving_speed_kmh"]) < 5.0:
         failures.append(label + ": vehicle did not accelerate on the canyon route.")
-    for key in ["finish_error", "finish_input_error", "finish_hud_error"]:
+    for key in ["finish_error", "finish_input_error", "finish_hud_error", "finish_timer_error", "timer_reset_error"]:
         if report.has(key):
             failures.append(label + ": " + String(report[key]))
 
