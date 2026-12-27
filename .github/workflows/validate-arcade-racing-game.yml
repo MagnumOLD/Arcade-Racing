@@ -134,8 +134,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fL --retry 3 \\
-            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz \\
+          curl -fL --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz \
             -o /tmp/godot-export-templates.tpz
           mkdir -p /tmp/godot-export-templates "$HOME/.local/share/godot/export_templates/4.8.stable"
           unzip -q /tmp/godot-export-templates.tpz -d /tmp/godot-export-templates
@@ -151,7 +151,7 @@ jobs:
           set -euo pipefail
           mkdir -p build
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 \\
-            --headless --path . --export-release "Windows Desktop" "build/Arcade Racing.exe" \\
+            --headless --path . --export-release "Windows Desktop" "build/Arcade Racing.exe" \
             2>&1 | tee reports/windows-export.log
           test -s "build/Arcade Racing.exe"
           file "build/Arcade Racing.exe"
