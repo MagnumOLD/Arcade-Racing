@@ -465,6 +465,7 @@ func _process_collision_meshes(instance: Node3D, force_collision: bool, collisio
                 stats["collision_shapes"] += 1
                 stats["static_bodies"] += 1
 
+        mesh_instance.owner = owner_root
         mesh_instance.get_parent().remove_child(mesh_instance)
         mesh_instance.free()
 
