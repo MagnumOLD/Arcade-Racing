@@ -292,6 +292,7 @@ func _get_lookahead_point(
     return points.back()
 
 
+# Project the car onto the nearby route segments for signed lateral-error feedback.
 func _get_nearest_route_point(points: Array[Vector3], progress_index: int, position: Vector3) -> Vector3:
     var search_start := maxi(progress_index - 1, 0)
     var search_end := mini(progress_index + 1, points.size() - 2)
