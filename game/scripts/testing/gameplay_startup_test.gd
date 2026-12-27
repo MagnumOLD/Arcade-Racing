@@ -91,7 +91,7 @@ func _validate_route_surface() -> Dictionary:
                 point + offset - Vector3.UP * 15.0,
                 1
             )
-            query.hit_back_faces = false
+            query.hit_back_faces = true
             var hit := space.intersect_ray(query)
             if not hit.is_empty() and absf((hit["position"] as Vector3).y - point.y) <= 12.0:
                 found_surface = true
