@@ -75,16 +75,20 @@ The original TN scene contains all 11 previously unplaced asset families, repres
 
 The TN scene also contains the original bridge, Tunnel A, Tunnel B and waterfall geometry. These replace the earlier marker-cluster approximations; the inferred structures are no longer used.
 
-### Remaining terrain source gap
+### Remaining terrain source gap — archive re-check
 
-The original terrain heightfield file `theTerrain.ter` is absent from the repository and from the recovered source package. The recovered CTTOUGED TN group contains only two actual terrain mesh chunks (Terrain 06 and Terrain 07); the other TN nodes are rocks, stumps, barriers, tunnel parts and structures. Terrain meshes from CTTOUGEA belong to a different route and are not substituted.
+A later inspection of the complete nested `CanyonTest01.zip` artifact recovered `levels/nfsc/theTerrain.ter` after the earlier archive-index pass. The previous statement that this file was absent from the source archive was incorrect: the recovered archive index omitted the `.ter` entry, but the file is present in the archive itself.
 
-A spatial check of the 1,839 XTu vegetation node origins against the two available CTTOUGED terrain meshes found:
-- 552 origins inside the combined XY bounding boxes of the two terrain chunks.
-- 254 origins intersecting the actual terrain triangles.
-- 1,287 origins outside the combined terrain bounds.
+However, this is the generic NFSC main-level terrain, **not the ground surface for Canyon_03**:
+- `theTerrain.ter`: 1024 × 1024 height samples, SHA-256 `edc96fac64857663deca3715cd299e085e774f4f0df5b7602ec744e80367915c`.
+- `theTerrain.terrain.json`: terrain size 1024, TerrainBlock position [-512, -512, 100], maxHeight 120; material layers Grass and BeachSand.
+- `levels/nfsc/import/height_source.png` is the same 16-bit height source with vertically reversed row order; it does not add another terrain region.
+- The Canyon_03 road/vegetation scene is in a completely different world-space region. The 1,839 original XTu vegetation node origins span X [-4123.197, -2300.359] and source Y [11608.08, 13009.49]; **0/1,839** fall inside the generic terrain block's XY footprint [-512, 512] × [-512, 512]. The original Canyon_03 XOs marker origins are likewise outside it.
+- The original Canyon_03 Roads mesh spans approximately X [-4120, 2] and source Y [-1, 12921], so the main-level heightfield cannot be translated into a valid ground reference without inventing a new placement.
 
-This is not proof that every remaining plant floats—some may be supported by other original geometry—but it shows that the recovered terrain surfaces do not provide full-route ground coverage. Automatic snapping of all vegetation would move many objects without a reliable ground reference, so it has deliberately not been applied. The missing heightfield or equivalent original terrain source is required to finish this stage safely.
+The correct Canyon_03 source archive still contains only two dedicated terrain mesh chunks in its TN group (Terrain 06 and Terrain 07). The other TN nodes are rocks, stumps, barriers, tunnel parts and structures. These two chunks do not cover the full route. A spatial check against those two chunks previously found 552 vegetation origins inside their combined XY bounds, 254 intersecting their actual terrain triangles and 1,287 outside their combined bounds.
+
+The 1,839 vegetation transforms are preserved in the original XTu COLLADA scene; they have not been repositioned or snapped. The generic `theTerrain.ter` must not be used to ground them. Automatic snapping remains disabled because the route-specific ground surface is still missing. A Canyon_03-specific terrain mesh/heightfield or another verified ground-surface source is still required to finish terrain restoration safely.
 
 ## Texture repair
 
