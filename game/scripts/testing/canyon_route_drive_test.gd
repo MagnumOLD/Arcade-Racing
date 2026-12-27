@@ -86,7 +86,7 @@ func _run_test() -> void:
             waypoint_index += 1
 
         var speed_kmh := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
-        var lookahead_distance := clampf(7.0 + speed_kmh / 3.6 * 0.3, 10.0, 18.0)
+        var lookahead_distance := clampf(18.0 + speed_kmh / 3.6 * 0.6, 20.0, 35.0)
         var target := _get_lookahead_point(route_points, waypoint_index, position, lookahead_distance)
         var target_index := waypoint_index
         var local_target: Vector3 = vehicle.global_transform.basis.orthonormalized().inverse() * (target - position)
@@ -124,6 +124,7 @@ func _run_test() -> void:
             "waypoint": waypoint_index,
             "recovery_active": recovery_active,
             "recovery_attempts": recovery_attempts,
+            "forward_direction": -vehicle.global_transform.basis.z,
             "target_index": target_index,
             "target_speed_kmh": target_speed_kmh,
             "lookahead_distance_m": lookahead_distance,
@@ -193,6 +194,7 @@ func _run_test() -> void:
         "final_speed_kmh": float(vehicle.get_telemetry().get("speed_kmh", 0.0)),
         "final_slip_angle_deg": float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)),
         "final_yaw_rate": float(final_telemetry.get("yaw_rate", 0.0)),
+        "initial_forward_direction": initial_forward_direction,
         "final_forward_direction": -vehicle.global_transform.basis.z,
         "final_gear": final_telemetry.get("gear", ""),
         "final_drive_torque_nm": float(final_telemetry.get("drive_torque_nm", 0.0)),
