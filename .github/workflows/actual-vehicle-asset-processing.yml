@@ -81,7 +81,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m pip install --disable-pip-version-check numpy trimesh
+          python3 -m pip install --disable-pip-version-check numpy scipy trimesh
           python3 tools/build_rx7_pivoted_gltf.py \
             --obj "$RX7_OBJ" \
             --pivot-manifest "$RX7_PIVOT" \
