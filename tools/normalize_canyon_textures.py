@@ -18,7 +18,7 @@ def main():
     args = parser.parse_args()
 
     available = {}
-    for path in args.texture_dir.rglob("*.dds"):
+    for path in sorted(args.texture_dir.rglob("*.dds"), key=lambda item: item.as_posix().casefold()):
         available.setdefault(path.name.casefold(), path)
 
     totals = {"dae_files": 0, "references": 0, "normalized": 0, "unresolved": []}
