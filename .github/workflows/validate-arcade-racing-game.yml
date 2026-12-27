@@ -1,0 +1,146 @@
+name: Assemble and validate Arcade Racing game
+
+on:
+  push:
+    branches: [resource-preparation]
+    paths:
+      - "game/**"
+      - "project.godot"
+      - ".github/workflows/validate-arcade-racing-game.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: validate-arcade-racing-game-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  assemble-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout resource-preparation
+        uses: actions/checkout@v4
+        with:
+          ref: resource-preparation
+
+      - name: Download validated CTTOUGED canyon package
+        uses: actions/download-artifact@v4
+        with:
+          name: nfsc-canyon-route-godot-candidate
+          path: /tmp/canyon-package
+          repository: MagnumOLD/Arcade-Racing
+          run-id: 52034210880
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download processed vehicle models
+        uses: actions/download-artifact@v4
+        with:
+          name: arcade-racing-actual-vehicle-processing
+          path: /tmp/vehicle-package
+          repository: MagnumOLD/Arcade-Racing
+          run-id: 52030763054
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Assemble complete Godot project assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p Meshes Textures reports assets/vehicles/mazda_rx7 assets/vehicles/dodge_challenger
+          cp -a /tmp/canyon-package/Meshes/. Meshes/
+          cp -a /tmp/canyon-package/Textures/. Textures/
+          cp /tmp/canyon-package/CTTOUGED_candidate.tscn .
+          cp /tmp/canyon-package/candidate-report.json .
+          cp /tmp/canyon-package/reports/canyon-route-json-audit.json reports/
+          cp /tmp/canyon-package/README.md reports/CTTOUGED-canyon-README.md
+          cp /tmp/vehicle-package/assets/rx7/vehicles/mazda_rx7/RX7_uv_firstpass.glb assets/vehicles/mazda_rx7/RX7.glb
+          cp /tmp/vehicle-package/assets/challenger/CHALLENGERN_maxdrop_diagnostic.glb assets/vehicles/dodge_challenger/Challenger.glb
+          cp /tmp/vehicle-package/validation-logs/rx7-uv-report.json reports/
+          cp /tmp/vehicle-package/validation-logs/challenger-maxdrop-report.json reports/
+          cp /tmp/vehicle-package/validation-logs/challenger-texture-bake-report.json reports/
+          du -sh Meshes Textures assets
+
+      - name: Download Godot 4.8 stable
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip \
+            -o /tmp/godot.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --version
+
+      - name: Import canyon and vehicle resources in Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --editor --path . --quit \
+            2>&1 | tee reports/game-resource-import.log
+          if grep -Eq 'ERROR: Failed loading resource|SCRIPT ERROR|Parse Error' reports/game-resource-import.log; then
+            echo "Godot resource import or script parse errors detected." >&2
+            exit 1
+          fi
+
+      - name: Launch main menu headlessly
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path . --quit-after 3 \
+            2>&1 | tee reports/main-menu-startup.log
+          if grep -Eq 'SCRIPT ERROR|Parse Error|ERROR: Failed loading resource' reports/main-menu-startup.log; then
+            echo "Main menu startup errors detected." >&2
+            exit 1
+          fi
+
+      - name: Run RX-7 vehicle physics smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path . --script res://game/scripts/testing/vehicle_physics_smoke_test.gd \
+            2>&1 | tee reports/vehicle-physics-smoke-test.log
+          grep -q 'VEHICLE_PHYSICS_SMOKE_TEST_PASS' reports/vehicle-physics-smoke-test.log
+
+      - name: Write assembled project README
+        shell: bash
+        run: |
+          cat > README-ARCADE-RACING.md <<'EOF'
+          # Arcade Racing — Godot 4.8
+
+          This package contains the current playable project assembly:
+          - CTTOUGED canyon route with 609 original JSON prop placements, 137 point lights, 11 shared route-environment meshes, four inferred structures, and start/finish markers.
+          - Mazda RX-7 FD3S model with generated UVs and preserved wheel pivots.
+          - Dodge Challenger Concept model imported from the original MAX scene, with restored/baked texture maps and four wheel pivots.
+          - Custom RigidBody3D four-wheel vehicle controller, configurable vehicle profiles, third-person chase camera, menu and race HUD.
+
+          Open this folder in Godot 4.8. The project entry scene is `game/scenes/main_menu.tscn`.
+
+          Controls: W/S accelerate and brake/reverse, A/D steer, Space handbrake, R reset, Escape return to menu.
+
+          RX-7 source texture maps were not present in the supplied source package; its current GLB has complete UVs and material slots but uses untextured materials. The Challenger GLB contains 16 textured materials; the missing license plate and brake-pad maps remain placeholders.
+          EOF
+
+      - name: Upload assembled Arcade Racing project
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-racing-godot48-project
+          path: |
+            project.godot
+            game/
+            assets/
+            Meshes/
+            Textures/
+            CTTOUGED_candidate.tscn
+            candidate-report.json
+            reports/
+            README-ARCADE-RACING.md
+          if-no-files-found: error
+          retention-days: 14
