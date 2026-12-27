@@ -186,6 +186,14 @@ jobs:
           RX-7 source image maps were not present in the supplied source package; its legacy diffuse colors, opacity, metallic and roughness values are restored from the MTL, and the GLB has a global UV atlas. The Challenger GLB contains 16 textured materials; the license plate maps are missing from the source pack and the brake-pad material uses a neutral fallback.
           EOF
 
+      - name: Upload standalone Windows game
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-racing-windows-x64
+          path: build/Arcade Racing.exe
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload assembled Arcade Racing project
         uses: actions/upload-artifact@v4
         with:
