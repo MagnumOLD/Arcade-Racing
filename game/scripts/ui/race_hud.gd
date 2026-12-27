@@ -5,6 +5,7 @@ var _speed_label: Label
 var _gear_label: Label
 var _rpm_label: Label
 var _slip_label: Label
+var _finish_label: Label
 
 
 func _ready() -> void:
@@ -30,6 +31,18 @@ func _ready() -> void:
     style.content_margin_bottom = 12.0
     panel.add_theme_stylebox_override("panel", style)
     root.add_child(panel)
+
+    _finish_label = Label.new()
+    _finish_label.text = "FINISH"
+    _finish_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _finish_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    _finish_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    _finish_label.position = Vector2(-180.0, -50.0)
+    _finish_label.size = Vector2(360.0, 100.0)
+    _finish_label.add_theme_font_size_override("font_size", 44)
+    _finish_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.48, 1.0))
+    _finish_label.visible = false
+    root.add_child(_finish_label)
 
     var column := VBoxContainer.new()
     column.add_theme_constant_override("separation", 3)
@@ -62,6 +75,16 @@ func _ready() -> void:
     _slip_label.add_theme_font_size_override("font_size", 12)
     _slip_label.add_theme_color_override("font_color", Color(0.95, 0.72, 0.36, 1.0))
     column.add_child(_slip_label)
+
+
+func show_finish() -> void:
+    if _finish_label != null:
+        _finish_label.visible = true
+
+
+func hide_finish() -> void:
+    if _finish_label != null:
+        _finish_label.visible = false
 
 
 func bind_vehicle(vehicle: VehicleController) -> void:
