@@ -78,7 +78,7 @@ func _build() -> void:
         return
     road_instance.name = "CTTOUGED_Road"
     road_instance.position = road_position
-    _process_collision_meshes(road_instance, true, 1, 1.0)
+    _process_collision_meshes(road_instance, true, 1, 1.0, root)
     _mark_road_collision_as_drivable(road_instance)
     root.add_child(road_instance)
 
@@ -147,7 +147,8 @@ func _build() -> void:
             var collision_triangles := _create_combined_group_collision(
                 group_instance,
                 "Canyon03_" + group_name + "_StaticBody",
-                2
+                2,
+                root
             )
             if collision_triangles <= 0:
                 stats["errors"].append("Could not build static environment collision for " + group_name)
@@ -258,7 +259,7 @@ func _build() -> void:
 
         instance.name = String(placement.get("name", shape_path))
         instance.transform = _placement_transform(placement)
-        _process_collision_meshes(instance, false, 2, 0.85)
+        _process_collision_meshes(instance, false, 2, 0.85, root)
         props_root.add_child(instance)
         stats["placements_instantiated"] += 1
 
@@ -434,7 +435,7 @@ func _mark_road_collision_as_drivable(instance: Node3D) -> void:
         if body.get_child_count() > 0 and body.get_child(0) is CollisionShape3D:
             stats["road_surface_collision_shapes"] += 1
 
-func _process_collision_meshes(instance: Node3D, force_collision: bool, collision_layer: int, surface_friction: float) -> void:
+func _process_collision_meshes(instance: Node3D, force_collision: bool, collision_layer: int, surface_friction: float, owner_root: Node) -> void:
     var mesh_nodes := instance.find_children("*", "MeshInstance3D", true, false)
     for value in mesh_nodes:
         var mesh_instance := value as MeshInstance3D
@@ -459,6 +460,8 @@ func _process_collision_meshes(instance: Node3D, force_collision: bool, collisio
                 collision.shape = shape
                 body.add_child(collision)
                 mesh_instance.get_parent().add_child(body)
+                body.owner = owner_root
+                collision.owner = owner_root
                 stats["collision_shapes"] += 1
                 stats["static_bodies"] += 1
 
@@ -466,7 +469,7 @@ func _process_collision_meshes(instance: Node3D, force_collision: bool, collisio
         mesh_instance.free()
 
 
-func _create_combined_group_collision(group_instance: Node3D, body_name: String, collision_layer: int) -> int:
+func _create_combined_group_collision(group_instance: Node3D, body_name: String, collision_layer: int, owner_root: Node) -> int:
     var faces := PackedVector3Array()
     var group_inverse := group_instance.global_transform.affine_inverse()
     var mesh_nodes := group_instance.find_children("*", "MeshInstance3D", true, false)
@@ -510,6 +513,8 @@ func _create_combined_group_collision(group_instance: Node3D, body_name: String,
     collision.shape = shape
     body.add_child(collision)
     group_instance.add_child(body)
+    body.owner = owner_root
+    collision.owner = owner_root
     stats["collision_shapes"] += 1
     stats["static_bodies"] += 1
     stats["original_environment_collision_bodies"] += 1
@@ -541,7 +546,9 @@ func _mesh_max_dimension(mesh: Mesh) -> float:
 func _set_owner_recursive(node: Node, owner_root: Node) -> void:
     for child in node.get_children():
         child.owner = owner_root
-        _set_owner_recursive(child, owner_root)
+        # Preserve imported PackedScene internals as nested instances; only pack the instance root.
+        if child.scene_file_path.is_empty():
+            _set_owner_recursive(child, owner_root)
 
 
 func _count_visual_meshes(node: Node) -> void:
