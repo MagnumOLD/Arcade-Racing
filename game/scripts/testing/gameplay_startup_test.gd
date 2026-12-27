@@ -60,6 +60,20 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
         await get_tree().physics_frame
     var driving := vehicle.get_telemetry() if vehicle != null else {}
 
+    var finish_marker := track.get_node_or_null("Route_Markers/RaceFinish") as Marker3D if track != null else null
+    if vehicle != null and finish_marker != null:
+        vehicle.linear_velocity = Vector3.ZERO
+        vehicle.angular_velocity = Vector3.ZERO
+        vehicle.global_position = finish_marker.global_position
+        for _frame in range(4):
+            await get_tree().physics_frame
+    var finish_reached := bool(race.call("is_race_finished"))
+    var finish_input_locked := vehicle != null and not vehicle.input_enabled
+    var finish_hud_visible := false
+    if hud != null:
+        var finish_label := hud.find_child("*", true, false) as Label
+        finish_hud_visible = finish_label != null and finish_label.visible
+
     var report := {
         "vehicle": label,
         "track_loaded": track != null,
@@ -73,7 +87,17 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
         "audio_playing": audio_player.playing if audio_player != null else false,
         "audio_playback_created": audio_player.get_stream_playback() != null if audio_player != null else false,
         "driving_speed_kmh": float(driving.get("speed_kmh", 0.0)),
+        "finish_reached": finish_reached,
+        "finish_input_locked": finish_input_locked,
+        "finish_hud_visible": finish_hud_visible,
     }
+
+    if not finish_reached:
+        report["finish_error"] = "Vehicle did not trigger the finish zone."
+    if not finish_input_locked:
+        report["finish_input_error"] = "Vehicle controls remained enabled after finishing."
+    if not finish_hud_visible:
+        report["finish_hud_error"] = "Finish message was not shown on the HUD."
 
     race.queue_free()
     await get_tree().process_frame
@@ -102,3 +126,6 @@ func _validate_vehicle_case(report: Dictionary, failures: Array[String]) -> void
         failures.append(label + ": procedural vehicle audio did not start.")
     if float(report["driving_speed_kmh"]) < 5.0:
         failures.append(label + ": vehicle did not accelerate on the canyon route.")
+    for key in ["finish_error", "finish_input_error", "finish_hud_error"]:
+        if report.has(key):
+            failures.append(label + ": " + String(report[key]))
