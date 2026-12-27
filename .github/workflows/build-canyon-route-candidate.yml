@@ -75,10 +75,13 @@ jobs:
           set -euo pipefail
           python3 tools/build_canyon03_procedural_ground.py \
             --x-tu-dae Canyon03/XTu/PalmontCity.dae \
+            --roads-dae Canyon03/Roads/PalmontCity.dae \
             --output-dir Canyon03/ProceduralTerrain \
             --max-edge 80 \
             --max-grade 1.5 \
-            --environment-y-offset 148
+            --environment-y-offset 148 \
+            --road-edge-z-offset 0.869822 \
+            --surface-drop 0.15
           test -s Canyon03/ProceduralTerrain/Canyon03_ProceduralGround.obj
           test -s Canyon03/ProceduralTerrain/procedural-ground-report.json
 
@@ -176,7 +179,7 @@ jobs:
           - RaceStart and RaceFinish markers use the reversed ordered catseye route chain.
           - Original Canyon_03 COLLADA scene groups restore the missing environment: TN terrain/structures (1,552 mesh nodes), XTu vegetation (1,839), XWs/XWu barriers (179 + 1,435), and RoadMarkings (19).
           - The 11 large TN asset families are recovered from their original node geometry and per-node matrices (501 geometry chunks total): lookout, ramp, three rock groups, four stump groups, and two terrain groups.
-          - Procedural ground patches are generated from all 1,839 original XTu COLLADA root pivots. A constrained Delaunay surface uses only measured elevations, limits triangle edges to 80 m and grade to 1.5, and leaves unsupported/ambiguous gaps open. The patches include visual terrain and static scenery collision on layer 2.
+          - Procedural ground patches are reconstructed from the 1,839 original XTu COLLADA root pivots plus the outer boundary vertices of the original 78-node Roads COLLADA group. Road boundary elevations are registered +0.869822 m to the corrected route road; the surface is offset down 0.15 m to avoid coplanar overlap. A constrained Delaunay surface limits triangle edges to 80 m and grade to 1.5, leaving unsupported/ambiguous gaps open. The original TN terrain/cliff geometry remains separate; reconstructed patches include visual terrain and static scenery collision on layer 2.
           - The generic main-level `theTerrain.ter` is not used: its [-512, 512] XY footprint does not overlap the Canyon_03 route.
           - Original bridge, Tunnel A, Tunnel B and waterfall geometry replace the earlier marker-cluster approximations.
           - The selected legacy scene groups use a registered +148 m source-Z / +148 m Godot-Y offset. Registration is anchored to the corrected road centerline and the original 149 catseye nodes.
@@ -187,7 +190,7 @@ jobs:
           - Canyon03 contains the original Canyon_03 COLLADA groups, their DDS dependencies, and the source group placement metadata.
           - reports/canyon03_recovery_report.json and reports/canyon03_transform_manifest.csv contain the node counts, all source matrices, texture-reference checks and coordinate-registration evidence.
           - candidate-report.json records the imported group counts, collision geometry and current route coverage.
-          - Vegetation keeps its original per-node transforms. The procedural ground is inferred from those authored root elevations rather than a recovered original heightmap; steep/ambiguous gaps remain unfilled and need visual review. Full-route driving remains a manual verification step.
+          - Vegetation keeps its original per-node transforms. The reconstructed ground uses original XTu root elevations and the original Roads mesh outer boundary rather than a recovered original heightmap; steep/ambiguous gaps remain unfilled and need visual review. Full-route driving remains a manual verification step.
 
           This is the recovered CTTOUGED environment candidate, pending final Windows runtime and manual visual/driving verification.
           EOF
