@@ -58,12 +58,12 @@ func _render_previews() -> void:
         quit(1)
         return
 
-    var road_center := Vector3(-3223.642, 547.506, -12335.855)
+    var road_target := Vector3(-2994.178, 451.554, -12057.206)
     camera.projection = Camera3D.PROJECTION_PERSPECTIVE
     camera.fov = 65.0
-    camera.position = road_center + Vector3(140.0, 90.0, 160.0)
-    camera.far = 2500.0
-    camera.look_at(road_center, Vector3.UP)
+    camera.position = road_target + Vector3(65.0, 45.0, 75.0)
+    camera.far = 1200.0
+    camera.look_at(road_target, Vector3.UP)
     camera.make_current()
 
     await process_frame
