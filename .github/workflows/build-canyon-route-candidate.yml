@@ -9,6 +9,7 @@ on:
       - "tools/build_cttouged_candidate.gd"
       - "tools/build_canyon03_procedural_ground.py"
       - "tools/validate_cttouged_candidate.gd"
+      - "tools/render_cttouged_preview.gd"
       - "tools/audit_canyon03_collada_manifest.py"
       - "Canyon03/**"
       - ".github/workflows/build-canyon-route-candidate.yml"
@@ -97,6 +98,7 @@ jobs:
           cp canyon-route-package/reports/canyon03_recovery_report.json /tmp/cttouged-test/reports/
           cp tools/build_cttouged_candidate.gd /tmp/cttouged-test/tools/
           cp tools/validate_cttouged_candidate.gd /tmp/cttouged-test/tools/
+          cp tools/render_cttouged_preview.gd /tmp/cttouged-test/tools/
           cat > /tmp/cttouged-test/project.godot <<'EOF'
           config_version=5
           [application]
@@ -160,6 +162,20 @@ jobs:
           cp /tmp/cttouged-test/CTTOUGED_candidate.tscn canyon-route-package/
           cp /tmp/cttouged-test/candidate-report.json canyon-route-package/
           cp /tmp/cttouged-test/project.godot canyon-route-package/
+
+      - name: Render visual previews of the reconstructed Canyon03 scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --path /tmp/cttouged-test \
+            --script res://tools/render_cttouged_preview.gd \
+            2>&1 | tee canyon-route-package/reports/preview-render.log
+          grep -q 'CANYON03_PREVIEWS_SAVED' canyon-route-package/reports/preview-render.log
+          cp /tmp/cttouged-test/reports/canyon03-preview-perspective.png canyon-route-package/reports/
+          cp /tmp/cttouged-test/reports/canyon03-preview-topdown.png canyon-route-package/reports/
           cp -a Canyon03 canyon-route-package/Canyon03
           mkdir -p canyon-route-package/tools
           cp /tmp/cttouged-test/tools/*.gd canyon-route-package/tools/
