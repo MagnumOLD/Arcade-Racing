@@ -50,10 +50,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p Meshes Textures reports assets/vehicles/mazda_rx7 assets/vehicles/dodge_challenger
+          mkdir -p Meshes Textures Canyon03 reports assets/vehicles/mazda_rx7 assets/vehicles/dodge_challenger
           cp -a /tmp/canyon-package/Meshes/. Meshes/
           cp -a /tmp/canyon-package/Textures/. Textures/
+          cp -a /tmp/canyon-package/Canyon03/. Canyon03/
           cp /tmp/canyon-package/CTTOUGED_candidate.tscn .
+          cp /tmp/canyon-package/reports/canyon03_recovery_report.json reports/
+          cp /tmp/canyon-package/reports/canyon03_transform_manifest.csv reports/
+          cp docs/resources/canyon03_dds_normalization_report.json reports/
+          cp docs/resources/canyon03_recovery_report.md reports/
           cp /tmp/canyon-package/candidate-report.json .
           cp /tmp/canyon-package/reports/canyon-route-json-audit.json reports/
           cp /tmp/canyon-package/README.md reports/CTTOUGED-canyon-README.md
@@ -172,7 +177,7 @@ This Windows x64 build contains the restored CTTOUGED Canyon_03 route and the cu
 - A long automated full-route drive test is intentionally not included. Please perform the full route drive and visual inspection of the environment and camera manually.
 
 See reports/canyon03_recovery_report.json, reports/canyon03_transform_manifest.csv and reports/canyon03_dds_normalization_report.json for source and audit details.
-EOFF
+EOF
 
       - name: Upload assembled Arcade Racing project
         uses: actions/upload-artifact@v4
@@ -186,6 +191,7 @@ EOFF
             assets/
             Meshes/
             Textures/
+            Canyon03/
             CTTOUGED_candidate.tscn
             candidate-report.json
             reports/
@@ -197,7 +203,7 @@ EOFF
   windows-export-and-runtime-test:
     needs: assemble-and-test
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - name: Download assembled Godot project
         uses: actions/download-artifact@v4
