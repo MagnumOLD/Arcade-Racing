@@ -63,7 +63,7 @@ func _validate_route_surface() -> Dictionary:
     await get_tree().process_frame
     await get_tree().physics_frame
 
-    var space := get_world_3d().direct_space_state
+    var space := track.get_world_3d().direct_space_state
     var hit_count := 0
     var misses: Array[int] = []
     var maximum_spacing := 0.0
