@@ -365,6 +365,7 @@ func _add_road_surface_collisions(instance: Node3D) -> void:
         body.collision_layer = 1
         body.collision_mask = 0
         body.set_meta("surface_friction", 1.0)
+        body.set_meta("is_drivable_surface", true)
         var collision := CollisionShape3D.new()
         collision.name = "RoadSurfaceCollisionShape"
         collision.shape = shape
