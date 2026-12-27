@@ -107,37 +107,34 @@ def mesh_triangle_data(mesh_dir, filename):
         vertices = np.fromstring(array.text, sep=" ", dtype=np.float64).reshape((-1, 3))
 
         triangles = []
-        primitive = mesh.find("c:triangles", NS)
-        if primitive is not None:
+        for primitive in mesh:
+            primitive_type = primitive.tag.split("}")[-1]
+            if primitive_type not in ("triangles", "polylist"):
+                continue
             inputs = primitive.findall("c:input", NS)
             vertex_input = next((item for item in inputs if item.attrib.get("semantic") == "VERTEX"), None)
-            if vertex_input is None:
+            p_element = primitive.find("c:p", NS)
+            if vertex_input is None or p_element is None or not p_element.text:
                 continue
             vertex_offset = int(vertex_input.attrib.get("offset", 0))
             stride = max(int(item.attrib.get("offset", 0)) for item in inputs) + 1
-            indices = np.fromstring(primitive.find("c:p", NS).text, sep=" ", dtype=np.int64)
+            indices = np.fromstring(p_element.text, sep=" ", dtype=np.int64)
             indices = indices.reshape((-1, stride))[:, vertex_offset]
-            triangles = indices.reshape((-1, 3))
-        else:
-            polylist = mesh.find("c:polylist", NS)
-            if polylist is None:
+            if primitive_type == "triangles":
+                triangles.extend(indices.reshape((-1, 3)).tolist())
                 continue
-            inputs = polylist.findall("c:input", NS)
-            vertex_input = next((item for item in inputs if item.attrib.get("semantic") == "VERTEX"), None)
-            if vertex_input is None:
+            vcount_element = primitive.find("c:vcount", NS)
+            if vcount_element is None or not vcount_element.text:
                 continue
-            vertex_offset = int(vertex_input.attrib.get("offset", 0))
-            stride = max(int(item.attrib.get("offset", 0)) for item in inputs) + 1
-            indices = np.fromstring(polylist.find("c:p", NS).text, sep=" ", dtype=np.int64)
-            indices = indices.reshape((-1, stride))[:, vertex_offset]
-            counts = np.fromstring(polylist.find("c:vcount", NS).text, sep=" ", dtype=np.int64)
+            counts = np.fromstring(vcount_element.text, sep=" ", dtype=np.int64)
             cursor = 0
             for count in counts:
                 polygon = indices[cursor:cursor + count]
                 for index in range(1, len(polygon) - 1):
-                    triangles.append([polygon[0], polygon[index], polygon[index + 1]])
+                    triangles.append([int(polygon[0]), int(polygon[index]), int(polygon[index + 1])])
                 cursor += count
-            triangles = np.asarray(triangles, dtype=np.int64)
+        if not triangles:
+            continue
         return vertices, np.asarray(triangles, dtype=np.int64)
     return None, None
 
