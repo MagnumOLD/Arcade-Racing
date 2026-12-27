@@ -158,12 +158,6 @@ def node_instances(node, parent, group, geoms, rows, ground_triangles=None):
             horizontal_area=float(areas[horizontal_mask].sum())
             horizontal_triangles=int(horizontal_mask.sum())
         horizontal_area_ratio=horizontal_area/max(total_surface_area,1e-12)
-        if ground_triangles is not None and tri_idx.size:
-            if "normals" in locals():
-                surface_mask=(np.abs(normals[:,2])/np.maximum(lengths,1e-12)>=0.80) & (areas>0.1)
-                if surface_mask.any():
-                    ground_triangles.append({"triangles":np.stack([a0[surface_mask],a1[surface_mask],a2[surface_mask]],axis=1),
-                        "node":node_name,"geometry":geom_name,"materials":sym})
         lo=worldp.min(axis=0); hi=worldp.max(axis=0); dims=hi-lo
         footprint=float(dims[0]*dims[1])
         node_name=name; geom_name=g["name"]
@@ -172,6 +166,12 @@ def node_instances(node, parent, group, geoms, rows, ground_triangles=None):
             target=im.attrib.get("target","").lstrip("#")
             if target and target not in mats: mats.append(target)
         sym=" ".join(g["material_symbols"]+mats)
+        if ground_triangles is not None and tri_idx.size:
+            if "normals" in locals():
+                surface_mask=(np.abs(normals[:,2])/np.maximum(lengths,1e-12)>=0.80) & (areas>0.1)
+                if surface_mask.any():
+                    ground_triangles.append({"triangles":np.stack([a0[surface_mask],a1[surface_mask],a2[surface_mask]],axis=1),
+                        "node":node_name,"geometry":geom_name,"materials":sym})
         label=f"{node_name} {geom_name} {gid}"
         name_hit=bool(GROUND_WORDS.search(label))
         mat_hit=bool(GROUND_MATERIALS.search(sym))
