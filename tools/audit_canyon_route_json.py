@@ -44,6 +44,15 @@ def main():
         records = read_records(path)
         all_records += len(records)
         for record in records:
+            for spawn in record.get("spawnPoints", []) if isinstance(record.get("spawnPoints"), list) else []:
+                if isinstance(spawn, dict):
+                    spawn_points.append({
+                        "file": str(path.relative_to(args.level_dir)),
+                        "translationId": spawn.get("translationId"),
+                        "objectname": spawn.get("objectname"),
+                        "position": spawn.get("position"),
+                        "rotation": spawn.get("rotation"),
+                    })
             name = str(record.get("name", ""))
             shape = str(record.get("shapeName", ""))
             if record.get("class") == "Zone" and any(k in name.casefold() for k in ("cttougea", "cttouged", "tndriftc")):
