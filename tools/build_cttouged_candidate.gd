@@ -13,6 +13,8 @@ var stats := {
     "shared_environment_instantiated": 0,
     "route_lights_expected": 0,
     "route_lights_instantiated": 0,
+    "route_markers_expected": 0,
+    "route_markers_instantiated": 0,
     "visual_mesh_instances": 0,
     "collision_shapes": 0,
     "static_bodies": 0,
@@ -123,6 +125,29 @@ func _build() -> void:
         structures_root.add_child(structure_instance)
         stats["inferred_structures_instantiated"] += 1
 
+    var markers_root := Node3D.new()
+    markers_root.name = "Route_Markers"
+    root.add_child(markers_root)
+    var route_spawn_points: Dictionary = parsed.get("route_spawn_points", {})
+    for key in ["start", "finish"]:
+        var marker_data: Dictionary = route_spawn_points.get(key, {})
+        if marker_data.is_empty():
+            continue
+        var marker_position: Array = marker_data.get("godot_position", [])
+        if marker_position.size() != 3:
+            continue
+        var route_marker := Marker3D.new()
+        route_marker.name = "RaceStart" if key == "start" else "RaceFinish"
+        route_marker.position = Vector3(
+            float(marker_position[0]),
+            float(marker_position[1]),
+            float(marker_position[2])
+        )
+        route_marker.rotation.y = float(marker_data.get("yaw_radians", 0.0))
+        markers_root.add_child(route_marker)
+        stats["route_markers_instantiated"] += 1
+    stats["route_markers_expected"] = 2
+
     var lights_root := Node3D.new()
     lights_root.name = "Original_Point_Lights"
     root.add_child(lights_root)
@@ -228,6 +253,8 @@ func _build() -> void:
         "shared_environment_instantiated": stats["shared_environment_instantiated"],
         "route_lights_expected": stats["route_lights_expected"],
         "route_lights_instantiated": stats["route_lights_instantiated"],
+        "route_markers_expected": stats["route_markers_expected"],
+        "route_markers_instantiated": stats["route_markers_instantiated"],
         "visual_mesh_instances": stats["visual_mesh_instances"],
         "collision_shapes": stats["collision_shapes"],
         "static_bodies": stats["static_bodies"],
@@ -254,6 +281,8 @@ func _build() -> void:
     if stats["shared_environment_instantiated"] != stats["shared_environment_expected"]:
         failed = true
     if stats["route_lights_instantiated"] != stats["route_lights_expected"]:
+        failed = true
+    if stats["route_markers_instantiated"] != stats["route_markers_expected"]:
         failed = true
     root.queue_free()
     await process_frame
