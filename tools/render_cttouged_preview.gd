@@ -58,5 +58,23 @@ func _render_previews() -> void:
         quit(1)
         return
 
+    var road_center := Vector3(-3223.642, 547.506, -12335.855)
+    camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+    camera.fov = 65.0
+    camera.position = road_center + Vector3(140.0, 90.0, 160.0)
+    camera.far = 2500.0
+    camera.look_at(road_center, Vector3.UP)
+    camera.make_current()
+
+    await process_frame
+    await process_frame
+    await RenderingServer.frame_post_draw
+    var road_level := root.get_texture().get_image()
+    var road_level_error := road_level.save_png(OUTPUT_DIR + "/canyon03-preview-road-level.png")
+    if road_level_error != OK:
+        push_error("Could not save road-level preview: " + error_string(road_level_error))
+        quit(1)
+        return
+
     print("CANYON03_PREVIEWS_SAVED")
     quit(0)
