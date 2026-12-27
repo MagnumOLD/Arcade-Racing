@@ -229,7 +229,7 @@ jobs:
             throw "Windows Godot resource import failed with exit code $($importProcess.ExitCode)."
           }
 
-          $exportProcess = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--path", ".", "--export-release", "Windows Desktop", "build/Arcade Racing.exe") -WorkingDirectory (Get-Location).Path -Wait -PassThru -NoNewWindow -RedirectStandardOutput "reports/windows-export.stdout.log" -RedirectStandardError "reports/windows-export.stderr.log"
+          $exportProcess = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--path", ".", "--export-release", '"Windows Desktop"', '"build/Arcade Racing.exe"') -WorkingDirectory (Get-Location).Path -Wait -PassThru -NoNewWindow -RedirectStandardOutput "reports/windows-export.stdout.log" -RedirectStandardError "reports/windows-export.stderr.log"
           if ($exportProcess.ExitCode -ne 0) {
             Get-Content "reports/windows-export.stdout.log", "reports/windows-export.stderr.log"
             throw "Windows release export failed with exit code $($exportProcess.ExitCode)."
