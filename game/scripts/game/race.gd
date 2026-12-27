@@ -78,6 +78,13 @@ func _spawn_player_vehicle() -> void:
 func _create_camera_and_hud() -> void:
     if _vehicle == null:
         return
+
+    var audio_node := Node3D.new()
+    audio_node.name = "VehicleAudio"
+    audio_node.set_script(load("res://game/scripts/audio/vehicle_audio.gd"))
+    audio_node.set("vehicle", _vehicle)
+    _vehicle.add_child(audio_node)
+
     var camera_rig := Node3D.new()
     camera_rig.name = "PlayerChaseCamera"
     camera_rig.set_script(load("res://game/scripts/camera/chase_camera.gd"))
