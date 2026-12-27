@@ -500,7 +500,7 @@ def main():
     route_centerline_records = []
     route_centerline_points_godot = []
     if road_vertices_local is not None and road_triangles is not None:
-        marker_order = ordered_marker_path(catseyes, radius=45.0)
+        marker_order = ordered_marker_path(catseyes, radius=45.0)[::-1].copy()
         road_origin_source = np.asarray(inferred_source_position, dtype=np.float64)
         road_vertices_world = road_vertices_local + road_origin_source
         centerline_records, centerline_world = build_route_centerline(
@@ -602,7 +602,7 @@ def main():
         "route_centerline_records": route_centerline_records,
         "notes": [
             "The 609 CTTOUGED TSStatic placements and their position/rotation/scale values come directly from the original JSON records.",
-            "RaceStart and RaceFinish are inferred from the two endpoints of the 149-marker catseye chain; the start endpoint is the lower-X endpoint and the nearest road vertex is used as the ground anchor.",
+            "RaceStart and RaceFinish are inferred from the two endpoints of the 149-marker catseye chain in reversed order; RaceStart is the former finish endpoint and the nearest road vertex is used as the ground anchor.",
             "The CTTOUGED road DAE is not directly referenced by shapeName. Its translation is inferred from the bounding box of the 149 placed XOS_CATSEYEORANGE markers; the marker and road-mesh XY/Z dimensions closely match.",
             "The inferred road transform is high-confidence geometric registration, not a verbatim transform record from JSON.",
             "Tunnel A/B, bridge and waterfall transforms are inferred from the bounding boxes of their corresponding placed light/barrier/scenic markers; these are not direct JSON transforms.",
