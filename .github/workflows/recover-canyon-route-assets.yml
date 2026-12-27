@@ -10,6 +10,8 @@ on:
       - tools/audit_canyon_dae.py
       - tools/audit_canyon_route_json.py
       - tools/extract_canyon_route_assets.py
+      - tools/build_cttouged_candidate.gd
+      - tools/validate_cttouged_candidate.gd
 
 permissions:
   contents: read
@@ -56,6 +58,78 @@ jobs:
             --level-dir canyon-route-recovery/JSON \
             --mesh-dir canyon-route-recovery/Meshes \
             --output canyon-route-recovery/reports/canyon-route-json-audit.json
+
+      - name: Prepare isolated Godot 4.8 candidate project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/cttouged-test/Meshes /tmp/cttouged-test/Textures /tmp/cttouged-test/reports /tmp/cttouged-test/tools
+          cp -a canyon-route-recovery/Meshes/. /tmp/cttouged-test/Meshes/
+          cp -a canyon-route-recovery/Textures/. /tmp/cttouged-test/Textures/
+          cp canyon-route-recovery/reports/canyon-route-json-audit.json /tmp/cttouged-test/reports/
+          cp tools/build_cttouged_candidate.gd /tmp/cttouged-test/tools/
+          cp tools/validate_cttouged_candidate.gd /tmp/cttouged-test/tools/
+          cat > /tmp/cttouged-test/project.godot <<'EOF'
+          config_version=5
+          [application]
+          config/name="Arcade Racing CTTOUGED Canyon Candidate"
+          run/main_scene="res://CTTOUGED_candidate.tscn"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+
+      - name: Download Godot 4.8 stable
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip \
+            -o /tmp/godot.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --version
+
+      - name: Import all recovered canyon COLLADA assets in Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p canyon-route-recovery/reports
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --editor --path /tmp/cttouged-test --quit \
+            2>&1 | tee canyon-route-recovery/reports/godot-editor-import.log
+          if grep -q 'ERROR: Failed loading resource' canyon-route-recovery/reports/godot-editor-import.log; then
+            echo "Godot reported a missing resource during canyon import" >&2
+            exit 1
+          fi
+
+      - name: Build exact JSON-placed CTTOUGED candidate scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path /tmp/cttouged-test \
+            --script res://tools/build_cttouged_candidate.gd \
+            2>&1 | tee canyon-route-recovery/reports/candidate-build.log
+          grep -q 'CTTOUGED_CANDIDATE_BUILD=' canyon-route-recovery/reports/candidate-build.log
+
+      - name: Validate and launch CTTOUGED candidate scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path /tmp/cttouged-test \
+            --script res://tools/validate_cttouged_candidate.gd \
+            2>&1 | tee canyon-route-recovery/reports/candidate-validation.log
+          grep -q 'CTTOUGED_CANDIDATE_VALIDATION=' canyon-route-recovery/reports/candidate-validation.log
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path /tmp/cttouged-test --quit-after 3 \
+            2>&1 | tee canyon-route-recovery/reports/candidate-scene-launch.log
+          cp /tmp/cttouged-test/CTTOUGED_candidate.tscn canyon-route-recovery/
+          cp /tmp/cttouged-test/candidate-report.json canyon-route-recovery/
+          cp /tmp/cttouged-test/project.godot canyon-route-recovery/
+          mkdir -p canyon-route-recovery/tools
+          cp /tmp/cttouged-test/tools/*.gd canyon-route-recovery/tools/
 
       - name: Upload recovered canyon route source package
         uses: actions/upload-artifact@v4
