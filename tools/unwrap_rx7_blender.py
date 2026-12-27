@@ -88,7 +88,7 @@ def make_global_atlas(objects, angle_degrees, island_margin):
     # preserving the source model's metre-scale UV area.
     bpy.ops.uv.pack_islands(
         rotate=True,
-        margin=opts.island_margin,
+        margin=island_margin,
         scale=True,
     )
     bpy.ops.object.mode_set(mode="OBJECT")
