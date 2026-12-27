@@ -109,8 +109,9 @@ func _build() -> void:
         var light := OmniLight3D.new()
         light.name = String(light_data.get("name", "PointLight"))
         light.position = Vector3(source_position.x, source_position.z, -source_position.y)
-        var color_array: Array = light_data.get("color", [1.0, 1.0, 1.0, 1.0])
-        if color_array.size() >= 3:
+        var color_value = light_data.get("color", [1.0, 1.0, 1.0, 1.0])
+        if color_value is Array and color_value.size() >= 3:
+            var color_array: Array = color_value
             light.light_color = Color(
                 float(color_array[0]),
                 float(color_array[1]),
@@ -166,14 +167,15 @@ func _build() -> void:
     var camera := Camera3D.new()
     camera.name = "Preview_Camera"
     camera.position = road_position + Vector3(0.0, 1500.0, 1900.0)
-    camera.look_at(road_position, Vector3.UP)
     camera.far = 12000.0
     root.add_child(camera)
+    camera.look_at(road_position, Vector3.UP)
     camera.make_current()
 
     _count_visual_meshes(root)
 
     var packed := PackedScene.new()
+    _set_owner_recursive(root, root)
     var pack_error := packed.pack(root)
     if pack_error != OK:
         _fail("PackedScene.pack failed: " + error_string(pack_error))
@@ -245,7 +247,8 @@ func _placement_transform(placement: Dictionary) -> Transform3D:
     var godot_position := Vector3(source_position.x, source_position.z, -source_position.y)
 
     var source_basis := Basis.IDENTITY
-    var rotation_values: Array = placement.get("rotationMatrix", [])
+    var rotation_value = placement.get("rotationMatrix", [])
+    var rotation_values: Array = rotation_value if rotation_value is Array else []
     if rotation_values.size() == 9:
         # Torque3D serializes MatrixF values row-major. Basis takes column vectors.
         source_basis = Basis(
@@ -262,8 +265,9 @@ func _placement_transform(placement: Dictionary) -> Transform3D:
     )
     var godot_basis := conversion * source_basis * conversion.inverse()
 
-    var scale_array: Array = placement.get("scale", [])
-    if scale_array.size() == 3:
+    var scale_value = placement.get("scale")
+    if scale_value is Array and scale_value.size() == 3:
+        var scale_array: Array = scale_value
         godot_basis = godot_basis.scaled(Vector3(
             float(scale_array[0]),
             float(scale_array[1]),
@@ -305,6 +309,12 @@ func _process_collision_meshes(instance: Node3D, force_collision: bool) -> void:
 func _mesh_max_dimension(mesh: Mesh) -> float:
     var size := mesh.get_aabb().size
     return maxf(size.x, maxf(size.y, size.z))
+
+
+func _set_owner_recursive(node: Node, owner_root: Node) -> void:
+    for child in node.get_children():
+        child.owner = owner_root
+        _set_owner_recursive(child, owner_root)
 
 
 func _count_visual_meshes(node: Node) -> void:
