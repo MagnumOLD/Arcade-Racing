@@ -134,7 +134,7 @@ jobs:
 
           Controls: W/S accelerate and brake/reverse, A/D steer, Space handbrake, R reset, Escape return to menu.
 
-          RX-7 source texture maps were not present in the supplied source package; its current GLB has complete UVs and material slots but uses untextured materials. The Challenger GLB contains 16 textured materials; the missing license plate and brake-pad maps remain placeholders.
+          RX-7 source image maps were not present in the supplied source package; its legacy diffuse colors, opacity, metallic and roughness values are restored from the MTL, and the GLB has a global UV atlas. The Challenger GLB contains 16 textured materials; the missing license plate and brake-pad maps remain placeholders.
           EOF
 
       - name: Upload assembled Arcade Racing project
