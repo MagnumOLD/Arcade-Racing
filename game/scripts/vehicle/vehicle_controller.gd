@@ -146,6 +146,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     var space_state := get_world_3d().direct_space_state
     var driven_omega_sum: float = 0.0
     var driven_wheel_count: int = 0
+    var driven_slip_sum: float = 0.0
+    var driven_slip_count: int = 0
 
     # Suspension and contact pass.
     for index in range(_wheel_states.size()):
@@ -213,15 +215,22 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         wheel["wheel_right"] = wheel_right
         wheel["longitudinal_speed"] = longitudinal_speed
         wheel["lateral_speed"] = lateral_speed
+        var measured_long_slip := (float(wheel["omega"]) * config.wheel_radius - longitudinal_speed) / maxf(absf(longitudinal_speed), 2.0)
+        wheel["long_slip"] = measured_long_slip
         wheel["contact_offset"] = contact_offset
 
         if bool(wheel["is_driven"]):
             driven_omega_sum += float(wheel["omega"])
             driven_wheel_count += 1
+            driven_slip_sum += absf(measured_long_slip)
+            driven_slip_count += 1
         _wheel_states[index] = wheel
 
     var average_driven_omega: float = driven_omega_sum / maxf(float(driven_wheel_count), 1.0)
+    var average_driven_slip: float = driven_slip_sum / maxf(float(driven_slip_count), 1.0)
     var total_drive_torque: float = _update_powertrain(dt, average_driven_omega, speed_mps, throttle_input, reverse_active)
+    var traction_control_scale := _get_traction_control_scale(average_driven_slip, handbrake_input)
+    total_drive_torque *= traction_control_scale
 
     # Tyre forces, braking and wheel angular speed.
     var wheel_loads: Array[float] = []
@@ -359,6 +368,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "wheel_long_slip_ratios": wheel_long_slips,
         "drive_torque_nm": total_drive_torque,
         "average_driven_wheel_omega": average_driven_omega,
+        "average_driven_slip_ratio": average_driven_slip,
+        "traction_control_scale": traction_control_scale,
     }
     telemetry_updated.emit(telemetry)
 
@@ -506,6 +517,16 @@ func _update_powertrain(
     var shift_factor: float = 0.15 if _shift_timer > 0.0 else 1.0
     ratio = -config.reverse_gear_ratio if reverse_active else config.gear_ratios[clampi(current_gear - 1, 0, config.gear_ratios.size() - 1)]
     return engine_torque * ratio * config.final_drive_ratio * config.drivetrain_efficiency * shift_factor
+
+
+func _get_traction_control_scale(slip_ratio: float, handbrake_input: float) -> float:
+    if handbrake_input >= 0.5:
+        return 1.0
+    var target_slip := config.tire_peak_slip_ratio * 1.8
+    if slip_ratio <= target_slip:
+        return 1.0
+    var requested_scale := clampf(target_slip / maxf(slip_ratio, 0.001), 0.35, 1.0)
+    return lerpf(1.0, requested_scale, clampf(config.traction_control_strength, 0.0, 1.0))
 
 
 func _magic_tyre_force(slip: float, stiffness: float, shape: float, curvature: float, peak_force: float) -> float:
