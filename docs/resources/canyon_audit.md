@@ -193,3 +193,10 @@ Godot 4.8 успешно импортировал оба DAE после норм
 Road mesh продолжает использовать собственный исходный `Colmesh-1` как единственную дорожную коллизию; дополнительный дублирующий collider, созданный из render mesh, удалён. Road anchor и полный маршрут пока остаются provisional: 149 route markers покрыты road collision, но full-route drive test ещё не пройден.
 
 Полный оригинальный `nfsc.zip` не считается доступным/проверенным источником placements. `nfsc-archive-index.zip` — индекс имён и размеров, не содержимое мешей и не индивидуальные transforms. Не восстанавливать положения 11 объектов догадками.
+
+
+## Superseding correction — original Canyon_03 transforms recovered
+
+The preceding 2026-12-27 conclusion that the 11 large meshes lacked recoverable placements is superseded. The original Canyon_03 COLLADA scene groups were recovered from CanyonTest01.zip. Their per-node matrices restore the individual transforms, including the 11 large TN asset families, bridge, Tunnel A/B and waterfall. The legacy DAE scene is registered to the current route using all 149 catseye markers, with a verified Godot offset of (0, 148, 0) and a 3D p95 residual of 3.396 m.
+
+The full group counts, texture repair, source provenance and selected candidate groups are documented in [the Canyon_03 recovery report](canyon03_recovery_report.md). The route-specific terrain is present in the recovered TN group; the missing global theTerrain.ter file is no longer a blocker for this route. Do not reuse the earlier common-transform placement or the marker-cluster approximations.
