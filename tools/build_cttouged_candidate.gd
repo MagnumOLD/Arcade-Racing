@@ -7,6 +7,8 @@ const ROAD_SCENE := "res://Meshes/RD_CTTOUGED_ROAD_01.dae"
 var stats := {
     "placements_expected": 0,
     "placements_instantiated": 0,
+    "inferred_structures_expected": 0,
+    "inferred_structures_instantiated": 0,
     "visual_mesh_instances": 0,
     "collision_shapes": 0,
     "static_bodies": 0,
@@ -58,6 +60,35 @@ func _build() -> void:
     road_instance.position = road_position
     _process_collision_meshes(road_instance, true)
     root.add_child(road_instance)
+
+    var structures_root := Node3D.new()
+    structures_root.name = "Inferred_Bridge_And_Tunnels"
+    root.add_child(structures_root)
+    var structures: Array = parsed.get("inferred_structures", [])
+    stats["inferred_structures_expected"] = structures.size()
+    for structure in structures:
+        if not structure is Dictionary:
+            continue
+        var structure_name := String(structure.get("dae", ""))
+        var structure_path := "res://Meshes/" + structure_name
+        var structure_instance := _instantiate_dae(structure_path)
+        if structure_instance == null:
+            stats["missing_meshes"].append(structure_path)
+            continue
+        var transform_data: Dictionary = structure.get("inferred_transform_godot_y_up", {})
+        var position_array: Array = transform_data.get("position", [])
+        if position_array.size() != 3:
+            stats["errors"].append("Missing inferred transform for " + structure_name)
+            continue
+        structure_instance.name = structure_name.get_basename()
+        structure_instance.position = Vector3(
+            float(position_array[0]),
+            float(position_array[1]),
+            float(position_array[2])
+        )
+        _process_collision_meshes(structure_instance, true)
+        structures_root.add_child(structure_instance)
+        stats["inferred_structures_instantiated"] += 1
 
     var props_root := Node3D.new()
     props_root.name = "JSON_Placed_Props"
@@ -124,6 +155,8 @@ func _build() -> void:
         "road_translation_godot_y_up": road_position_array,
         "placements_expected": stats["placements_expected"],
         "placements_instantiated": stats["placements_instantiated"],
+        "inferred_structures_expected": stats["inferred_structures_expected"],
+        "inferred_structures_instantiated": stats["inferred_structures_instantiated"],
         "visual_mesh_instances": stats["visual_mesh_instances"],
         "collision_shapes": stats["collision_shapes"],
         "static_bodies": stats["static_bodies"],
@@ -138,7 +171,12 @@ func _build() -> void:
         file.close()
 
     print("CTTOUGED_CANDIDATE_BUILD=" + JSON.stringify(report))
-    var failed := not stats["missing_meshes"].is_empty() or stats["placements_instantiated"] != stats["placements_expected"]
+    var failed := (
+        not stats["missing_meshes"].is_empty()
+        or not stats["errors"].is_empty()
+        or stats["placements_instantiated"] != stats["placements_expected"]
+        or stats["inferred_structures_instantiated"] != stats["inferred_structures_expected"]
+    )
     root.queue_free()
     await process_frame
     quit(1 if failed else 0)
