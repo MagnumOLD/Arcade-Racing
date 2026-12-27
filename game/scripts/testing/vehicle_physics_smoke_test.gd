@@ -56,7 +56,7 @@ func _run_test() -> void:
     var braking := _vehicle.get_telemetry()
     var braked_speed := float(braking.get("speed_kmh", 0.0))
 
-    _vehicle.set_controls(0.0, 0.0, 0.65, 0.0)
+    _vehicle.set_controls(0.55, 0.0, 0.65, 0.0)
     for _frame in range(240):
         await physics_frame
     var steering := _vehicle.get_telemetry()
@@ -77,6 +77,8 @@ func _run_test() -> void:
     var failures: Array[String] = []
     if report["settled_contacts"] < 3:
         failures.append("Vehicle did not settle on at least three wheels.")
+    if float(report["settled_y"]) < 0.35 or float(report["settled_y"]) > 1.0:
+        failures.append("Suspension ride height is outside the expected static range.")
     if accelerated_speed < 10.0:
         failures.append("Vehicle acceleration was too weak.")
     if braked_speed >= accelerated_speed:
