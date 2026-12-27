@@ -240,13 +240,15 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          & (Resolve-Path "build/Arcade Racing.exe") --headless --log-file (Join-Path (Get-Location).Path "reports/windows-exported-runtime.log") -- --arcade-self-test
-          $runtimeExitCode = $LASTEXITCODE
-          if (-not (Test-Path "reports/windows-exported-runtime.log")) { throw "Exported Windows runtime did not produce its diagnostic log." }
-          $runtimeLog = Get-Content "reports/windows-exported-runtime.log" -Raw
-          if ($runtimeExitCode -ne 0) {
+          $runtimeStdout = "reports/windows-exported-runtime.stdout.log"
+          $runtimeStderr = "reports/windows-exported-runtime.stderr.log"
+          $runtimeLogPath = "reports/windows-exported-runtime.log"
+          $runtimeProcess = Start-Process -FilePath (Resolve-Path "build/Arcade Racing.exe") -ArgumentList @("--headless", "--path", ".", "--", "--arcade-self-test") -WorkingDirectory (Get-Location).Path -Wait -PassThru -NoNewWindow -RedirectStandardOutput $runtimeStdout -RedirectStandardError $runtimeStderr
+          $runtimeLog = (Get-Content $runtimeStdout -Raw) + "`n" + (Get-Content $runtimeStderr -Raw)
+          Set-Content -Path $runtimeLogPath -Value $runtimeLog -NoNewline
+          if ($runtimeProcess.ExitCode -ne 0) {
             Write-Host $runtimeLog
-            throw "Exported Windows runtime self-test failed with exit code $runtimeExitCode."
+            throw "Exported Windows runtime self-test failed with exit code $($runtimeProcess.ExitCode)."
           }
           if ($runtimeLog -notmatch "ARCADE_RACING_EXPORTED_RUNTIME_SELF_TEST_RESULT=PASS") {
             Write-Host $runtimeLog
