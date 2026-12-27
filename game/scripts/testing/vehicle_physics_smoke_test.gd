@@ -39,6 +39,13 @@ func _run_test() -> void:
 
     _validate_vehicle_report("RX-7", rx7_report, failures)
     _validate_vehicle_report("Challenger", challenger_report, failures)
+    if not bool(canyon_report.get("spawn_surface_hit", false)):
+        failures.append("RaceStart ray did not hit the actual canyon road collision.")
+    if String(canyon_report.get("spawn_surface_collider", "")) != "RoadSurface_StaticBody":
+        failures.append("RaceStart ray hit an unexpected collider instead of RoadSurface_StaticBody.")
+    var spawn_surface_delta := float(canyon_report.get("spawn_surface_height_delta_m", INF))
+    if spawn_surface_delta < 0.2 or spawn_surface_delta > 1.5:
+        failures.append("RaceStart is not positioned at the expected height above the road collision.")
     if int(canyon_report.get("wheel_contacts", 0)) < 3:
         failures.append("RX-7 did not establish at least three wheel contacts on the canyon road.")
     if float(canyon_report.get("speed_kmh", 0.0)) < 5.0:
@@ -222,7 +229,7 @@ func _run_canyon_spawn_test() -> Dictionary:
             track.remove_child(preview_node)
             preview_node.free()
     _test_root.add_child(track)
-    # Wait until newly added static collision bodies are synchronized with the physics space.
+    # The road's StaticBody3D must be registered before the spawn ray or vehicle is created.
     await physics_frame
 
     var start_marker := track.get_node_or_null("Route_Markers/RaceStart") as Marker3D
@@ -239,49 +246,7 @@ func _run_canyon_spawn_test() -> Dictionary:
     spawn_ray.hit_back_faces = true
     var spawn_surface_hit := space.intersect_ray(spawn_ray)
     var spawn_surface_position: Vector3 = spawn_surface_hit.get("position", Vector3.ZERO)
-    var spawn_surface_normal: Vector3 = spawn_surface_hit.get("normal", Vector3.ZERO)
 
-    var wide_ray := PhysicsRayQueryParameters3D.create(
-        spawn_position + Vector3.UP * 1000.0,
-        spawn_position - Vector3.UP * 1000.0,
-        0xFFFFFFFF
-    )
-    wide_ray.hit_back_faces = true
-    wide_ray.hit_from_inside = true
-    var wide_surface_hit := space.intersect_ray(wide_ray)
-
-    var road_collision_shape := track.get_node_or_null("CTTOUGED_Road/base00/start01/RoadSurface_StaticBody/CollisionShape") as CollisionShape3D
-    var backface_test_hit: Dictionary = {}
-    if road_collision_shape != null and road_collision_shape.shape is ConcavePolygonShape3D:
-        var road_concave := road_collision_shape.shape as ConcavePolygonShape3D
-        road_concave.backface_collision = true
-        await physics_frame
-        var backface_ray := PhysicsRayQueryParameters3D.create(
-            spawn_position + Vector3.UP * 30.0,
-            spawn_position - Vector3.UP * 30.0,
-            0xFFFFFFFF
-        )
-        backface_ray.hit_back_faces = true
-        backface_test_hit = _test_root.get_world_3d().direct_space_state.intersect_ray(backface_ray)
-
-    var probe_body := StaticBody3D.new()
-    probe_body.name = "TemporarySpawnRayProbe"
-    probe_body.collision_layer = 1
-    var probe_shape := CollisionShape3D.new()
-    var probe_box := BoxShape3D.new()
-    probe_box.size = Vector3(4.0, 0.1, 4.0)
-    probe_shape.shape = probe_box
-    probe_body.add_child(probe_shape)
-    probe_body.global_position = spawn_position - Vector3.UP * 0.7
-    _test_root.add_child(probe_body)
-    await physics_frame
-    var probe_ray := PhysicsRayQueryParameters3D.create(
-        spawn_position + Vector3.UP * 30.0,
-        spawn_position - Vector3.UP * 30.0,
-        0xFFFFFFFF
-    )
-    var probe_hit := _test_root.get_world_3d().direct_space_state.intersect_ray(probe_ray)
-    var road_collision_debug := _collect_collision_debug(track)
     var config := load("res://game/resources/vehicles/rx7_fd3s.tres") as VehicleConfig
     var model := load("res://assets/vehicles/mazda_rx7/RX7.glb") as PackedScene
     var vehicle := VehicleController.new()
@@ -307,17 +272,8 @@ func _run_canyon_spawn_test() -> Dictionary:
         "race_start_position": spawn_position,
         "spawn_surface_hit": not spawn_surface_hit.is_empty(),
         "spawn_surface_position": spawn_surface_position,
-        "spawn_surface_normal": spawn_surface_normal,
         "spawn_surface_height_delta_m": spawn_position.y - spawn_surface_position.y if not spawn_surface_hit.is_empty() else INF,
         "spawn_surface_collider": String((spawn_surface_hit.get("collider") as Node).name) if not spawn_surface_hit.is_empty() and spawn_surface_hit.get("collider") is Node else "",
-        "wide_ray_hit": not wide_surface_hit.is_empty(),
-        "wide_ray_collider": String((wide_surface_hit.get("collider") as Node).get_path()) if not wide_surface_hit.is_empty() and wide_surface_hit.get("collider") is Node else "",
-        "temporary_probe_hit": not probe_hit.is_empty(),
-        "temporary_probe_collider": String((probe_hit.get("collider") as Node).get_path()) if not probe_hit.is_empty() and probe_hit.get("collider") is Node else "",
-        "backface_collision_test_hit": not backface_test_hit.is_empty(),
-        "backface_collision_test_collider": String((backface_test_hit.get("collider") as Node).get_path()) if not backface_test_hit.is_empty() and backface_test_hit.get("collider") is Node else "",
-        "road_backface_collision_enabled": road_collision_shape != null and road_collision_shape.shape is ConcavePolygonShape3D and (road_collision_shape.shape as ConcavePolygonShape3D).backface_collision,
-        "road_collision_debug": road_collision_debug,
         "speed_kmh": float(driving.get("speed_kmh", 0.0)),
         "position": vehicle.global_position,
         "position_finite": _is_finite_vector(vehicle.global_position),
@@ -327,43 +283,6 @@ func _run_canyon_spawn_test() -> Dictionary:
     track.queue_free()
     await process_frame
     return report
-
-
-
-func _collect_collision_debug(root_node: Node) -> Array[Dictionary]:
-    var result: Array[Dictionary] = []
-    var bodies := root_node.find_children("*", "StaticBody3D", true, false)
-    result.append({"static_body_count": bodies.size()})
-    for body_node in bodies:
-        var body := body_node as StaticBody3D
-        if body.name != "RoadSurface_StaticBody":
-            continue
-        var shapes: Array[Dictionary] = []
-        for child in body.get_children():
-            if child is CollisionShape3D:
-                var collision_shape := child as CollisionShape3D
-                var shape_info := {
-                    "path": String(collision_shape.get_path()),
-                    "disabled": collision_shape.disabled,
-                    "shape_type": collision_shape.shape.get_class() if collision_shape.shape != null else "null",
-                    "global_position": collision_shape.global_position,
-                    "global_transform": collision_shape.global_transform,
-                }
-                if collision_shape.shape is ConcavePolygonShape3D:
-                    shape_info["face_vertex_count"] = (collision_shape.shape as ConcavePolygonShape3D).get_faces().size()
-                shapes.append(shape_info)
-        result.append({
-            "path": String(body.get_path()),
-            "collision_layer": body.collision_layer,
-            "collision_mask": body.collision_mask,
-            "global_position": body.global_position,
-            "global_transform": body.global_transform,
-            "inside_tree": body.is_inside_tree(),
-            "space_rid_valid": PhysicsServer3D.body_get_space(body.get_rid()).is_valid(),
-            "server_shape_count": PhysicsServer3D.body_get_shape_count(body.get_rid()),
-            "shapes": shapes,
-        })
-    return result
 
 
 func _validate_vehicle_report(label: String, report: Dictionary, failures: Array[String]) -> void:
