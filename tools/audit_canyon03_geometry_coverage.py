@@ -167,7 +167,7 @@ def main():
             "groups":file_summaries,"total_instances":len(allrows),"candidate_count":len(candidates),
             "candidate_instances":candidates,"largest_horizontal_instances":allrows[:150],
             "failures":failures}
-    (a.output_dir/"geometry_audit.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+    (a.output_dir/"geometry_audit.json").write_text(json.dumps(report,indent=2,default=lambda value: value.item() if hasattr(value, "item") else str(value)),encoding="utf-8")
     print(json.dumps({k:v for k,v in report.items() if k not in ("candidate_instances","largest_horizontal_instances")},indent=2))
     print("TOP_SURFACE_CANDIDATES")
     for r in candidates[:100]:
