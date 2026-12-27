@@ -143,6 +143,7 @@ jobs:
           ## Reconstructed content
           - The CTTOUGED road mesh, placed with a high-confidence inferred transform from 149 original catseye markers.
           - 609 original TSStatic placements and 137 original PointLight placements from the level JSON.
+          - RaceStart and RaceFinish markers inferred from the two ends of the ordered catseye route chain.
           - 11 TN_CTTOUGED terrain/rock/stump/lookout/ramp meshes sharing the road's inferred local route root.
           - Tunnel A, Tunnel B, bridge and waterfall structures placed from corresponding marker clusters.
           - Collision meshes are taken from the source Colmesh nodes; duplicate Colmesh render geometry is removed.
