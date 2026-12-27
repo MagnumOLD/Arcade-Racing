@@ -59,7 +59,9 @@ func _ready() -> void:
 		return
 	_build_route_lengths()
 	_create_world()
-	_create_canyon()
+	if not _create_canyon():
+		push_error("Could not initialize the recovered Canyon03 scene.")
+		return
 	_create_car()
 	_create_camera()
 	_create_audio()
@@ -164,15 +166,15 @@ func _create_world() -> void:
 	add_child(sun)
 
 
-func _create_canyon() -> void:
+func _create_canyon() -> bool:
 	var packed := load("res://CTTOUGED_candidate.tscn") as PackedScene
 	if packed == null:
 		push_error("Could not load recovered Canyon03 scene.")
-		return
+		return false
 	canyon_instance = packed.instantiate() as Node3D
 	if canyon_instance == null:
 		push_error("Recovered Canyon03 scene root is not Node3D.")
-		return
+		return false
 	for preview_name in ["Preview_Camera", "Preview_Sun", "Preview_Environment"]:
 		var preview_node := canyon_instance.get_node_or_null(preview_name)
 		if preview_node != null:
@@ -181,12 +183,13 @@ func _create_canyon() -> void:
 	var start_marker := canyon_instance.get_node_or_null("Route_Markers/RaceStart") as Marker3D
 	if start_marker == null:
 		push_error("Recovered Canyon03 scene has no RaceStart marker.")
-		return
+		return false
 	var forward := -start_marker.global_basis.z
 	forward.y = 0.0
 	forward = forward.normalized()
 	spawn_yaw = atan2(forward.x, -forward.z)
 	spawn_position = start_marker.global_position - forward * 5.0 + Vector3.UP * 0.04
+	return true
 
 func _create_track() -> void:
 	var road_material := _material(Color(0.105, 0.11, 0.12), 0.96)
