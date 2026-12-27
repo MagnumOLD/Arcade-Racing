@@ -69,6 +69,7 @@ func _build_menu() -> void:
     column.add_child(vehicle_select)
 
     var start_button := Button.new()
+    start_button.name = "StartButton"
     start_button.text = "START RACE"
     start_button.custom_minimum_size.y = 50.0
     start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
