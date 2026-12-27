@@ -102,8 +102,8 @@ func _build() -> void:
     camera.position = road_position + Vector3(0.0, 1500.0, 1900.0)
     camera.look_at(road_position, Vector3.UP)
     camera.far = 12000.0
-    camera.make_current()
     root.add_child(camera)
+    camera.make_current()
 
     _count_visual_meshes(root)
 
@@ -138,7 +138,7 @@ func _build() -> void:
 
     print("CTTOUGED_CANDIDATE_BUILD=" + JSON.stringify(report))
     var failed := not stats["missing_meshes"].is_empty() or stats["placements_instantiated"] != stats["placements_expected"]
-    root.queue_free()
+    root.free()
     quit(1 if failed else 0)
 
 
