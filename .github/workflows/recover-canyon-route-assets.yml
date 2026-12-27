@@ -1,0 +1,200 @@
+name: Recover NFS Carbon canyon route assets
+
+on:
+  push:
+    branches:
+      - resource-preparation
+    paths:
+      - .github/workflows/recover-canyon-route-assets.yml
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout resource-preparation
+        uses: actions/checkout@v4
+
+      - name: Download original NFS Carbon archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check gdown
+          gdown "10EpF20NvK3V_YClst7JH9owfThBO8PBU" -O nfsc.zip
+          test -s nfsc.zip
+          ls -lh nfsc.zip
+
+      - name: Extract canyon and touge DAE meshes, referenced DDS maps and level JSON
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile, os, re, json, hashlib
+          from pathlib import PurePosixPath
+          from xml.etree import ElementTree as ET
+
+          archive = "nfsc.zip"
+          out = "canyon-route-recovery"
+          mesh_dir = os.path.join(out, "Meshes")
+          texture_dir = os.path.join(out, "Textures")
+          json_dir = os.path.join(out, "JSON")
+          os.makedirs(mesh_dir, exist_ok=True)
+          os.makedirs(texture_dir, exist_ok=True)
+          os.makedirs(json_dir, exist_ok=True)
+
+          prefixes = (
+              "RD_CTTOUGEA_ROAD_", "RD_CTTOUGED_ROAD_",
+              "TN_CTTOUGEA_", "TN_CTTOUGED_", "TRN_CTTOUGED_",
+              "RD_TNDRIFTC_TOUGE_",
+          )
+          hash_prefix = re.compile(r"^(?:_x|0x)[0-9a-f]{8}_", re.IGNORECASE)
+          manifest = []
+          unresolved = []
+          with zipfile.ZipFile(archive) as z:
+              files = [i for i in z.infolist() if not i.is_dir()]
+              dae_entries = [
+                  i for i in files
+                  if "/Assets/Meshes/" in i.filename
+                  and i.filename.casefold().endswith(".dae")
+                  and PurePosixPath(i.filename).name.startswith(prefixes)
+              ]
+              if len(dae_entries) < 35:
+                  raise SystemExit(f"Expected at least 35 canyon/touge DAE meshes, found {len(dae_entries)}")
+              json_entries = [
+                  i for i in files
+                  if i.filename.casefold().startswith("levels/nfsc/")
+                  and i.filename.casefold().endswith(".json")
+              ]
+              dds_entries = [
+                  i for i in files
+                  if "/Assets/Textures/" in i.filename and i.filename.casefold().endswith(".dds")
+              ]
+              by_basename = {}
+              for item in dds_entries:
+                  by_basename.setdefault(PurePosixPath(item.filename).name.casefold(), []).append(item)
+
+              selected_dds = {}
+              dae_manifest = []
+              for item in dae_entries:
+                  raw = z.read(item)
+                  root = ET.fromstring(raw)
+                  refs = []
+                  for node in root.iter():
+                      if node.tag.rsplit("}", 1)[-1] != "init_from" or not node.text:
+                          continue
+                      value = node.text.strip().replace(chr(92), "/")
+                      if ".dds" not in value.casefold():
+                          continue
+                      base = PurePosixPath(value).name
+                      base = hash_prefix.sub("", base)
+                      refs.append(value)
+                      candidates = by_basename.get(base.casefold(), [])
+                      if not candidates:
+                          unresolved.append({"dae": item.filename, "reference": value, "basename": base})
+                      else:
+                          # The source archive may contain duplicate basenames; prefer the exact first path.
+                          selected_dds[candidates[0].filename] = candidates[0]
+
+                  target = os.path.join(mesh_dir, PurePosixPath(item.filename).name)
+                  with open(target, "wb") as f:
+                      f.write(raw)
+                  dae_manifest.append({
+                      "archive_path": item.filename,
+                      "output": target,
+                      "bytes": len(raw),
+                      "sha256": hashlib.sha256(raw).hexdigest(),
+                      "texture_references": refs,
+                  })
+
+              for item in selected_dds.values():
+                  rel = PurePosixPath(item.filename)
+                  marker = "Assets/Textures/"
+                  parts = list(rel.parts)
+                  try:
+                      index = parts.index("Textures")
+                      subpath = PurePosixPath(*parts[index + 1:])
+                  except ValueError:
+                      subpath = PurePosixPath(rel.name)
+                  target = os.path.join(texture_dir, *subpath.parts)
+                  os.makedirs(os.path.dirname(target), exist_ok=True)
+                  with z.open(item) as src, open(target, "wb") as dst:
+                      while True:
+                          block = src.read(4 * 1024 * 1024)
+                          if not block: break
+                          dst.write(block)
+                  manifest.append({
+                      "archive_path": item.filename,
+                      "output": target,
+                      "bytes": item.file_size,
+                      "sha256": hashlib.sha256(z.read(item)).hexdigest(),
+                  })
+
+              json_manifest = []
+              for item in json_entries:
+                  rel = PurePosixPath(item.filename).relative_to("levels/nfsc")
+                  target = os.path.join(json_dir, *rel.parts)
+                  os.makedirs(os.path.dirname(target), exist_ok=True)
+                  with z.open(item) as src, open(target, "wb") as dst:
+                      while True:
+                          block = src.read(4 * 1024 * 1024)
+                          if not block: break
+                          dst.write(block)
+                  json_manifest.append({
+                      "archive_path": item.filename,
+                      "output": target,
+                      "bytes": item.file_size,
+                  })
+
+              report = {
+                  "source_archive": "nfsc.zip",
+                  "archive_entries": len(files),
+                  "dae_mesh_count": len(dae_manifest),
+                  "dds_texture_count": len(manifest),
+                  "json_file_count": len(json_manifest),
+                  "unresolved_texture_references": unresolved,
+                  "dae_meshes": dae_manifest,
+                  "dds_textures": manifest,
+                  "json_files": json_manifest,
+                  "notes": "Original game DAE assets and JSON are recovered as candidates. Exact event-zone anchors do not automatically prove each prop's original transform."
+              }
+              with open(os.path.join(out, "extraction-report.json"), "w") as f:
+                  json.dump(report, f, indent=2)
+              print(json.dumps({
+                  "archive_entries": len(files),
+                  "dae_mesh_count": len(dae_manifest),
+                  "dds_texture_count": len(manifest),
+                  "json_file_count": len(json_manifest),
+                  "unresolved_texture_references": len(unresolved)
+              }, indent=2))
+              if unresolved:
+                  raise SystemExit("Some DAE texture references could not be found in the original archive")
+          PY
+
+      - name: Normalize DAE texture paths and audit mesh structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p canyon-route-recovery/reports
+          python3 tools/normalize_canyon_textures.py \
+            --mesh-dir canyon-route-recovery/Meshes \
+            --texture-dir canyon-route-recovery/Textures \
+            --report canyon-route-recovery/reports/texture-normalization.json
+          python3 tools/audit_canyon_dae.py \
+            --mesh-dir canyon-route-recovery/Meshes \
+            --output canyon-route-recovery/reports/canyon-dae-audit.json
+          python3 tools/audit_canyon_route_json.py \
+            --level-dir canyon-route-recovery/JSON \
+            --mesh-dir canyon-route-recovery/Meshes \
+            --output canyon-route-recovery/reports/canyon-route-json-audit.json
+
+      - name: Upload recovered canyon route source package
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfsc-canyon-route-source-assets
+          path: canyon-route-recovery/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
