@@ -132,7 +132,7 @@ func _run_vehicle_route_test(
         var current_telemetry := vehicle.get_telemetry()
         var speed_kmh := float(current_telemetry.get("speed_kmh", 0.0))
         var speed_mps := absf(float(current_telemetry.get("speed_mps", 0.0)))
-        var lookahead_distance := clampf(30.0 + speed_kmh / 3.6 * 0.4, 30.0, 45.0)
+        var lookahead_distance := clampf(40.0 + speed_kmh / 3.6 * 0.35, 40.0, 55.0)
         var target := _get_lookahead_point(route_points, waypoint_index, position, lookahead_distance)
         var target_index := waypoint_index
         var vehicle_basis := vehicle.global_transform.basis.orthonormalized()
@@ -146,10 +146,13 @@ func _run_vehicle_route_test(
         var local_path_offset := vehicle_basis.inverse() * (nearest_route_point - position)
         var cross_track_error_m := local_path_offset.x
         maximum_lateral_error_m = maxf(maximum_lateral_error_m, absf(cross_track_error_m))
-        var cross_track_correction := atan2(cross_track_error_m * 0.15, speed_mps + 8.0)
+        var cross_track_correction := atan2(cross_track_error_m * 0.10, speed_mps + 8.0)
         maximum_speed_kmh = maxf(maximum_speed_kmh, speed_kmh)
 
         var target_speed_kmh := _get_route_speed_limit(route_points, waypoint_index)
+        var slip_angle_abs := absf(float(current_telemetry.get("slip_angle_deg", 0.0)))
+        if slip_angle_abs > 10.0:
+            target_speed_kmh = minf(target_speed_kmh, maxf(40.0, 65.0 - (slip_angle_abs - 10.0) * 0.8))
         var effective_steer_limit := lerpf(
             vehicle.config.max_steer_angle_rad,
             vehicle.config.max_steer_angle_rad * vehicle.config.high_speed_steer_factor,
@@ -159,8 +162,8 @@ func _run_vehicle_route_test(
         var steering := clampf(desired_steer_angle / maxf(effective_steer_limit, 0.05), -1.0, 1.0)
 
         var speed_error := target_speed_kmh - speed_kmh
-        var throttle := clampf(0.28 + speed_error / 55.0, 0.0, 0.88)
-        var brake := clampf(-speed_error / 32.0, 0.0, 0.82)
+        var throttle := clampf(0.22 + speed_error / 65.0, 0.0, 0.72)
+        var brake := clampf(-speed_error / 24.0, 0.0, 0.9)
         if brake > 0.05:
             throttle = 0.0
 
@@ -189,6 +192,7 @@ func _run_vehicle_route_test(
             "cross_track_correction_deg": rad_to_deg(cross_track_correction),
             "target_index": target_index,
             "target_speed_kmh": target_speed_kmh,
+            "slip_angle_deg": float(current_telemetry.get("slip_angle_deg", 0.0)),
             "lookahead_distance_m": lookahead_distance,
             "speed_kmh": speed_kmh,
             "heading_error_deg": rad_to_deg(alpha),
@@ -296,20 +300,26 @@ func _run_vehicle_route_test(
 
 
 func _get_route_speed_limit(points: Array[Vector3], index: int) -> float:
-    if index + 2 >= points.size():
-        return 80.0
-    var first := Vector2(points[index].x, points[index].z)
-    var middle := Vector2(points[index + 1].x, points[index + 1].z)
-    var last := Vector2(points[index + 2].x, points[index + 2].z)
-    var segment_a := middle - first
-    var segment_b := last - middle
-    var chord := last - first
-    var twice_area := absf(segment_a.cross(segment_b))
-    if twice_area < 0.05:
-        return 80.0
-    var radius := segment_a.length() * segment_b.length() * chord.length() / (2.0 * twice_area)
-    var safe_speed := sqrt(0.75 * 9.81 * radius) * 3.6 * 0.85
-    return clampf(safe_speed, 48.0, 80.0)
+    const MAX_TEST_SPEED_KMH := 65.0
+    const TEST_LATERAL_ACCEL_G := 0.4
+    var safe_speed := MAX_TEST_SPEED_KMH
+    var last_curve_index := mini(index + 5, points.size() - 3)
+    if last_curve_index < index:
+        return MAX_TEST_SPEED_KMH
+    for curve_index in range(index, last_curve_index + 1):
+        var first := Vector2(points[curve_index].x, points[curve_index].z)
+        var middle := Vector2(points[curve_index + 1].x, points[curve_index + 1].z)
+        var last := Vector2(points[curve_index + 2].x, points[curve_index + 2].z)
+        var segment_a := middle - first
+        var segment_b := last - middle
+        var chord := last - first
+        var twice_area := absf(segment_a.cross(segment_b))
+        if twice_area < 0.05:
+            continue
+        var radius := segment_a.length() * segment_b.length() * chord.length() / (2.0 * twice_area)
+        var curve_safe_speed := sqrt(TEST_LATERAL_ACCEL_G * 9.81 * radius) * 3.6 * 0.9
+        safe_speed = minf(safe_speed, curve_safe_speed)
+    return clampf(safe_speed, 45.0, MAX_TEST_SPEED_KMH)
 
 
 func _get_lookahead_point(
