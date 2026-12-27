@@ -68,6 +68,69 @@ def mesh_bounds(mesh_dir, filename):
     return None
 
 
+def mesh_vertices(mesh_dir, filename):
+    path = mesh_dir / filename
+    if not path.is_file():
+        return None
+    root = ET.parse(path).getroot()
+    for source in root.findall(".//c:library_geometries/c:geometry/c:mesh/c:source", NS):
+        if "positions" not in source.attrib.get("id", "").casefold():
+            continue
+        array = source.find("c:float_array", NS)
+        if array is not None and array.text:
+            return np.fromstring(array.text, sep=" ", dtype=np.float64).reshape((-1, 3))
+    return None
+
+
+def ordered_marker_path(points, radius=45.0):
+    points = np.asarray(points, dtype=np.float64)
+    distances = np.linalg.norm(points[:, None, :] - points[None, :, :], axis=2)
+    np.fill_diagonal(distances, np.inf)
+    neighbors = [np.where(distances[i] <= radius)[0].tolist() for i in range(len(points))]
+    endpoints = [i for i, adjacent in enumerate(neighbors) if len(adjacent) == 1]
+    if len(endpoints) != 2:
+        raise SystemExit(f"Expected two catseye path endpoints, found {len(endpoints)}")
+    start = min(endpoints, key=lambda i: points[i, 0])
+    order = [start]
+    previous = -1
+    current = start
+    while True:
+        candidates = [i for i in neighbors[current] if i != previous and i not in order]
+        if not candidates:
+            break
+        next_index = min(candidates, key=lambda i: distances[current, i])
+        order.append(next_index)
+        previous, current = current, next_index
+    if len(order) != len(points):
+        raise SystemExit(f"Catseye path only ordered {len(order)} of {len(points)} markers")
+    return order
+
+
+def route_marker_record(name, marker_position, tangent, road_vertices_world, offset_height=0.7):
+    distances = np.linalg.norm(road_vertices_world - marker_position, axis=1)
+    nearest_index = int(np.argmin(distances))
+    road_point = road_vertices_world[nearest_index]
+    forward = np.asarray([tangent[0], tangent[2], -tangent[1]], dtype=np.float64)
+    forward /= max(float(np.linalg.norm(forward)), 1e-9)
+    yaw = float(np.arctan2(-forward[0], -forward[2]))
+    godot_position = [
+        float(road_point[0]),
+        float(road_point[2] + offset_height),
+        float(-road_point[1]),
+    ]
+    return {
+        "name": name,
+        "anchor_catseye_source": marker_position.tolist(),
+        "nearest_road_vertex_source": road_point.tolist(),
+        "nearest_road_vertex_distance_m": float(distances[nearest_index]),
+        "godot_position": godot_position,
+        "forward_godot": forward.tolist(),
+        "yaw_radians": yaw,
+        "yaw_degrees": float(np.degrees(yaw)),
+        "method": "ordered 149-marker catseye chain; nearest road vertex; 0.7m vertical spawn offset",
+    }
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--level-dir", required=True, type=Path)
@@ -251,6 +314,33 @@ def main():
         ] if item is not None
     ]
 
+    road_vertices_local = mesh_vertices(args.mesh_dir, "RD_CTTOUGED_ROAD_01.dae")
+    route_spawn_points = {}
+    if road_vertices_local is not None:
+        marker_order = ordered_marker_path(catseyes, radius=45.0)
+        road_vertices_world = road_vertices_local + np.asarray(inferred_source_position, dtype=np.float64)
+        start_index, start_next = marker_order[0], marker_order[1]
+        finish_previous, finish_index = marker_order[-2], marker_order[-1]
+        route_spawn_points = {
+            "start": route_marker_record(
+                "RaceStart",
+                catseyes[start_index],
+                catseyes[start_next] - catseyes[start_index],
+                road_vertices_world,
+            ),
+            "finish": route_marker_record(
+                "RaceFinish",
+                catseyes[finish_index],
+                catseyes[finish_index] - catseyes[finish_previous],
+                road_vertices_world,
+            ),
+            "catseye_path_order": marker_order,
+            "catseye_path_spacing_m": {
+                "minimum": float(np.min(np.linalg.norm(catseyes[1:] - catseyes[:-1], axis=1))),
+                "maximum": float(np.max(np.linalg.norm(catseyes[1:] - catseyes[:-1], axis=1))),
+            },
+        }
+
     shared_route_environment_assets = [
         {
             "dae": path.name,
@@ -313,8 +403,10 @@ def main():
         "road_vs_catseye_dimension_delta_m": dimension_delta,
         "inferred_structures": inferred_structures,
         "shared_route_environment_assets": shared_route_environment_assets,
+        "route_spawn_points": route_spawn_points,
         "notes": [
             "The 609 CTTOUGED TSStatic placements and their position/rotation/scale values come directly from the original JSON records.",
+            "RaceStart and RaceFinish are inferred from the two endpoints of the 149-marker catseye chain; the start endpoint is the lower-X endpoint and the nearest road vertex is used as the ground anchor.",
             "The CTTOUGED road DAE is not directly referenced by shapeName. Its translation is inferred from the bounding box of the 149 placed XOS_CATSEYEORANGE markers; the marker and road-mesh XY/Z dimensions closely match.",
             "The inferred road transform is high-confidence geometric registration, not a verbatim transform record from JSON.",
             "Tunnel A/B, bridge and waterfall transforms are inferred from the bounding boxes of their corresponding placed light/barrier/scenic markers; these are not direct JSON transforms.",
