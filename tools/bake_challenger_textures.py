@@ -49,7 +49,7 @@ def bake(source: Path, output: Path) -> list[dict]:
     badging = load(source, "CHALLENGERN BADGING.tga").resize(body.size, resample)
     badging.putalpha(scaled_mask(source, "CHALLENGERN BADGING MASK.tga", body.size))
     body = Image.alpha_composite(body, badging)
-    report.append(save_image(output, "challenger_bodypaint.png", body))
+    report.append(save_image(output, "challenger_bodypaint.png", body.convert("RGB")))
 
     # Bake separate transparency masks into the base-color alpha channel.
     for out_name, base_name, mask_name, factor in (
