@@ -251,11 +251,13 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         var lateral_force: float = 0.0
         var long_slip: float = 0.0
         var slip_angle: float = 0.0
+        var wheel_forward_alignment: float = 1.0
 
         if bool(wheel["contact"]) and normal_load > 1.0:
             contact_count += 1
             var wheel_forward: Vector3 = wheel["wheel_forward"]
             var wheel_right: Vector3 = wheel["wheel_right"]
+            wheel_forward_alignment = wheel_forward.dot(forward)
             var longitudinal_speed: float = float(wheel["longitudinal_speed"])
             var lateral_speed: float = float(wheel["lateral_speed"])
             long_slip = (omega * config.wheel_radius - longitudinal_speed) / maxf(absf(longitudinal_speed), 2.0)
@@ -350,7 +352,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         wheel_long_slips.append(absf(long_slip))
         wheel_long_forces.append(longitudinal_force)
         wheel_lateral_forces.append(lateral_force)
-        wheel_forward_alignments.append(wheel_forward.dot(forward))
+        wheel_forward_alignments.append(wheel_forward_alignment)
 
     _apply_anti_roll_forces(state, up)
     _apply_aerodynamics(state, forward, up, speed_mps)
