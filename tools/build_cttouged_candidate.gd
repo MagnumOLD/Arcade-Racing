@@ -69,45 +69,107 @@ func _build() -> void:
     _mark_road_collision_as_drivable(road_instance)
     root.add_child(road_instance)
 
-    var shared_environment_root := Node3D.new()
-    shared_environment_root.name = "Shared_Route_Environment"
-    shared_environment_root.set_meta("placement_status", "excluded_unverified")
-    root.add_child(shared_environment_root)
     var shared_environment: Array = parsed.get("shared_route_environment_assets", [])
     stats["shared_environment_expected"] = shared_environment.size()
-    stats["shared_environment_excluded"] = shared_environment.size()
-    # These DAE meshes have no verified per-object transforms. A shared road-zone
-    # translation overlaps TN_CTTOUGED_STUMP_06 with the drivable road, so do not
-    # instantiate any of them until their original placements are recovered.
+    stats["shared_environment_excluded"] = 0
 
-    var structures_root := Node3D.new()
-    structures_root.name = "Inferred_Bridge_And_Tunnels"
-    root.add_child(structures_root)
-    var structures: Array = parsed.get("inferred_structures", [])
-    stats["inferred_structures_expected"] = structures.size()
-    for structure in structures:
-        if not structure is Dictionary:
+    var inferred_structures: Array = parsed.get("inferred_structures", [])
+    stats["inferred_structures_expected"] = 0
+    stats["inferred_structures_instantiated"] = 0
+    stats["original_structures_expected"] = inferred_structures.size()
+
+    var environment_audit_path := "res://reports/canyon03_recovery_report.json"
+    if not FileAccess.file_exists(environment_audit_path):
+        _fail("Missing original Canyon_03 environment audit report")
+        return
+    var environment_audit = JSON.parse_string(FileAccess.get_file_as_string(environment_audit_path))
+    if not environment_audit is Dictionary or not environment_audit.get("failures", []).is_empty():
+        _fail("Original Canyon_03 environment audit is invalid or contains failures")
+        return
+    var environment_group_audit: Dictionary = environment_audit.get("groups", {})
+
+    var environment_root := Node3D.new()
+    environment_root.name = "Original_Canyon_Environment"
+    root.add_child(environment_root)
+
+    var group_specs: Array[Dictionary] = [
+        {"name": "TN", "path": "res://Canyon03/TN/PalmontCity.dae", "collision": true},
+        {"name": "XTu", "path": "res://Canyon03/XTu/PalmontCity.dae", "collision": false},
+        {"name": "XWs", "path": "res://Canyon03/XWs/PalmontCity.dae", "collision": true},
+        {"name": "XWu", "path": "res://Canyon03/XWu/PalmontCity.dae", "collision": true},
+        {"name": "RoadMarkings", "path": "res://Canyon03/RoadMarkings/PalmontCity.dae", "collision": false}
+    ]
+    stats["original_environment_groups_expected"] = group_specs.size()
+    for group_spec in group_specs:
+        var group_name := String(group_spec.get("name", ""))
+        var group_path := String(group_spec.get("path", ""))
+        var group_instance := _instantiate_dae(group_path)
+        if group_instance == null:
+            stats["missing_meshes"].append(group_path)
             continue
-        var structure_name := String(structure.get("dae", ""))
-        var structure_path := "res://Meshes/" + structure_name
-        var structure_instance := _instantiate_dae(structure_path)
-        if structure_instance == null:
-            stats["missing_meshes"].append(structure_path)
-            continue
-        var transform_data: Dictionary = structure.get("inferred_transform_godot_y_up", {})
-        var position_array: Array = transform_data.get("position", [])
-        if position_array.size() != 3:
-            stats["errors"].append("Missing inferred transform for " + structure_name)
-            continue
-        structure_instance.name = structure_name.get_basename()
-        structure_instance.position = Vector3(
-            float(position_array[0]),
-            float(position_array[1]),
-            float(position_array[2])
-        )
-        _process_collision_meshes(structure_instance, true, 1, 0.92)
-        structures_root.add_child(structure_instance)
-        stats["inferred_structures_instantiated"] += 1
+        group_instance.name = group_name
+        group_instance.position = Vector3(0.0, 148.0, 0.0)
+        environment_root.add_child(group_instance)
+
+        var group_mesh_nodes := group_instance.find_children("*", "MeshInstance3D", true, false)
+        var group_mesh_count := group_mesh_nodes.size()
+        stats["original_environment_mesh_instances"] += group_mesh_count
+        stats["environment_group_mesh_counts"][group_name] = group_mesh_count
+        var expected_group_data: Dictionary = environment_group_audit.get(group_name, {})
+        var expected_group_mesh_count := int(expected_group_data.get("geometry_instances", 0))
+        if expected_group_mesh_count <= 0 or group_mesh_count != expected_group_mesh_count:
+            stats["errors"].append(
+                group_name + " imported mesh count mismatch: expected " +
+                str(expected_group_mesh_count) + ", got " + str(group_mesh_count)
+            )
+
+        if group_name == "XTu":
+            stats["vegetation_mesh_instances"] = group_mesh_count
+        elif group_name == "XWs" or group_name == "XWu":
+            stats["barrier_mesh_instances"] += group_mesh_count
+        elif group_name == "RoadMarkings":
+            stats["road_marking_mesh_instances"] = group_mesh_count
+
+        if bool(group_spec.get("collision", false)):
+            var collision_triangles := _create_combined_group_collision(
+                group_instance,
+                "Canyon03_" + group_name + "_StaticBody",
+                2
+            )
+            if collision_triangles <= 0:
+                stats["errors"].append("Could not build static environment collision for " + group_name)
+            else:
+                stats["original_environment_collision_triangles"] += collision_triangles
+
+        stats["original_environment_groups_instantiated"] += 1
+
+    var terrain_group := environment_root.get_node_or_null("TN")
+    if terrain_group == null:
+        _fail("Original TN terrain/structure group was not instantiated")
+        return
+
+    var recovered_asset_names: Array[String] = [
+        "lookout_01", "ramp_01", "rock_01", "rock_02", "rock_03",
+        "stump_01", "stump_02", "stump_03", "stump_06", "terrain_06", "terrain_07"
+    ]
+    for asset_name in recovered_asset_names:
+        if _find_node_name_contains(terrain_group, asset_name):
+            stats["shared_environment_instantiated"] += 1
+        else:
+            stats["errors"].append("Original TN scene is missing asset family: " + asset_name)
+
+    var original_structure_names: Array[String] = ["bridgea", "tunnela", "tunnelb", "waterfall"]
+    for structure_name in original_structure_names:
+        if _find_node_name_contains(terrain_group, structure_name):
+            stats["original_structures_instantiated"] += 1
+        else:
+            stats["errors"].append("Original TN scene is missing structure: " + structure_name)
+
+    if stats["shared_environment_expected"] != recovered_asset_names.size():
+        stats["errors"].append("Source audit expected " + str(stats["shared_environment_expected"]) +
+            " shared environment families, but " + str(recovered_asset_names.size()) + " are catalogued")
+    if stats["original_structures_expected"] != original_structure_names.size():
+        stats["errors"].append("Expected four marker-derived structures to be superseded by original scene geometry")
 
     var markers_root := Node3D.new()
     markers_root.name = "Route_Markers"
@@ -236,6 +298,19 @@ func _build() -> void:
         "shared_environment_expected": stats["shared_environment_expected"],
         "shared_environment_instantiated": stats["shared_environment_instantiated"],
         "shared_environment_excluded": stats["shared_environment_excluded"],
+        "original_structures_expected": stats["original_structures_expected"],
+        "original_structures_instantiated": stats["original_structures_instantiated"],
+        "original_environment_groups_expected": stats["original_environment_groups_expected"],
+        "original_environment_groups_instantiated": stats["original_environment_groups_instantiated"],
+        "original_environment_mesh_instances": stats["original_environment_mesh_instances"],
+        "original_environment_group_mesh_counts": stats["environment_group_mesh_counts"],
+        "original_environment_collision_bodies": stats["original_environment_collision_bodies"],
+        "original_environment_collision_triangles": stats["original_environment_collision_triangles"],
+        "original_environment_offset_godot_y_up": stats["original_environment_offset_godot_y_up"],
+        "vegetation_mesh_instances": stats["vegetation_mesh_instances"],
+        "barrier_mesh_instances": stats["barrier_mesh_instances"],
+        "road_marking_mesh_instances": stats["road_marking_mesh_instances"],
+        "original_environment_alignment": environment_audit.get("alignment", {}),
         "route_lights_expected": stats["route_lights_expected"],
         "route_lights_instantiated": stats["route_lights_instantiated"],
         "route_markers_expected": stats["route_markers_expected"],
@@ -247,7 +322,7 @@ func _build() -> void:
         "missing_meshes": stats["missing_meshes"],
         "errors": stats["errors"],
         "rotation_matrix_source": "Torque3D row-major 3x3; converted from Z-up to Godot Y-up",
-        "collision_policy": "Original road Colmesh is the sole drivable collision surface; duplicate road collision is avoided. Shared environment meshes with unverified individual transforms are excluded.",
+        "collision_policy": "Original road Colmesh is the sole drivable collision surface on layer 1. Original TN, XWs and XWu COLLADA geometry has three combined static concave collision shapes on scenery layer 2. XTu vegetation and RoadMarkings are visual-only. Current JSON props and point lights are retained; duplicate legacy XOs/XOu/XSs/XSu groups are not instanced.",
     }
     var file := FileAccess.open("res://candidate-report.json", FileAccess.WRITE)
     if file:
@@ -262,11 +337,17 @@ func _build() -> void:
         failed = true
     if stats["placements_instantiated"] != stats["placements_expected"]:
         failed = true
-    if stats["inferred_structures_instantiated"] != stats["inferred_structures_expected"]:
+    if stats["original_structures_instantiated"] != stats["original_structures_expected"]:
         failed = true
-    if stats["shared_environment_instantiated"] != 0:
+    if stats["original_environment_groups_instantiated"] != stats["original_environment_groups_expected"]:
         failed = true
-    if stats["shared_environment_excluded"] != stats["shared_environment_expected"]:
+    if stats["shared_environment_instantiated"] != stats["shared_environment_expected"]:
+        failed = true
+    if stats["shared_environment_excluded"] != 0:
+        failed = true
+    if stats["original_environment_collision_bodies"] != 3:
+        failed = true
+    if stats["original_environment_collision_triangles"] <= 0:
         failed = true
     if stats["route_lights_instantiated"] != stats["route_lights_expected"]:
         failed = true
@@ -370,6 +451,73 @@ func _process_collision_meshes(instance: Node3D, force_collision: bool, collisio
 
         mesh_instance.get_parent().remove_child(mesh_instance)
         mesh_instance.free()
+
+
+func _create_combined_group_collision(group_instance: Node3D, body_name: String, collision_layer: int) -> int:
+    var faces := PackedVector3Array()
+    var group_inverse := group_instance.global_transform.affine_inverse()
+    var mesh_nodes := group_instance.find_children("*", "MeshInstance3D", true, false)
+    for value in mesh_nodes:
+        var mesh_instance := value as MeshInstance3D
+        if mesh_instance == null or mesh_instance.mesh == null:
+            continue
+        var mesh := mesh_instance.mesh
+        var local_transform: Transform3D = group_inverse * mesh_instance.global_transform
+        for surface_index in range(mesh.get_surface_count()):
+            var arrays := mesh.surface_get_arrays(surface_index)
+            var vertices = arrays[Mesh.ARRAY_VERTEX]
+            if not vertices is PackedVector3Array or vertices.size() < 3:
+                continue
+            var indices = arrays[Mesh.ARRAY_INDEX]
+            if indices is PackedInt32Array and indices.size() >= 3:
+                for index in range(0, indices.size() - 2, 3):
+                    var a: Vector3 = local_transform * vertices[indices[index]]
+                    var b: Vector3 = local_transform * vertices[indices[index + 1]]
+                    var c: Vector3 = local_transform * vertices[indices[index + 2]]
+                    _append_collision_triangle(faces, a, b, c)
+            else:
+                for index in range(0, vertices.size() - 2, 3):
+                    var a: Vector3 = local_transform * vertices[index]
+                    var b: Vector3 = local_transform * vertices[index + 1]
+                    var c: Vector3 = local_transform * vertices[index + 2]
+                    _append_collision_triangle(faces, a, b, c)
+
+    if faces.is_empty():
+        return 0
+
+    var shape := ConcavePolygonShape3D.new()
+    shape.set_faces(faces)
+    var body := StaticBody3D.new()
+    body.name = body_name
+    body.collision_layer = collision_layer
+    body.collision_mask = 0
+    body.set_meta("environment_collision_group", group_instance.name)
+    var collision := CollisionShape3D.new()
+    collision.name = "CollisionShape"
+    collision.shape = shape
+    body.add_child(collision)
+    group_instance.add_child(body)
+    stats["collision_shapes"] += 1
+    stats["static_bodies"] += 1
+    stats["original_environment_collision_bodies"] += 1
+    return int(faces.size() / 3)
+
+
+func _append_collision_triangle(faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3) -> void:
+    if (b - a).cross(c - a).length_squared() <= 0.000001:
+        return
+    faces.append(a)
+    faces.append(b)
+    faces.append(c)
+
+
+func _find_node_name_contains(node: Node, needle: String) -> bool:
+    if node.name.to_lower().contains(needle):
+        return true
+    for child in node.get_children():
+        if _find_node_name_contains(child, needle):
+            return true
+    return false
 
 
 func _mesh_max_dimension(mesh: Mesh) -> float:

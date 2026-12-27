@@ -37,8 +37,8 @@ func _validate() -> void:
 
     var props := scene.get_node_or_null("JSON_Placed_Props")
     var road := scene.get_node_or_null("CTTOUGED_Road")
-    var structures := scene.get_node_or_null("Inferred_Bridge_And_Tunnels")
-    var shared_environment := scene.get_node_or_null("Shared_Route_Environment")
+    var environment := scene.get_node_or_null("Original_Canyon_Environment")
+    var terrain_group := environment.get_node_or_null("TN") if environment != null else null
     var lights := scene.get_node_or_null("Original_Point_Lights")
     var route_markers := scene.get_node_or_null("Route_Markers")
     var camera := scene.get_node_or_null("Preview_Camera")
@@ -47,13 +47,38 @@ func _validate() -> void:
 
     var expected := int(report.get("placements_expected", 0))
     var instantiated := int(report.get("placements_instantiated", 0))
-    var structures_expected := int(report.get("inferred_structures_expected", 0))
-    var structures_instantiated := int(report.get("inferred_structures_instantiated", 0))
-    var structures_count := structures.get_child_count() if structures != null else 0
+    var original_structures_expected := int(report.get("original_structures_expected", 0))
+    var original_structures_instantiated := int(report.get("original_structures_instantiated", 0))
     var shared_environment_expected := int(report.get("shared_environment_expected", 0))
     var shared_environment_instantiated := int(report.get("shared_environment_instantiated", 0))
     var shared_environment_excluded := int(report.get("shared_environment_excluded", 0))
-    var shared_environment_count := shared_environment.get_child_count() if shared_environment != null else 0
+    var original_environment_groups_expected := int(report.get("original_environment_groups_expected", 0))
+    var original_environment_groups_instantiated := int(report.get("original_environment_groups_instantiated", 0))
+    var original_environment_mesh_instances := int(report.get("original_environment_mesh_instances", 0))
+    var original_environment_collision_bodies := int(report.get("original_environment_collision_bodies", 0))
+    var original_environment_collision_triangles := int(report.get("original_environment_collision_triangles", 0))
+    var original_environment_collision_bodies_found := environment.find_children("*_StaticBody", "StaticBody3D", true, false).size() if environment != null else 0
+    var expected_environment_group_mesh_counts: Dictionary = {
+        "TN": 1552,
+        "XTu": 1839,
+        "XWs": 179,
+        "XWu": 1435,
+        "RoadMarkings": 19
+    }
+    var actual_environment_group_mesh_counts: Dictionary = {}
+    var environment_offset := Vector3(0.0, 148.0, 0.0)
+    var environment_offset_valid := environment != null
+    if environment != null:
+        for group_name in expected_environment_group_mesh_counts.keys():
+            var group_instance := environment.get_node_or_null(String(group_name)) as Node3D
+            if group_instance == null:
+                actual_environment_group_mesh_counts[group_name] = 0
+                environment_offset_valid = false
+                continue
+            var group_mesh_nodes := group_instance.find_children("*", "MeshInstance3D", true, false)
+            actual_environment_group_mesh_counts[group_name] = group_mesh_nodes.size()
+            if absf(group_instance.position.x - environment_offset.x) > 0.001 or absf(group_instance.position.y - environment_offset.y) > 0.001 or absf(group_instance.position.z - environment_offset.z) > 0.001:
+                environment_offset_valid = false
     var lights_expected := int(report.get("route_lights_expected", 0))
     var lights_instantiated := int(report.get("route_lights_instantiated", 0))
     var lights_count := lights.get_child_count() if lights != null else 0
@@ -67,14 +92,42 @@ func _validate() -> void:
         failures.append("Expected " + str(expected) + " JSON props, found " + str(prop_count))
     if road == null:
         failures.append("Road node missing")
-    if structures == null or structures_count != structures_expected:
-        failures.append("Expected " + str(structures_expected) + " inferred structures, found " + str(structures_count))
-    if structures_instantiated != structures_expected:
-        failures.append("Builder instantiated " + str(structures_instantiated) + " of " + str(structures_expected) + " inferred structures")
-    if shared_environment == null or shared_environment_count != 0:
-        failures.append("Unverified shared environment meshes must not be instantiated")
-    if shared_environment_instantiated != 0 or shared_environment_excluded != shared_environment_expected:
-        failures.append("Expected all " + str(shared_environment_expected) + " unverified shared environment meshes to be excluded")
+    if environment == null or environment.get_child_count() != original_environment_groups_expected:
+        failures.append("Original Canyon_03 environment root/groups are missing")
+    if original_environment_groups_instantiated != original_environment_groups_expected or original_environment_groups_expected != 5:
+        failures.append("Expected five original Canyon_03 environment groups, found " + str(original_environment_groups_instantiated))
+    if shared_environment_expected != 11 or shared_environment_instantiated != shared_environment_expected or shared_environment_excluded != 0:
+        failures.append("Expected all 11 original shared environment asset families to be recovered from TN COLLADA scene")
+    if original_structures_expected != 4 or original_structures_instantiated != original_structures_expected:
+        failures.append("Expected the original bridge, two tunnels and waterfall to replace four inferred structures")
+    if not environment_offset_valid:
+        failures.append("Original Canyon_03 groups do not use the registered Godot offset (0, 148, 0)")
+    var report_group_mesh_counts: Dictionary = report.get("original_environment_group_mesh_counts", {})
+    for group_name in expected_environment_group_mesh_counts.keys():
+        var expected_count := int(expected_environment_group_mesh_counts[group_name])
+        var actual_count := int(actual_environment_group_mesh_counts.get(group_name, 0))
+        var reported_count := int(report_group_mesh_counts.get(group_name, -1))
+        if actual_count != expected_count or reported_count != expected_count:
+            failures.append("Original environment group " + String(group_name) + " mesh count mismatch: " + str(actual_count))
+    if original_environment_mesh_instances != 5024:
+        failures.append("Expected 5,024 original environment mesh instances, found " + str(original_environment_mesh_instances))
+    if original_environment_collision_bodies != 3 or original_environment_collision_bodies_found != 3:
+        failures.append("Expected three combined static collision bodies for TN, XWs and XWu")
+    if original_environment_collision_triangles <= 0:
+        failures.append("Original environment collision geometry is empty")
+    if scene.get_node_or_null("Shared_Route_Environment") != null or scene.get_node_or_null("Inferred_Bridge_And_Tunnels") != null:
+        failures.append("Obsolete guessed environment nodes remain in the candidate scene")
+
+    var required_asset_names: Array[String] = [
+        "lookout_01", "ramp_01", "rock_01", "rock_02", "rock_03",
+        "stump_01", "stump_02", "stump_03", "stump_06", "terrain_06", "terrain_07"
+    ]
+    for asset_name in required_asset_names:
+        if terrain_group == null or not _contains_node_name(terrain_group, asset_name):
+            failures.append("Recovered TN scene is missing " + asset_name)
+    for structure_name in ["bridgea", "tunnela", "tunnelb", "waterfall"]:
+        if terrain_group == null or not _contains_node_name(terrain_group, structure_name):
+            failures.append("Recovered TN scene is missing structure " + structure_name)
     if lights == null or lights_count != lights_expected:
         failures.append("Expected " + str(lights_expected) + " original point lights, found " + str(lights_count))
     if lights_instantiated != lights_expected:
@@ -92,8 +145,8 @@ func _validate() -> void:
     var missing_meshes: Array = report.get("missing_meshes", [])
     if not missing_meshes.is_empty():
         failures.append("Builder reported missing DAE meshes")
-    if counts["meshes"] < expected:
-        failures.append("Too few visual MeshInstance3D nodes: " + str(counts["meshes"]))
+    if counts["meshes"] != int(report.get("visual_mesh_instances", 0)):
+        failures.append("Visual MeshInstance3D count differs from candidate report: " + str(counts["meshes"]))
     var road_collision_count := int(report.get("road_surface_collision_shapes", 0))
     if road_collision_count != 1:
         failures.append("Expected exactly one drivable road collision shape, found " + str(road_collision_count))
@@ -116,11 +169,19 @@ func _validate() -> void:
         "road_surface_collision_shapes": road_collision_count,
         "route_surface_coverage": route_surface_report,
         "road_node_present": road != null,
-        "inferred_structures_expected": structures_expected,
-        "inferred_structures_in_scene": structures_count,
+        "original_structures_expected": original_structures_expected,
+        "original_structures_recovered": original_structures_instantiated,
         "shared_environment_expected": shared_environment_expected,
+        "shared_environment_recovered": shared_environment_instantiated,
         "shared_environment_excluded": shared_environment_excluded,
-        "shared_environment_in_scene": shared_environment_count,
+        "original_environment_groups_expected": original_environment_groups_expected,
+        "original_environment_groups_in_scene": original_environment_groups_instantiated,
+        "original_environment_mesh_instances": original_environment_mesh_instances,
+        "original_environment_group_mesh_counts": actual_environment_group_mesh_counts,
+        "original_environment_collision_bodies_expected": original_environment_collision_bodies,
+        "original_environment_collision_bodies_in_scene": original_environment_collision_bodies_found,
+        "original_environment_collision_triangles": original_environment_collision_triangles,
+        "original_environment_offset_valid": environment_offset_valid,
         "original_point_lights_expected": lights_expected,
         "original_point_lights_in_scene": lights_count,
         "route_markers_expected": route_markers_expected,
@@ -142,6 +203,15 @@ func _find_drivable_road_body(road: Node) -> StaticBody3D:
         if body != null and body.has_meta("is_drivable_surface") and bool(body.get_meta("is_drivable_surface")):
             return body
     return null
+
+func _contains_node_name(node: Node, needle: String) -> bool:
+    if node.name.to_lower().contains(needle.to_lower()):
+        return true
+    for child in node.get_children():
+        if _contains_node_name(child, needle):
+            return true
+    return false
+
 
 func _count_nodes(node: Node, counts: Dictionary) -> void:
     if node is MeshInstance3D:
