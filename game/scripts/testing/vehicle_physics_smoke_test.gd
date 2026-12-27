@@ -182,6 +182,7 @@ func _run_flat_vehicle_test(
         "rear_axle_anchor_z": wheelbase_geometry.get("rear_axle_z", 0.0),
         "wheelbase_center_offset_m": wheelbase_geometry.get("center_offset_m", 999.0),
         "measured_wheelbase_m": wheelbase_geometry.get("wheelbase_m", 0.0),
+        "expected_wheelbase_m": config.wheelbase_m,
         "surface_friction_test_passed": surface_friction_test_passed,
         "asphalt_speed_at_3s_kmh": asphalt_speed_at_3s,
         "low_grip_speed_kmh": low_grip_speed_kmh,
@@ -281,8 +282,8 @@ func _validate_vehicle_report(label: String, report: Dictionary, failures: Array
         failures.append(label + " left steering input produced the wrong yaw direction.")
     if absf(float(report.get("wheelbase_center_offset_m", 999.0))) > 0.25:
         failures.append(label + " wheelbase is not centered on the vehicle physics origin.")
-    if absf(float(report.get("measured_wheelbase_m", 0.0)) - float((load("res://game/resources/vehicles/rx7_fd3s.tres") as VehicleConfig).wheelbase_m)) > 999.0:
-        pass
+    if absf(float(report.get("measured_wheelbase_m", 0.0)) - float(report.get("expected_wheelbase_m", 0.0))) > 0.35:
+        failures.append(label + " measured wheelbase does not match the vehicle configuration.")
     if not bool(report.get("surface_friction_test_passed", false)):
         failures.append(label + " surface_friction metadata did not reduce available grip.")
     if float(report.get("reverse_speed_mps", 0.0)) > -1.2 or String(report.get("reverse_gear", "")) != "R":
