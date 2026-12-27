@@ -16,6 +16,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: recover-canyon-route-assets-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   recover:
     runs-on: ubuntu-latest
