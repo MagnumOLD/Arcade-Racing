@@ -121,7 +121,11 @@ func _run_flat_vehicle_test(
         "braking_speed_kmh": braked_speed,
         "steering_yaw_rate": float(steering.get("yaw_rate", 0.0)),
         "steering_slip_angle_deg": float(steering.get("slip_angle_deg", 0.0)),
-        "engine_rpm": float(steering.get("engine_rpm", 0.0)),
+        "engine_rpm": float(acceleration.get("engine_rpm", 0.0)),
+        "gear": acceleration.get("gear", "1"),
+        "wheel_loads": acceleration.get("wheel_loads", []),
+        "wheel_long_slip_ratios": acceleration.get("wheel_long_slip_ratios", []),
+        "drive_torque_nm": float(acceleration.get("drive_torque_nm", 0.0)),
         "position_finite": _is_finite_vector(vehicle.global_position),
         "velocity_finite": _is_finite_vector(vehicle.linear_velocity),
     }
