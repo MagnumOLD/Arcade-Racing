@@ -36,12 +36,16 @@ func _validate() -> void:
 
     var props := scene.get_node_or_null("JSON_Placed_Props")
     var road := scene.get_node_or_null("CTTOUGED_Road")
+    var structures := scene.get_node_or_null("Inferred_Bridge_And_Tunnels")
     var camera := scene.get_node_or_null("Preview_Camera")
     var counts := {"meshes": 0, "collisions": 0, "bodies": 0}
     _count_nodes(scene, counts)
 
     var expected := int(report.get("placements_expected", 0))
     var instantiated := int(report.get("placements_instantiated", 0))
+    var structures_expected := int(report.get("inferred_structures_expected", 0))
+    var structures_instantiated := int(report.get("inferred_structures_instantiated", 0))
+    var structures_count := structures.get_child_count() if structures != null else 0
     var prop_count := props.get_child_count() if props != null else 0
     var failures: Array[String] = []
 
@@ -49,6 +53,10 @@ func _validate() -> void:
         failures.append("Expected " + str(expected) + " JSON props, found " + str(prop_count))
     if road == null:
         failures.append("Road node missing")
+    if structures == null or structures_count != structures_expected:
+        failures.append("Expected " + str(structures_expected) + " inferred structures, found " + str(structures_count))
+    if structures_instantiated != structures_expected:
+        failures.append("Builder instantiated " + str(structures_instantiated) + " of " + str(structures_expected) + " inferred structures")
     if camera == null:
         failures.append("Preview camera missing")
     if instantiated != expected:
@@ -69,6 +77,8 @@ func _validate() -> void:
         "collision_shapes": counts["collisions"],
         "static_bodies": counts["bodies"],
         "road_node_present": road != null,
+        "inferred_structures_expected": structures_expected,
+        "inferred_structures_in_scene": structures_count,
         "preview_camera_present": camera != null,
         "failures": failures,
     }
