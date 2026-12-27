@@ -166,7 +166,7 @@ def node_instances(node, parent, group, geoms, rows, ground_triangles=None):
             target=im.attrib.get("target","").lstrip("#")
             if target and target not in mats: mats.append(target)
         sym=" ".join(g["material_symbols"]+mats)
-        if ground_triangles is not None and tri_idx.size:
+        if ground_triangles is not None and tri_idx.size and ("TERRAIN_06" in geom_name.upper() or "TERRAIN_07" in geom_name.upper()):
             if "normals" in locals():
                 surface_mask=(np.abs(normals[:,2])/np.maximum(lengths,1e-12)>=0.80) & (areas>0.1)
                 if surface_mask.any():
@@ -282,6 +282,19 @@ def main():
     candidates=[r for r in allrows if r["name_terrain_hit"] or r["material_terrain_hit"] or r["broad_surface_candidate"]]
     ground_match=match_ground_to_vegetation(ground_triangles,vegetation_roots)
     (a.output_dir/"vegetation_ground_surface_match.json").write_text(json.dumps(ground_match,indent=2),encoding="utf-8")
+    # Export only the two source-designated Canyon03 terrain chunks for direct inspection.
+    obj_lines=["# Original Canyon03 Terrain_06 and Terrain_07 surfaces","o Canyon03_Original_Terrain"]
+    vertex_offset=1
+    for batch in ground_triangles:
+        tris=batch["triangles"]
+        obj_lines.append("g "+re.sub(r"[^A-Za-z0-9_]+","_",batch["node"]))
+        for tri in tris.reshape((-1,3)):
+            obj_lines.append("v %.9f %.9f %.9f"%(tri[0],tri[1],tri[2]))
+        for i in range(len(tris)):
+            base=vertex_offset+i*3
+            obj_lines.append("f %d %d %d"%(base,base+1,base+2))
+        vertex_offset+=len(tris)*3
+    (a.output_dir/"canyon03_original_terrain_surface.obj").write_text("\\n".join(obj_lines)+"\\n",encoding="utf-8")
     report={"source":"Canyon03 original COLLADA source groups","coordinate_basis":"original source coordinates, Z-up",
             "vegetation_ground_surface_match":ground_match,
             "groups":file_summaries,"total_instances":len(allrows),"candidate_count":len(candidates),
