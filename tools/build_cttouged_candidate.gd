@@ -348,7 +348,7 @@ func _build() -> void:
         "missing_meshes": stats["missing_meshes"],
         "errors": stats["errors"],
         "rotation_matrix_source": "Torque3D row-major 3x3; converted from Z-up to Godot Y-up",
-        "collision_policy": "Original road Colmesh is the sole drivable collision surface on layer 1. Original TN, XWs and XWu COLLADA geometry has three combined static concave collision shapes on scenery layer 2. XTu vegetation and RoadMarkings are visual-only. Current JSON props and point lights are retained; duplicate legacy XOs/XOu/XSs/XSu groups are not instanced.",
+        "collision_policy": "Original road Colmesh is the sole drivable collision surface on layer 1. Original TN, XWs and XWu COLLADA geometry has three combined static concave collision shapes on scenery collision layer 2. XTu vegetation, RoadMarkings and original XSs/XSu signs are visual-only. The 452 non-sign JSON props and 137 point lights are retained; 157 JSON sign placements are replaced by original XSs/XSu geometry.",
     }
     var file := FileAccess.open("res://candidate-report.json", FileAccess.WRITE)
     if file:
