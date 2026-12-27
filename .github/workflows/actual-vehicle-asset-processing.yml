@@ -182,6 +182,25 @@ jobs:
             --script res://validate_vehicle_glbs.gd \
             2>&1 | tee validation-logs/godot-vehicle-runtime.log
 
+      - name: Commit Godot-validated vehicle GLBs to resource-preparation
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin resource-preparation
+          git checkout -B resource-preparation origin/resource-preparation
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f \
+            assets/rx7/vehicles/mazda_rx7/RX7_pivoted_rebuilt.glb \
+            assets/rx7/vehicles/mazda_rx7/RX7_uv_firstpass.glb \
+            assets/challenger/CHALLENGERN_maxdrop_diagnostic.glb
+          if git diff --cached --quiet; then
+            echo "Vehicle GLBs are already up to date."
+          else
+            git commit -m "Add Godot-validated RX-7 and Challenger GLBs"
+            git push origin resource-preparation
+          fi
+
       - name: Validate actual model processing results
         shell: bash
         run: |
