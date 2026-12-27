@@ -257,10 +257,13 @@ def convert(obj_path, pivot_path, output_path, mtl_path=None, scale=0.001):
     body_color = body.get("pbrMetallicRoughness", {}).get("baseColorFactor", [])
     if len(body_color) != 4 or body_color[0] < 0.85 or body_color[1] > 0.05 or body_color[2] > 0.05:
         raise RuntimeError(f"RX-7 body paint color was not restored as red: {body_color}")
-    for glass_name in ("glass1", "glass2", "Black_glass"):
+    for glass_name in ("glass1", "glass2"):
         glass = exported_materials.get(glass_name)
         if glass is None or glass.get("alphaMode") != "BLEND":
             raise RuntimeError(f"RX-7 transparent material not restored: {glass_name}")
+    black_glass = exported_materials.get("Black_glass")
+    if black_glass is None or black_glass.get("alphaMode", "OPAQUE") != "OPAQUE":
+        raise RuntimeError("RX-7 Black_glass material should remain opaque according to the source MTL")
     metal = exported_materials.get("metal")
     if metal is None or metal.get("pbrMetallicRoughness", {}).get("metallicFactor", 0.0) < 0.7:
         raise RuntimeError("RX-7 metallic material properties were not restored")
