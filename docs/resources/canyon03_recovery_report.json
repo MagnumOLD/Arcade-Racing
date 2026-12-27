@@ -116,5 +116,10 @@
     }
   },
   "missing_texture_references": [],
+  "dds_mipmap_validation": {
+    "files": 128,
+    "valid": 128,
+    "invalid": 0
+  },
   "failures": []
 }
