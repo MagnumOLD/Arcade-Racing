@@ -81,6 +81,178 @@ def mesh_vertices(mesh_dir, filename):
             return np.fromstring(array.text, sep=" ", dtype=np.float64).reshape((-1, 3))
     return None
 
+def mesh_triangle_data(mesh_dir, filename):
+    path = mesh_dir / filename
+    if not path.is_file():
+        return None, None
+    root = ET.parse(path).getroot()
+    for geometry in root.findall(".//c:library_geometries/c:geometry", NS):
+        mesh = geometry.find("c:mesh", NS)
+        if mesh is None:
+            continue
+        vertices_node = mesh.find("c:vertices", NS)
+        if vertices_node is None:
+            continue
+        position_input = next(
+            (item for item in vertices_node.findall("c:input", NS) if item.attrib.get("semantic") == "POSITION"),
+            None,
+        )
+        if position_input is None:
+            continue
+        source_id = position_input.attrib.get("source", "").lstrip("#")
+        source = mesh.find(f"c:source[@id='{source_id}']", NS)
+        array = source.find("c:float_array", NS) if source is not None else None
+        if array is None or not array.text:
+            continue
+        vertices = np.fromstring(array.text, sep=" ", dtype=np.float64).reshape((-1, 3))
+
+        triangles = []
+        primitive = mesh.find("c:triangles", NS)
+        if primitive is not None:
+            inputs = primitive.findall("c:input", NS)
+            vertex_input = next((item for item in inputs if item.attrib.get("semantic") == "VERTEX"), None)
+            if vertex_input is None:
+                continue
+            vertex_offset = int(vertex_input.attrib.get("offset", 0))
+            stride = max(int(item.attrib.get("offset", 0)) for item in inputs) + 1
+            indices = np.fromstring(primitive.find("c:p", NS).text, sep=" ", dtype=np.int64)
+            indices = indices.reshape((-1, stride))[:, vertex_offset]
+            triangles = indices.reshape((-1, 3))
+        else:
+            polylist = mesh.find("c:polylist", NS)
+            if polylist is None:
+                continue
+            inputs = polylist.findall("c:input", NS)
+            vertex_input = next((item for item in inputs if item.attrib.get("semantic") == "VERTEX"), None)
+            if vertex_input is None:
+                continue
+            vertex_offset = int(vertex_input.attrib.get("offset", 0))
+            stride = max(int(item.attrib.get("offset", 0)) for item in inputs) + 1
+            indices = np.fromstring(polylist.find("c:p", NS).text, sep=" ", dtype=np.int64)
+            indices = indices.reshape((-1, stride))[:, vertex_offset]
+            counts = np.fromstring(polylist.find("c:vcount", NS).text, sep=" ", dtype=np.int64)
+            cursor = 0
+            for count in counts:
+                polygon = indices[cursor:cursor + count]
+                for index in range(1, len(polygon) - 1):
+                    triangles.append([polygon[0], polygon[index], polygon[index + 1]])
+                cursor += count
+            triangles = np.asarray(triangles, dtype=np.int64)
+        return vertices, np.asarray(triangles, dtype=np.int64)
+    return None, None
+
+
+def road_surface_height_query(point_xy, tri_a, edge_ab, edge_ac, inv_denom, valid_denom, tri_z):
+    relative = np.asarray(point_xy, dtype=np.float64)[None, :] - tri_a
+    u = (relative[:, 0] * edge_ac[:, 1] - edge_ac[:, 0] * relative[:, 1]) * inv_denom
+    v = (edge_ab[:, 0] * relative[:, 1] - relative[:, 0] * edge_ab[:, 1]) * inv_denom
+    inside = valid_denom & (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1.0 + 1e-6)
+    if not np.any(inside):
+        return None
+    z = tri_z[:, 0] + u * (tri_z[:, 1] - tri_z[:, 0]) + v * (tri_z[:, 2] - tri_z[:, 0])
+    return float(np.mean(z[inside]))
+
+
+def build_route_centerline(catseyes, marker_order, road_vertices, road_triangles, road_origin_source):
+    triangle_vertices = road_vertices[road_triangles]
+    tri_a = triangle_vertices[:, 0, :2]
+    tri_b = triangle_vertices[:, 1, :2]
+    tri_c = triangle_vertices[:, 2, :2]
+    edge_ab = tri_b - tri_a
+    edge_ac = tri_c - tri_a
+    denominator = edge_ab[:, 0] * edge_ac[:, 1] - edge_ac[:, 0] * edge_ab[:, 1]
+    valid_denom = np.abs(denominator) > 1e-10
+    inv_denom = np.zeros_like(denominator)
+    inv_denom[valid_denom] = 1.0 / denominator[valid_denom]
+    tri_z = triangle_vertices[:, :, 2]
+
+    ordered = catseyes[marker_order]
+    raw_offsets = []
+    raw_widths = []
+    lateral_vectors = []
+    local_markers = []
+    sample_offsets = np.arange(-15.0, 15.01, 0.5)
+
+    for index, marker_world in enumerate(ordered):
+        if index == 0:
+            tangent = ordered[1, :2] - ordered[0, :2]
+        elif index == len(ordered) - 1:
+            tangent = ordered[-1, :2] - ordered[-2, :2]
+        else:
+            tangent = ordered[index + 1, :2] - ordered[index - 1, :2]
+        tangent /= max(float(np.linalg.norm(tangent)), 1e-9)
+        lateral = np.asarray([-tangent[1], tangent[0]], dtype=np.float64)
+        local_marker = marker_world[:2] - road_origin_source[:2]
+
+        covered = []
+        for offset in sample_offsets:
+            height = road_surface_height_query(
+                local_marker + lateral * offset,
+                tri_a, edge_ab, edge_ac, inv_denom, valid_denom, tri_z,
+            )
+            covered.append(height is not None)
+
+        covered_indices = np.where(np.asarray(covered, dtype=bool))[0]
+        if covered_indices.size == 0:
+            raise SystemExit(f"Road cross-section does not cover route marker {index}")
+
+        groups = np.split(covered_indices, np.where(np.diff(covered_indices) > 1)[0] + 1)
+        selected = min(
+            groups,
+            key=lambda group: 0.0 if sample_offsets[group[0]] <= 0.0 <= sample_offsets[group[-1]]
+            else min(abs(sample_offsets[group[0]]), abs(sample_offsets[group[-1]])),
+        )
+        low_offset = float(sample_offsets[selected[0]])
+        high_offset = float(sample_offsets[selected[-1]])
+        raw_offsets.append((low_offset + high_offset) * 0.5)
+        raw_widths.append(high_offset - low_offset)
+        lateral_vectors.append(lateral)
+        local_markers.append(local_marker)
+
+    # Smooth small triangle-boundary variations while preserving the road's broad centerline.
+    offsets = np.asarray(raw_offsets, dtype=np.float64)
+    kernel = np.asarray([1.0, 2.0, 3.0, 2.0, 1.0], dtype=np.float64)
+    kernel /= kernel.sum()
+    padded = np.pad(offsets, (2, 2), mode="edge")
+    smoothed_offsets = np.convolve(padded, kernel, mode="valid")
+
+    centerline_records = []
+    centerline_world = []
+    for index, (marker_world, local_marker, lateral, offset, width) in enumerate(
+        zip(ordered, local_markers, lateral_vectors, smoothed_offsets, raw_widths)
+    ):
+        center_xy = local_marker + lateral * float(offset)
+        road_height_local = road_surface_height_query(
+            center_xy, tri_a, edge_ab, edge_ac, inv_denom, valid_denom, tri_z,
+        )
+        if road_height_local is None:
+            center_xy = local_marker + lateral * float(raw_offsets[index])
+            offset = raw_offsets[index]
+            road_height_local = road_surface_height_query(
+                center_xy, tri_a, edge_ab, edge_ac, inv_denom, valid_denom, tri_z,
+            )
+        if road_height_local is None:
+            raise SystemExit(f"Could not resolve road height at route centerline marker {index}")
+        world_source = np.asarray([
+            center_xy[0] + road_origin_source[0],
+            center_xy[1] + road_origin_source[1],
+            road_height_local + road_origin_source[2],
+        ], dtype=np.float64)
+        centerline_world.append(world_source)
+        centerline_records.append({
+            "marker_index": int(index),
+            "anchor_catseye_source": marker_world.tolist(),
+            "centerline_source": world_source.tolist(),
+            "centerline_godot_y_up": [
+                float(world_source[0]),
+                float(world_source[2] + 0.7),
+                float(-world_source[1]),
+            ],
+            "lateral_offset_from_marker_m": float(offset),
+            "road_width_m": float(width),
+        })
+    return centerline_records, np.asarray(centerline_world, dtype=np.float64)
+
 
 def ordered_marker_path(points, radius=45.0):
     points = np.asarray(points, dtype=np.float64)
@@ -314,26 +486,39 @@ def main():
         ] if item is not None
     ]
 
-    road_vertices_local = mesh_vertices(args.mesh_dir, "RD_CTTOUGED_ROAD_01.dae")
+    road_vertices_local, road_triangles = mesh_triangle_data(args.mesh_dir, "RD_CTTOUGED_ROAD_01.dae")
     route_spawn_points = {}
-    if road_vertices_local is not None:
+    route_centerline_records = []
+    route_centerline_points_godot = []
+    if road_vertices_local is not None and road_triangles is not None:
         marker_order = ordered_marker_path(catseyes, radius=45.0)
-        road_vertices_world = road_vertices_local + np.asarray(inferred_source_position, dtype=np.float64)
+        road_origin_source = np.asarray(inferred_source_position, dtype=np.float64)
+        road_vertices_world = road_vertices_local + road_origin_source
+        centerline_records, centerline_world = build_route_centerline(
+            catseyes,
+            marker_order,
+            road_vertices_local,
+            road_triangles,
+            road_origin_source,
+        )
+        route_centerline_records = centerline_records
+        route_centerline_points_godot = [item["centerline_godot_y_up"] for item in centerline_records]
         start_index, start_next = marker_order[0], marker_order[1]
         finish_previous, finish_index = marker_order[-2], marker_order[-1]
         ordered_catseyes = catseyes[marker_order]
-        ordered_spacing = np.linalg.norm(ordered_catseyes[1:] - ordered_catseyes[:-1], axis=1)
+        ordered_centerline = centerline_world
+        ordered_spacing = np.linalg.norm(ordered_centerline[1:] - ordered_centerline[:-1], axis=1)
         route_spawn_points = {
             "start": route_marker_record(
                 "RaceStart",
-                catseyes[start_index],
-                catseyes[start_next] - catseyes[start_index],
+                ordered_centerline[0],
+                ordered_centerline[1] - ordered_centerline[0],
                 road_vertices_world,
             ),
             "finish": route_marker_record(
                 "RaceFinish",
-                catseyes[finish_index],
-                catseyes[finish_index] - catseyes[finish_previous],
+                ordered_centerline[-1],
+                ordered_centerline[-1] - ordered_centerline[-2],
                 road_vertices_world,
             ),
             "catseye_path_order": marker_order,
@@ -406,13 +591,16 @@ def main():
         "inferred_structures": inferred_structures,
         "shared_route_environment_assets": shared_route_environment_assets,
         "route_spawn_points": route_spawn_points,
+        "route_centerline_points_godot": route_centerline_points_godot,
+        "route_centerline_records": route_centerline_records,
         "notes": [
             "The 609 CTTOUGED TSStatic placements and their position/rotation/scale values come directly from the original JSON records.",
             "RaceStart and RaceFinish are inferred from the two endpoints of the 149-marker catseye chain; the start endpoint is the lower-X endpoint and the nearest road vertex is used as the ground anchor.",
             "The CTTOUGED road DAE is not directly referenced by shapeName. Its translation is inferred from the bounding box of the 149 placed XOS_CATSEYEORANGE markers; the marker and road-mesh XY/Z dimensions closely match.",
             "The inferred road transform is high-confidence geometric registration, not a verbatim transform record from JSON.",
             "Tunnel A/B, bridge and waterfall transforms are inferred from the bounding boxes of their corresponding placed light/barrier/scenic markers; these are not direct JSON transforms.",
-            "The 11 TN_CTTOUGED terrain, rock, stump, lookout and ramp meshes share a coherent local coordinate footprint with RD_CTTOUGED_ROAD_01 and are placed under the same inferred route-root transform; this is a geometric reconstruction, not a verbatim JSON transform.",
+            "The 11 TN_CTTOUGED terrain, rock, stump, lookout and ramp meshes have no verified individual transforms and are excluded from the Godot candidate until their original placements are recovered.",
+            "The 149 catseye objects are not consistently centered across the road. Route test waypoints are derived from the road mesh cross-section centerline, not the raw catseye placement line.",
             "Zone scale is treated as the source zone's spatial scale; all 609 CTTOUGED placements are inside the resulting route bounds.",
             "The source info.json contains spawn point names but no world positions; the referenced Canyon_01Spawn etc. are not present in PlayerDropPoints/items.level.json."
         ],
