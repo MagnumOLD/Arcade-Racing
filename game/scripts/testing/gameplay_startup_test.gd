@@ -20,7 +20,7 @@ func _run_test() -> void:
     var vehicle := race.get_node_or_null("rx7_fd3s") as VehicleController
     var camera := race.get_node_or_null("PlayerChaseCamera/ChaseCamera") as Camera3D
     var hud := race.get_node_or_null("RaceHUD") as CanvasLayer
-    var track := race.get_node_or_null("CTTOUGED_Canyon_Candidate")
+    var track := race.get_node_or_null("CTTOUGED_Canyon")
     var audio_player := race.get_node_or_null("rx7_fd3s/VehicleAudio/ProceduralVehicleAudio") as AudioStreamPlayer3D
 
     if vehicle != null:
