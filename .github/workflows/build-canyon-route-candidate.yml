@@ -144,17 +144,17 @@ jobs:
           - The CTTOUGED road mesh, placed with a high-confidence inferred transform from 149 original catseye markers.
           - 609 original TSStatic placements and 137 original PointLight placements from the level JSON.
           - RaceStart and RaceFinish markers inferred from the two ends of the ordered catseye route chain.
-          - 11 TN_CTTOUGED terrain/rock/stump/lookout/ramp meshes sharing the road's inferred local route root.
-          - Tunnel A, Tunnel B, bridge and waterfall structures placed from corresponding marker clusters.
-          - A full concave collision shape is generated from the actual CTTOUGED road mesh; source Colmesh geometry supplies collision for props and structures, with duplicate Colmesh render geometry removed.
+          - The 11 TN_CTTOUGED terrain/rock/stump/lookout/ramp meshes are retained in the source package but excluded from the scene because their individual world transforms are not verified.
+          - Tunnel A, Tunnel B, bridge and waterfall structures are placed from corresponding marker clusters.
+          - The original road Colmesh is the sole drivable road collision surface; no duplicate collider is generated from the render mesh.
 
           ## Transform confidence
           - The 609 TSStatic and 137 PointLight transforms are copied directly from source JSON.
-          - The road translation is inferred from the 149 catseye marker bounds. Road and marker XY/Z dimensions closely match; median 3D nearest-vertex distance is approximately 3.6 m.
+          - The road translation is a provisional inference from the 149 catseye marker bounds. All markers are covered by road collision, but this does not prove the original world transform.
           - Tunnel/bridge/waterfall translations are inferred from the associated light, barrier and scenic-marker clusters.
-          - The TN_CTTOUGED terrain family is placed using a shared local route origin inferred from its coherent geometry footprint with the road mesh. These large environment assets do not have direct JSON transform records in the supplied source.
+          - The common-root placement hypothesis for the 11 shared environment meshes was rejected after a Godot 4.8 drive test showed TN_CTTOUGED_STUMP_06 intersecting the road. Do not restore these meshes until their individual original transforms are recovered.
 
-          See `reports/canyon-route-json-audit.json`, `candidate-report.json`, and the other reports for details.
+          This is a resource-preparation candidate, not yet a verified complete canyon. See `reports/canyon-route-json-audit.json`, `candidate-report.json`, and the other reports for details.
           EOF
 
       - name: Upload rebuilt Godot canyon candidate
