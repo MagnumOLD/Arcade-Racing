@@ -1,6 +1,6 @@
 # Original CTTOUGED Canyon_03 environment recovery
 
-Status: source recovery, texture normalization and Godot 4.8 candidate integration completed; final Windows project/runtime validation pending.
+Status: source recovery, texture normalization, Godot 4.8 candidate integration and final Windows x64 export/runtime validation completed successfully.
 
 ## Source recovered
 
@@ -96,4 +96,4 @@ The absence of levels/nfsc/theTerrain.ter no longer blocks route-specific terrai
 
 The 149/149 road-surface marker coverage test remains in place. Godot 4.8 imports the recovered DAE groups and normalized textures. Candidate integration passed: 5,024 environment meshes, all 11 asset families, the four original structures, 464 collision shapes, 149/149 road coverage, 609 current props and 137 lights.
 
-A long automated full-route drive test remains intentionally disabled at the user's request. Full-route driving and visual inspection of the environment/camera remain manual checks for the final Windows build.
+A long automated full-route drive test remains intentionally disabled at the user's request. Final Windows x64 export and exported-runtime self-test passed for both vehicles. Full-route driving and visual inspection of the environment/camera remain manual checks. See [final Windows build validation](windows_build_validation_report.md).
