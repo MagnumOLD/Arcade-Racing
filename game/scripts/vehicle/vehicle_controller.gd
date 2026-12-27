@@ -170,7 +170,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             continue
 
         var contact_point: Vector3 = hit["position"]
-        var contact_normal: Vector3 = (hit["normal"] as Vector3).normalized()
+        var contact_normal: Vector3 = hit["normal"]
+        contact_normal = contact_normal.normalized()
         var ray_distance: float = ray_origin.distance_to(contact_point)
         var suspension_length: float = ray_distance - config.wheel_radius
         var compression: float = clampf(config.suspension_rest_length - suspension_length, 0.0, config.suspension_travel)
