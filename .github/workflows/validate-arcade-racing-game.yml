@@ -33,7 +33,7 @@ jobs:
           name: nfsc-canyon-route-godot-candidate
           path: /tmp/canyon-package
           repository: MagnumOLD/Arcade-Racing
-          run-id: 52073176713
+          run-id: 52074599511
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download processed vehicle models
@@ -175,16 +175,20 @@ jobs:
           cat > README-ARCADE-RACING.md <<'EOF'
           # Arcade Racing — Godot 4.8
 
-          This package contains the current playable project assembly:
-          - CTTOUGED canyon route with 609 original JSON prop placements, 137 point lights, 11 shared route-environment meshes, four inferred structures, and start/finish markers.
+          This package contains the current Arcade Racing road-route prototype, not a finished canyon environment:
+          - CTTOUGED road candidate with 609 original JSON prop placements, 137 point lights, four inferred structures, and start/finish markers.
+          - The 11 shared terrain/rock/stump/lookout/ramp meshes are excluded until their individual original transforms are recovered; a shared-root guess caused TN_CTTOUGED_STUMP_06 to intersect the road.
+          - The road uses its original Colmesh as the sole drivable collision surface; the duplicate generated road collider has been removed.
           - Mazda RX-7 FD3S model with generated UVs and preserved wheel pivots.
           - Dodge Challenger Concept model imported from the original MAX scene, with restored/baked texture maps and four wheel pivots.
-          - Custom RigidBody3D four-wheel vehicle controller with traction control, configurable vehicle profiles, third-person chase camera, procedural engine/tire/wind audio, menu, race HUD and tested finish trigger.
-          - Windows x86_64 release build at `build/Arcade Racing.exe`.
+          - Custom RigidBody3D four-wheel vehicle controller with traction control, configurable vehicle profiles, third-person chase camera, procedural engine/tire/wind audio, menu, race HUD and finish trigger.
+          - Windows x86_64 release build at `build/Arcade Racing.exe` (created only after all route tests pass).
 
           Open this folder in Godot 4.8. The project entry scene is `game/scenes/main_menu.tscn`.
 
           Controls: W/S accelerate and brake/reverse, A/D steer, Space handbrake, R reset, Escape return to menu.
+
+          The CTTOUGED road translation is still inferred from the 149 catseye markers, not a recovered original world transform. The full original NFSC archive and individual shared-environment placements are not available in the verified source package, so scenery reconstruction remains incomplete.
 
           RX-7 source image maps were not present in the supplied source package; its legacy diffuse colors, opacity, metallic and roughness values are restored from the MTL, and the GLB has a global UV atlas. The Challenger GLB contains 16 textured materials; the license plate maps are missing from the source pack and the brake-pad material uses a neutral fallback.
           EOF
