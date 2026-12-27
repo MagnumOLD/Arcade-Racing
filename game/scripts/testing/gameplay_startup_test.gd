@@ -91,7 +91,7 @@ func _validate_route_surface() -> Dictionary:
                 point + offset - Vector3.UP * 15.0,
                 1
             )
-            query.hit_back_faces = true
+            query.hit_back_faces = false
             var hit := space.intersect_ray(query)
             if not hit.is_empty() and absf((hit["position"] as Vector3).y - point.y) <= 12.0:
                 found_surface = true
@@ -146,6 +146,10 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
     for _frame in range(240):
         await get_tree().physics_frame
     var settled := vehicle.get_telemetry() if vehicle != null else {}
+    var start_marker := track.get_node_or_null("Route_Markers/RaceStart") as Marker3D if track != null else null
+    var settled_velocity: Vector3 = settled.get("linear_velocity", Vector3.ZERO)
+    var spawn_height_error := absf(vehicle.global_position.y - start_marker.global_position.y) if vehicle != null and start_marker != null else INF
+    var settled_vertical_speed := absf(settled_velocity.y)
     if vehicle != null:
         vehicle.set_controls(0.4, 0.0, 0.0, 0.0)
     for _frame in range(360):
@@ -173,6 +177,8 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
         "vehicle_spawned": vehicle != null,
         "wheel_contacts": int(settled.get("wheel_contacts", 0)),
         "wheel_visuals_found": int(settled.get("wheel_visuals_found", 0)),
+        "spawn_height_error_m": spawn_height_error,
+        "settled_vertical_speed_mps": settled_vertical_speed,
         "camera_created": camera != null,
         "camera_current": camera.current if camera != null else false,
         "hud_created": hud != null,
@@ -215,6 +221,10 @@ func _validate_vehicle_case(report: Dictionary, failures: Array[String]) -> void
         failures.append(label + ": selected vehicle did not spawn.")
     if int(report["wheel_contacts"]) < 3:
         failures.append(label + ": fewer than three wheels contacted the canyon road.")
+    if float(report["spawn_height_error_m"]) > 1.5:
+        failures.append(label + ": vehicle did not remain at the RaceStart road surface after settling.")
+    if float(report["settled_vertical_speed_mps"]) > 1.5:
+        failures.append(label + ": vehicle is still falling or bouncing vertically at the spawn point.")
     if int(report["wheel_visuals_found"]) != 4:
         failures.append(label + ": not all four original wheel pivots were bound.")
     if not bool(report["camera_created"]) or not bool(report["camera_current"]):
