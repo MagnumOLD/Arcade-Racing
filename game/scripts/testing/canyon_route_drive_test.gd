@@ -63,6 +63,7 @@ func _run_test() -> void:
     var recovery_frames_remaining := 0
     var recovery_attempts := 0
     var previous_position := vehicle.global_position
+    var initial_forward_direction := -vehicle.global_transform.basis.z
     var maximum_speed_kmh := 0.0
     var minimum_wheel_contacts := 4
     var low_contact_frames := 0
