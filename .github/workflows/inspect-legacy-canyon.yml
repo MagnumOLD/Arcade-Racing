@@ -1,44 +1,105 @@
-name: Inspect legacy NFSC canyon references
+name: Recover original CTTOUGED canyon environment
 
 on:
   push:
     branches: [resource-preparation]
     paths:
       - ".github/workflows/inspect-legacy-canyon.yml"
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  actions: read
+  contents: write
+
+concurrency:
+  group: recover-canyon03-environment
+  cancel-in-progress: true
 
 jobs:
-  inspect:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
-      - name: Download legacy BeamNG canyon test maps
+      - name: Checkout resource-preparation
+        uses: actions/checkout@v4
+        with:
+          ref: resource-preparation
+          token: \${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download current CTTOUGED source JSON and meshes
+        uses: actions/download-artifact@v4
+        with:
+          name: nfsc-canyon-route-source-assets
+          path: /tmp/canyon-route-source
+          repository: MagnumOLD/Arcade-Racing
+          run-id: 52032724468
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download legacy Canyon_03 scene export
         shell: bash
         run: |
           set -euo pipefail
-          curl -fL --retry 2 -A "Mozilla/5.0" "https://www.beamng.com/attachments/nfsc_test_jun8-zip.1029664/" -o /tmp/nfsc-test-jun8.zip
-          curl -fL --retry 2 -A "Mozilla/5.0" "https://www.beamng.com/attachments/canyontest01-zip.1030524/" -o /tmp/canyon-test01.zip
-          test -s /tmp/nfsc-test-jun8.zip
-          test -s /tmp/canyon-test01.zip
-          file /tmp/nfsc-test-jun8.zip /tmp/canyon-test01.zip
-          unzip -Z1 /tmp/nfsc-test-jun8.zip > legacy-jun8-index.txt
-          unzip -Z1 /tmp/canyon-test01.zip > canyon-test01-index.txt
-          grep -Ei 'c01|canyon|cttouge|terrain|\.mis$|\.ter$|items\.json|\.dae$|\.blend$' legacy-jun8-index.txt > legacy-jun8-canyon-index.txt || true
-          grep -Ei 'c01|canyon|cttouge|terrain|\.mis$|\.ter$|items\.json|\.dae$|\.blend$' canyon-test01-index.txt > canyon-test01-canyon-index.txt || true
-          ls -lh /tmp/nfsc-test-jun8.zip /tmp/canyon-test01.zip
-      - name: Upload legacy source archives and indexes
+          curl -fL --retry 3 -A "Mozilla/5.0" "https://www.beamng.com/attachments/canyontest01-zip.1030524/" -o /tmp/canyon-test01.zip
+          echo "94339e654b3f31b97e39ea2ba0f4a3b6f1230073dd578b05ee88f32291a721dd  /tmp/canyon-test01.zip" | sha256sum -c -
+          mkdir -p /tmp/canyon03-source
+          unzip -q /tmp/canyon-test01.zip "levels/nfsc/Canyon_03/*" "levels/nfsc/main/MissionGroup/Canyon_03/items.level.json" -d /tmp/canyon03-source
+          mkdir -p Canyon03/source
+          cp -a /tmp/canyon03-source/levels/nfsc/Canyon_03/. Canyon03/
+          cp /tmp/canyon03-source/levels/nfsc/main/MissionGroup/Canyon_03/items.level.json Canyon03/source/Canyon_03_items.level.json
+          printf '%s\n' "CanyonTest01.zip SHA256: 94339e654b3f31b97e39ea2ba0f4a3b6f1230073dd578b05ee88f32291a721dd" > Canyon03/source/source_archive_sha256.txt
+          du -sh Canyon03
+
+      - name: Rebuild current CTTOUGED route audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check numpy
+          python tools/audit_canyon_route_json.py \
+            --level-dir /tmp/canyon-route-source/JSON \
+            --mesh-dir /tmp/canyon-route-source/Meshes \
+            --output /tmp/canyon-route-audit.json
+
+      - name: Audit original node transforms, all textures and coordinate registration
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/audit_canyon03_collada_manifest.py \
+            --source-dir Canyon03 \
+            --route-audit /tmp/canyon-route-audit.json \
+            --output-dir docs/resources
+          mkdir -p reports
+          cp /tmp/canyon-route-audit.json reports/canyon-route-json-audit.json
+          cp docs/resources/canyon03_recovery_report.json reports/
+
+      - name: Commit recovered Canyon_03 source scene and transform manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Canyon03 docs/resources/canyon03_transform_manifest.csv docs/resources/canyon03_recovery_report.json docs/resources/canyon03_recovery_report.md reports/canyon-route-json-audit.json
+          if git diff --cached --quiet; then
+            echo "No Canyon_03 source changes to commit."
+          else
+            git commit -m "Recover original CTTOUGED terrain and environment placements"
+            git push origin HEAD:resource-preparation
+          fi
+
+      - name: Upload recovery audit
         uses: actions/upload-artifact@v4
         with:
-          name: legacy-nfsc-canyon-references
+          name: cttouged-original-environment-recovery
           path: |
-            /tmp/nfsc-test-jun8.zip
-            /tmp/canyon-test01.zip
-            legacy-jun8-index.txt
-            legacy-jun8-canyon-index.txt
-            canyon-test01-index.txt
-            canyon-test01-canyon-index.txt
+            Canyon03/
+            docs/resources/canyon03_transform_manifest.csv
+            docs/resources/canyon03_recovery_report.json
+            docs/resources/canyon03_recovery_report.md
+            reports/canyon-route-json-audit.json
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
           compression-level: 0
