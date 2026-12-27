@@ -304,7 +304,7 @@ def apply_challenger_materials(mesh_objects, texture_dir):
                 radii = []
                 for vertex_index in polygon.vertices:
                     vertex = obj.data.vertices[vertex_index].co
-                    radii.append(math.sqrt(vertex.x * vertex.x + vertex.y * vertex.y))
+                    radii.append(math.sqrt(vertex.x * vertex.x + vertex.z * vertex.z))
                 radius = sum(radii) / max(1, len(radii))
                 if radius > 0.23:
                     polygon.material_index = 0
