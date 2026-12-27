@@ -243,8 +243,10 @@ func _run_vehicle_route_test(
     var contact_ratio := 1.0 - float(low_contact_frames) / maxf(float(frames_used), 1.0)
     var final_telemetry := vehicle.get_telemetry()
     var colliding_body_names: Array[String] = []
+    var colliding_body_paths: Array[String] = []
     for colliding_body in vehicle.get_colliding_bodies():
         colliding_body_names.append(String(colliding_body.name))
+        colliding_body_paths.append(String(colliding_body.get_path()))
 
     var success := (
         reached_finish
@@ -279,6 +281,7 @@ func _run_vehicle_route_test(
         "final_reverse_latched": bool(final_telemetry.get("reverse_latched", false)),
         "final_wheel_contact_details": final_telemetry.get("wheel_contact_details", []),
         "final_colliding_bodies": colliding_body_names,
+        "final_colliding_body_paths": colliding_body_paths,
         "recovery_attempts": recovery_attempts,
         "stuck_frames": stuck_frames,
         "last_controls": last_control_report,
