@@ -27,6 +27,7 @@ def read_records(path):
             text,
             count=1,
         )
+        repaired = re.sub(r',\s*([}\]])', r'\1', repaired)
         try:
             value = json.loads(repaired)
             if isinstance(value, dict):
