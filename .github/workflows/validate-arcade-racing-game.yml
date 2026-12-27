@@ -33,7 +33,7 @@ jobs:
           name: nfsc-canyon-route-godot-candidate
           path: /tmp/canyon-package
           repository: MagnumOLD/Arcade-Racing
-          run-id: 52069325555
+          run-id: 52073176713
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download processed vehicle models
