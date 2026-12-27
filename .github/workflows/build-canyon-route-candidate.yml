@@ -7,6 +7,7 @@ on:
     paths:
       - "tools/audit_canyon_route_json.py"
       - "scripts/arcade_game.gd"
+      - "tools/smoke_test_canyon03_game.gd"
       - "Main.tscn"
       - "project.godot"
       - "tools/build_cttouged_candidate.gd"
@@ -252,8 +253,8 @@ jobs:
             echo "Full game project reported a missing resource during import" >&2
             exit 1
           fi
-          timeout 45s /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path "$GAME_DIR" --quit-after 180 2>&1 | tee canyon-route-package/reports/full-game-smoke-test.log
-          grep -q 'ARCADE_DRIVE_SMOKE_TEST_OK: car moved forward on Canyon03.' canyon-route-package/reports/full-game-smoke-test.log
+          timeout 45s /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --audio-driver Dummy --path "$GAME_DIR" --script res://tools/smoke_test_canyon03_game.gd 2>&1 | tee canyon-route-package/reports/full-game-smoke-test.log
+          grep -q 'ARCADE_DRIVE_SMOKE_TEST_OK: full game loaded Canyon03 and moved the car forward.' canyon-route-package/reports/full-game-smoke-test.log
           cp canyon-route-package/reports/full-game-import.log "$GAME_DIR/docs/resources/"
           cp canyon-route-package/reports/full-game-smoke-test.log "$GAME_DIR/docs/resources/"
           (cd "$GAME_DIR" && zip -qr /tmp/arcade-racing-canyon03-godot48.zip .)
