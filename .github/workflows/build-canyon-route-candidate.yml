@@ -157,14 +157,14 @@ jobs:
 
           ## Recovered content
           - Current CTTOUGED road mesh and original Colmesh collision, positioned from the 149 current route markers.
-          - 609 current TSStatic placements and 137 PointLight placements retained from the current source JSON.
+          - 452 current JSON TSStatic placements, 157 original sign placements restored from the XSs/XSu COLLADA groups, and 137 PointLight placements.
           - RaceStart and RaceFinish markers use the reversed ordered catseye route chain.
           - Original Canyon_03 COLLADA scene groups restore the missing environment: TN terrain/structures (1,552 mesh nodes), XTu vegetation (1,839), XWs/XWu barriers (179 + 1,435), and RoadMarkings (19).
           - The 11 large TN asset families are recovered from their original node geometry and per-node matrices (501 geometry chunks total): lookout, ramp, three rock groups, four stump groups, and two terrain groups.
           - Original bridge, Tunnel A, Tunnel B and waterfall geometry replace the earlier marker-cluster approximations.
-          - The selected legacy scene groups use a registered +148 m source-Z / +148 m Godot-Y offset. Registration against 149 current catseye markers: median 3D residual 1.89 m, p95 3.40 m, maximum 4.25 m.
+          - The selected legacy scene groups use a registered +148 m source-Z / +148 m Godot-Y offset. Registration is anchored to the corrected road centerline and the original 149 catseye nodes.
           - Three combined static concave collision shapes cover TN, XWs and XWu on scenery collision layer 2. The road Colmesh remains the sole drivable surface on layer 1. Vegetation and road markings are visual-only.
-          - Duplicate legacy XOs/XOu/XSs/XSu groups are not instanced because the current JSON placements already provide those 609 props. The legacy Roads group is retained as source/reference; the current road mesh and collider remain active.
+          - Legacy XSs/XSu groups replace the 157 JSON sign placements because their original COLLADA pivots and ground positions align with the road. Legacy XOs/XOu remain source/reference; the current JSON placements supply their visual meshes and collision data.
 
           ## Source and validation
           - Canyon03 contains the original Canyon_03 COLLADA groups, their DDS dependencies, and the source group placement metadata.
