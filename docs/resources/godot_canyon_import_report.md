@@ -80,3 +80,20 @@ Godot 4.8 validation run `51990071919` succeeded:
 - candidate road scene launched headlessly.
 
 The scene uses the TNDRIFTC zone centre from the BeamNG-derived `items.level.json`. The JSON inventory contains no explicit transforms or direct references to the two road filenames, so placement and road-to-road continuity remain unconfirmed.
+
+
+## Original Canyon_03 environment — Godot 4.8 candidate integration
+
+Candidate build workflow run 52155862181 succeeded after importing all original Canyon_03 DAE groups and normalized DDS textures.
+
+- 128/128 DDS textures have complete mip chains and import without resource-load errors.
+- Five original groups instantiated: TN 1,552 meshes, XTu 1,839, XWs 179, XWu 1,435 and RoadMarkings 19 (5,024 total).
+- All 11 large TN asset families were found in the imported scene.
+- Original bridge, Tunnel A, Tunnel B and waterfall were found in the TN scene.
+- 609 current JSON props and 137 point lights retained.
+- Three combined TN/XWs/XWu static concave collision shapes generated (173,904 triangles); total candidate collision shapes/static bodies: 464.
+- Current road Colmesh remains the sole drivable layer-1 surface.
+- Candidate validation: 149/149 ordered catseye road-surface hits; maximum vertical offset 3.688 m; no missed markers.
+- Candidate validation: 5 groups, 5,024 environment meshes, 11 asset families, 4 original structures, 609 props, 137 lights, 464 collision shapes and 5,634 visible MeshInstance3D nodes; failures=[].
+
+The candidate artifact is 72.8 MB and is used as the input for the final complete-project and Windows runtime validation. Full-route driving and visual inspection remain manual; no automated full-route drive test was added.
