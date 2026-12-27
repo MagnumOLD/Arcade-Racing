@@ -176,6 +176,7 @@ jobs:
           grep -q 'CANYON03_PREVIEWS_SAVED' canyon-route-package/reports/preview-render.log
           cp /tmp/cttouged-test/reports/canyon03-preview-perspective.png canyon-route-package/reports/
           cp /tmp/cttouged-test/reports/canyon03-preview-topdown.png canyon-route-package/reports/
+          cp /tmp/cttouged-test/reports/canyon03-preview-road-level.png canyon-route-package/reports/
           cp -a Canyon03 canyon-route-package/Canyon03
           mkdir -p canyon-route-package/tools
           cp /tmp/cttouged-test/tools/*.gd canyon-route-package/tools/
