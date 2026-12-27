@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/scripts/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+vehicle_id = &"rx7_fd3s"
+display_name = "Mazda RX-7 FD3S"
+model_offset = Vector3(0, -0.6, -2.0425)
+model_yaw_offset = 3.14159265358979
+wheel_names = PackedStringArray("t03", "t01", "t04", "t02")
+front_wheel_names = PackedStringArray("t03", "t01")
+driven_wheel_names = PackedStringArray("t04", "t02")
+wheel_spin_axis = Vector3(1, 0, 0)
+mass_kg = 1260.0
+center_of_mass_offset = Vector3(0, -0.12, 0)
+collision_size = Vector3(1.72, 0.58, 4.0)
+collision_offset = Vector3(0, 0, 0)
+linear_damp = 0.02
+angular_damp = 0.32
+wheel_radius = 0.31
+wheelbase_m = 2.425
+track_width_m = 1.5
+suspension_rest_length = 0.34
+suspension_travel = 0.18
+spring_stiffness_n_m = 22000.0
+damper_compression_n_s_m = 4000.0
+damper_rebound_n_s_m = 3600.0
+suspension_alignment_factor = 0.85
+anti_roll_stiffness_n_m = 4800.0
+tire_static_friction = 1.28
+tire_sliding_friction = 0.92
+lateral_stiffness = 8.5
+longitudinal_stiffness = 10.5
+tire_peak_slip_angle_rad = 0.14
+tire_slide_angle_rad = 0.55
+tire_peak_slip_ratio = 0.12
+tire_slide_slip_ratio = 0.65
+wheel_inertia_kg_m2 = 1.2
+max_steer_angle_rad = 0.58
+high_speed_steer_factor = 0.36
+front_brake_bias = 0.6
+max_brake_torque_nm = 3900.0
+handbrake_torque_nm = 6000.0
+idle_rpm = 900.0
+redline_rpm = 9000.0
+shift_up_rpm = 8500.0
+shift_down_rpm = 3800.0
+shift_time_s = 0.28
+final_drive_ratio = 4.1
+drivetrain_efficiency = 0.88
+reverse_gear_ratio = 3.1
+engine_braking_nm = 60.0
+engine_rpm_response = 7.5
+gear_ratios = PackedFloat32Array(3.483, 2.015, 1.391, 1.0, 0.762)
+torque_rpm_points = PackedFloat32Array(850, 1500, 2500, 3500, 4500, 5000, 6500, 7500, 9000)
+torque_nm_points = PackedFloat32Array(180, 210, 250, 285, 305, 314, 300, 270, 190)
+drag_coefficient = 0.38
+frontal_area_m2 = 1.8
+downforce_coefficient = 0.7
+rear_assist_p280 = 0.0
+rear_assist_p284 = 2.5
+rear_assist_ramp_rate = 1.0
+yaw_assist_strength = 1.8
+yaw_assist_drift_threshold_rad = 0.18
+wheel_query_collision_mask = 1
