@@ -5,7 +5,7 @@ import argparse
 import hashlib
 import json
 
-from PIL import Image, ImageChops, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 
 def load(source: Path, filename: str, mode: str = "RGBA") -> Image.Image:
@@ -81,6 +81,34 @@ def bake(source: Path, output: Path) -> list[dict]:
     driver = load(source, "DRIVER.tga")
     driver.putalpha(scaled_mask(source, "DRIVER CUTOUT.tga", driver.size))
     report.append(save_image(output, "challenger_driver.png", driver))
+
+    # The source pack has no brake-pad or license-plate maps. Supply neutral,
+    # non-branded replacements so those small parts are not left untextured.
+    brake_size = (256, 256)
+    noise = Image.effect_noise(brake_size, 24).convert("L")
+    brake = Image.new("RGB", brake_size, (29, 28, 27))
+    noise_rgb = Image.merge("RGB", (noise, noise, noise))
+    brake = Image.blend(brake, noise_rgb, 0.075)
+    brake_draw = ImageDraw.Draw(brake)
+    for y in range(10, brake_size[1], 18):
+        brake_draw.line((0, y, brake_size[0], y), fill=(20, 20, 19), width=1)
+        brake_draw.line((0, y + 1, brake_size[0], y + 1), fill=(42, 40, 37), width=1)
+    brake = brake.filter(ImageFilter.GaussianBlur(0.25))
+    report.append(save_image(output, "challenger_brakepad.png", brake))
+
+    plate_size = (512, 256)
+    plate = Image.new("RGB", plate_size, (205, 207, 202))
+    plate_noise = Image.effect_noise(plate_size, 10).convert("L")
+    plate = Image.blend(plate, Image.merge("RGB", (plate_noise, plate_noise, plate_noise)), 0.035)
+    plate_draw = ImageDraw.Draw(plate)
+    plate_draw.rounded_rectangle((12, 12, 500, 244), radius=16, fill=(47, 49, 48), outline=(22, 23, 23), width=4)
+    plate_draw.rounded_rectangle((22, 22, 490, 234), radius=10, fill=(222, 224, 218), outline=(125, 128, 124), width=3)
+    for x in (38, 474):
+        for y in (40, 216):
+            plate_draw.ellipse((x - 5, y - 5, x + 5, y + 5), fill=(112, 115, 111), outline=(67, 69, 66), width=2)
+            plate_draw.point((x - 1, y - 1), fill=(225, 226, 220))
+    plate_draw.line((64, 194, 448, 194), fill=(188, 190, 185), width=2)
+    report.append(save_image(output, "challenger_license.png", plate))
 
     return report
 
