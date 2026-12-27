@@ -135,7 +135,7 @@ def parse_geometry(g):
             "triangles":int(tri_count),"triangle_indices":np.asarray(triangle_indices,dtype=np.int32).reshape((-1,3)),
             "material_symbols":symbols}
 
-def node_instances(node, parent, group, geoms, rows, ground_triangles=None, landscape_meshes=None):
+def node_instances(node, parent, group, geoms, rows, ground_triangles=None, landscape_meshes=None, road_meshes=None):
     world = parent @ matrix_for(node)
     name = node.attrib.get("name") or node.attrib.get("id") or ""
     for inst in node.findall("c:instance_geometry",NS):
@@ -170,6 +170,9 @@ def node_instances(node, parent, group, geoms, rows, ground_triangles=None, land
         if landscape_meshes is not None and landscape_family and tri_idx.size:
             landscape_meshes.append({"triangles":np.stack([a0,a1,a2],axis=1),
                 "node":node_name,"geometry":geom_name,"materials":sym})
+        if road_meshes is not None and tri_idx.size:
+            road_meshes.append({"triangles":np.stack([a0,a1,a2],axis=1),
+                "node":node_name,"geometry":geom_name,"materials":sym})
         if ground_triangles is not None and tri_idx.size and ("TERRAIN_06" in geom_name.upper() or "TERRAIN_07" in geom_name.upper()):
             if "normals" in locals():
                 surface_mask=(np.abs(normals[:,2])/np.maximum(lengths,1e-12)>=0.80) & (areas>0.1)
@@ -199,7 +202,7 @@ def node_instances(node, parent, group, geoms, rows, ground_triangles=None, land
             "bound_materials":";".join(mats)
         })
     for child in node.findall("c:node",NS):
-        node_instances(child,world,group,geoms,rows,ground_triangles,landscape_meshes)
+        node_instances(child,world,group,geoms,rows,ground_triangles,landscape_meshes,road_meshes)
 
 def audit(path, group):
     root=ET.parse(path).getroot()
@@ -207,11 +210,11 @@ def audit(path, group):
     for g in root.findall(".//c:library_geometries/c:geometry",NS):
         info=parse_geometry(g)
         if info is not None: geoms[info["id"]]=info
-    rows=[]; ground_triangles=[]; landscape_meshes=[]
+    rows=[]; ground_triangles=[]; landscape_meshes=[]; road_meshes=[]
     for scene in root.findall(".//c:library_visual_scenes/c:visual_scene",NS):
         for node in scene.findall("c:node",NS):
-            node_instances(node,np.eye(4),group,geoms,rows,ground_triangles if group=="TN" else None,landscape_meshes if group=="TN" else None)
-    return geoms,rows,ground_triangles,landscape_meshes
+            node_instances(node,np.eye(4),group,geoms,rows,ground_triangles if group=="TN" else None,landscape_meshes if group=="TN" else None,road_meshes if group=="Roads" else None)
+    return geoms,rows,ground_triangles,landscape_meshes,road_meshes
 
 def match_ground_to_vegetation(triangle_batches, roots, cell_size=25.0):
     if not triangle_batches or not roots:
@@ -268,15 +271,16 @@ def main():
     ap.add_argument("--source-dir",type=Path,default=Path("Canyon03"))
     ap.add_argument("--output-dir",type=Path,default=Path("reports/canyon03-geometry-audit"))
     a=ap.parse_args(); a.output_dir.mkdir(parents=True,exist_ok=True)
-    allrows=[]; file_summaries=[]; failures=[]; ground_triangles=[]; landscape_meshes=[]; vegetation_roots=[]
+    allrows=[]; file_summaries=[]; failures=[]; ground_triangles=[]; landscape_meshes=[]; road_meshes=[]; vegetation_roots=[]
     for group in GROUPS:
         path=a.source_dir/group/"PalmontCity.dae"
         if not path.is_file():
             failures.append("missing "+str(path)); continue
-        geoms,rows,tri_batches,landscape_batches=audit(path,group); allrows.extend(rows)
+        geoms,rows,tri_batches,landscape_batches,road_batches=audit(path,group); allrows.extend(rows)
         if group=="TN":
             ground_triangles.extend(tri_batches)
             landscape_meshes.extend(landscape_batches)
+        if group=="Roads": road_meshes.extend(road_batches)
         if group=="XTu": vegetation_roots=[(r["root_x"],r["root_y"],r["root_z"]) for r in rows]
         file_summaries.append({"group":group,"geometry_blocks":len(geoms),"instances":len(rows),
                                "named_or_material_surface_hits":sum(r["name_terrain_hit"] or r["material_terrain_hit"] for r in rows),
@@ -313,6 +317,18 @@ def main():
             landscape_lines.append("f %d %d %d"%(base,base+1,base+2))
         landscape_vertex_offset+=len(tris)*3
     (a.output_dir/"canyon03_original_landscape_assets.obj").write_text("\n".join(landscape_lines)+"\n",encoding="utf-8")
+    road_lines=["# Original Canyon03 Roads group geometry","o Canyon03_Original_Roads"]
+    road_vertex_offset=1
+    for batch in road_meshes:
+        tris=batch["triangles"]
+        road_lines.append("g "+re.sub(r"[^A-Za-z0-9_]+","_",batch["node"]))
+        for tri in tris.reshape((-1,3)):
+            road_lines.append("v %.9f %.9f %.9f"%(tri[0],tri[1],tri[2]))
+        for i in range(len(tris)):
+            base=road_vertex_offset+i*3
+            road_lines.append("f %d %d %d"%(base,base+1,base+2))
+        road_vertex_offset+=len(tris)*3
+    (a.output_dir/"canyon03_original_roads.obj").write_text("\n".join(road_lines)+"\n",encoding="utf-8")
     report={"source":"Canyon03 original COLLADA source groups","coordinate_basis":"original source coordinates, Z-up",
             "vegetation_ground_surface_match":ground_match,
             "groups":file_summaries,"total_instances":len(allrows),"candidate_count":len(candidates),
