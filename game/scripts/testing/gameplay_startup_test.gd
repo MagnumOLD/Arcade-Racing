@@ -71,7 +71,7 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
     var finish_input_locked := vehicle != null and not vehicle.input_enabled
     var finish_hud_visible := false
     if hud != null:
-        var finish_label := hud.find_child("*", true, false) as Label
+        var finish_label := hud.find_child("FinishLabel", true, false) as Label
         finish_hud_visible = finish_label != null and finish_label.visible
 
     var report := {
