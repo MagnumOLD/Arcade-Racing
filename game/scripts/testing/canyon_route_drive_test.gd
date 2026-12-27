@@ -197,7 +197,7 @@ func _run_test() -> void:
 
 func _get_route_speed_limit(points: Array[Vector3], index: int) -> float:
     if index + 2 >= points.size():
-        return 95.0
+        return 80.0
     var first := Vector2(points[index].x, points[index].z)
     var middle := Vector2(points[index + 1].x, points[index + 1].z)
     var last := Vector2(points[index + 2].x, points[index + 2].z)
@@ -206,10 +206,10 @@ func _get_route_speed_limit(points: Array[Vector3], index: int) -> float:
     var chord := last - first
     var twice_area := absf(segment_a.cross(segment_b))
     if twice_area < 0.05:
-        return 110.0
+        return 80.0
     var radius := segment_a.length() * segment_b.length() * chord.length() / (2.0 * twice_area)
     var safe_speed := sqrt(0.75 * 9.81 * radius) * 3.6 * 0.85
-    return clampf(safe_speed, 48.0, 110.0)
+    return clampf(safe_speed, 48.0, 80.0)
 
 
 
