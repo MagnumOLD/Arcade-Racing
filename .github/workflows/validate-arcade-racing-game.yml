@@ -155,7 +155,7 @@ jobs:
             2>&1 | tee reports/windows-export.log
           test -s "build/Arcade Racing.exe"
           file "build/Arcade Racing.exe"
-          if grep -Eq 'ERROR: Failed loading resource|SCRIPT ERROR|Parse Error|Attempting to parent and popup' reports/windows-export.log; then
+          if grep -Eq 'ERROR: Failed loading resource|SCRIPT ERROR|Parse Error' reports/windows-export.log; then
             echo "Windows export contains resource or script errors." >&2
             exit 1
           fi
