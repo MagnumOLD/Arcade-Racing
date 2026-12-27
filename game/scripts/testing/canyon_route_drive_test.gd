@@ -83,12 +83,12 @@ func _run_test() -> void:
                 break
             waypoint_index += 1
 
-        var target_index := mini(waypoint_index + 1, route_points.size() - 1)
-        var target := route_points[target_index]
-        var local_target: Vector3 = vehicle.global_transform.basis.orthonormalized().inverse() * (target - position)
-        var lookahead_distance := maxf(Vector2(local_target.x, local_target.z).length(), 1.0)
-        var alpha := atan2(local_target.x, -local_target.z)
         var speed_kmh := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
+        var lookahead_distance := clampf(10.0 + speed_kmh / 3.6 * 0.7, 12.0, 30.0)
+        var target := _get_lookahead_point(route_points, waypoint_index, position, lookahead_distance)
+        var target_index := waypoint_index
+        var local_target: Vector3 = vehicle.global_transform.basis.orthonormalized().inverse() * (target - position)
+        var alpha := atan2(local_target.x, -local_target.z)
         maximum_speed_kmh = maxf(maximum_speed_kmh, speed_kmh)
 
         var target_speed_kmh := _get_route_speed_limit(route_points, waypoint_index)
@@ -113,6 +113,7 @@ func _run_test() -> void:
             "waypoint": waypoint_index,
             "target_index": target_index,
             "target_speed_kmh": target_speed_kmh,
+            "lookahead_distance_m": lookahead_distance,
             "speed_kmh": speed_kmh,
             "heading_error_deg": rad_to_deg(alpha),
             "steering": steering,
@@ -209,3 +210,47 @@ func _get_route_speed_limit(points: Array[Vector3], index: int) -> float:
     var radius := segment_a.length() * segment_b.length() * chord.length() / (2.0 * twice_area)
     var safe_speed := sqrt(0.75 * 9.81 * radius) * 3.6 * 0.85
     return clampf(safe_speed, 48.0, 130.0)
+
+
+
+func _get_lookahead_point(
+    points: Array[Vector3],
+    progress_index: int,
+    position: Vector3,
+    lookahead_distance: float
+) -> Vector3:
+    var search_start := maxi(progress_index - 1, 0)
+    var search_end := mini(progress_index + 1, points.size() - 2)
+    var position_xz := Vector2(position.x, position.z)
+    var nearest_segment := search_start
+    var nearest_t := 0.0
+    var nearest_distance_squared := INF
+
+    for segment_index in range(search_start, search_end + 1):
+        var segment_start := Vector2(points[segment_index].x, points[segment_index].z)
+        var segment_end := Vector2(points[segment_index + 1].x, points[segment_index + 1].z)
+        var segment := segment_end - segment_start
+        var t := clampf(
+            (position_xz - segment_start).dot(segment) / maxf(segment.length_squared(), 0.001),
+            0.0,
+            1.0
+        )
+        var projected := segment_start + segment * t
+        var distance_squared := position_xz.distance_squared_to(projected)
+        if distance_squared < nearest_distance_squared:
+            nearest_distance_squared = distance_squared
+            nearest_segment = segment_index
+            nearest_t = t
+
+    var cursor := points[nearest_segment].lerp(points[nearest_segment + 1], nearest_t)
+    var remaining := lookahead_distance
+    var segment_index := nearest_segment
+    while segment_index < points.size() - 1:
+        var endpoint := points[segment_index + 1]
+        var segment_length := Vector2(endpoint.x - cursor.x, endpoint.z - cursor.z).length()
+        if segment_length >= remaining:
+            return cursor.lerp(endpoint, remaining / maxf(segment_length, 0.001))
+        remaining -= segment_length
+        cursor = endpoint
+        segment_index += 1
+    return points.back()
