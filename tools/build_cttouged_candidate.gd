@@ -127,6 +127,10 @@ func _build() -> void:
             continue
         var group_instance := _unpack_dae_instance(loaded_group, group_name, environment_root)
         group_instance.position = Vector3(0.0, 148.0, 0.0)
+        if group_name == "XTu":
+            var vegetation_material_stats := _apply_source_x_tu_material_flags(group_instance)
+            for key in vegetation_material_stats:
+                stats[key] = vegetation_material_stats[key]
 
         var group_mesh_nodes := group_instance.find_children("*", "MeshInstance3D", true, false)
         var group_mesh_count := group_mesh_nodes.size()
@@ -573,6 +577,101 @@ func _create_combined_group_collision(group_instance: Node3D, body_name: String,
     stats["original_environment_collision_bodies"] += 1
     return int(faces.size() / 3)
 
+
+
+func _apply_source_x_tu_material_flags(group_root: Node) -> Dictionary:
+    var result := {
+        "vegetation_source_material_rules": 0,
+        "vegetation_source_material_rules_matched": 0,
+        "vegetation_alpha_scissor_surfaces": 0,
+        "vegetation_double_sided_surfaces": 0,
+        "vegetation_material_overrides": 0,
+        "vegetation_unmatched_material_rules": []
+    }
+    var path := "res://Canyon03/XTu/main.materials.json"
+    if not FileAccess.file_exists(path):
+        result["errors"] = ["Missing original XTu material flags: " + path]
+        return result
+
+    var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+    if not parsed is Dictionary:
+        result["errors"] = ["Original XTu material flags JSON is invalid"]
+        return result
+
+    var rules: Dictionary = {}
+    for entry_key in parsed.keys():
+        var entry = parsed[entry_key]
+        if not entry is Dictionary:
+            continue
+        if not bool(entry.get("alphaTest", false)) and not bool(entry.get("doubleSided", false)):
+            continue
+        var material_name := String(entry.get("name", entry_key)).trim_prefix("_")
+        var token := material_name.get_slice("_", 0).to_lower()
+        if token.begins_with("0x"):
+            rules[token] = {
+                "alpha_test": bool(entry.get("alphaTest", false)),
+                "alpha_ref": int(entry.get("alphaRef", 55)),
+                "double_sided": bool(entry.get("doubleSided", false))
+            }
+    result["vegetation_source_material_rules"] = rules.size()
+    if rules.is_empty():
+        result["errors"] = ["No alpha-test/double-sided rules found in original XTu materials"]
+        return result
+
+    var material_cache: Dictionary = {}
+    var matched_rules: Dictionary = {}
+    var mesh_nodes := group_root.find_children("*", "MeshInstance3D", true, false)
+    for mesh_node in mesh_nodes:
+        var mesh_instance := mesh_node as MeshInstance3D
+        if mesh_instance == null or mesh_instance.mesh == null:
+            continue
+        for surface_index in range(mesh_instance.mesh.get_surface_count()):
+            var source_material := mesh_instance.get_active_material(surface_index)
+            if source_material == null:
+                continue
+            var search_text := (source_material.resource_name + " " + source_material.resource_path).to_lower()
+            if source_material is StandardMaterial3D:
+                var source_texture := (source_material as StandardMaterial3D).albedo_texture
+                if source_texture != null:
+                    search_text += " " + source_texture.resource_name.to_lower() + " " + source_texture.resource_path.to_lower()
+            var matched_token := ""
+            for token in rules.keys():
+                if search_text.contains(String(token)):
+                    matched_token = String(token)
+                    break
+            if matched_token.is_empty():
+                continue
+            if not source_material is StandardMaterial3D:
+                continue
+
+            var material_id := source_material.get_instance_id()
+            var fixed_material: StandardMaterial3D
+            if material_cache.has(material_id):
+                fixed_material = material_cache[material_id] as StandardMaterial3D
+            else:
+                fixed_material = (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+                var rule: Dictionary = rules[matched_token]
+                if bool(rule.get("double_sided", false)):
+                    fixed_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+                if bool(rule.get("alpha_test", false)):
+                    fixed_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+                    fixed_material.alpha_scissor_threshold = clampf(float(rule.get("alpha_ref", 55)) / 255.0, 0.0, 1.0)
+                material_cache[material_id] = fixed_material
+                matched_rules[matched_token] = true
+
+            mesh_instance.set_surface_override_material(surface_index, fixed_material)
+            result["vegetation_material_overrides"] += 1
+            var applied_rule: Dictionary = rules[matched_token]
+            if bool(applied_rule.get("alpha_test", false)):
+                result["vegetation_alpha_scissor_surfaces"] += 1
+            if bool(applied_rule.get("double_sided", false)):
+                result["vegetation_double_sided_surfaces"] += 1
+
+    result["vegetation_source_material_rules_matched"] = matched_rules.size()
+    for token in rules.keys():
+        if not matched_rules.has(token):
+            result["vegetation_unmatched_material_rules"].append(token)
+    return result
 
 func _unpack_dae_instance(instance: Node3D, instance_name: String, parent: Node3D) -> Node3D:
     var wrapper := Node3D.new()
