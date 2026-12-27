@@ -532,7 +532,7 @@ func _get_traction_control_scale(slip_ratio: float, handbrake_input: float) -> f
     var target_slip := config.tire_peak_slip_ratio * 1.8
     if slip_ratio <= target_slip:
         return 1.0
-    var requested_scale := clampf(target_slip / maxf(slip_ratio, 0.001), 0.35, 1.0)
+    var requested_scale := clampf(target_slip / maxf(slip_ratio, 0.001), 0.15, 1.0)
     return lerpf(1.0, requested_scale, clampf(config.traction_control_strength, 0.0, 1.0))
 
 
