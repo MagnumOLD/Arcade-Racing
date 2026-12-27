@@ -46,4 +46,6 @@ func _process(delta: float) -> void:
     )
     var hit := space.intersect_ray(query)
     if not hit.is_empty():
-        global_position = (hit["position"] as Vector3) + (hit["normal"] as Vector3) * 0.25
+        var hit_position: Vector3 = hit["position"]
+        var hit_normal: Vector3 = hit["normal"]
+        global_position = hit_position + hit_normal * 0.25
