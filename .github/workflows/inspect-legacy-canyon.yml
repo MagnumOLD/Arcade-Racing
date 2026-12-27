@@ -82,7 +82,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Canyon03 docs/resources/canyon03_transform_manifest.csv docs/resources/canyon03_recovery_report.json docs/resources/canyon03_recovery_report.md reports/canyon-route-json-audit.json
+          git add Canyon03 docs/resources/canyon03_transform_manifest.csv docs/resources/canyon03_recovery_report.json reports/canyon-route-json-audit.json
           if git diff --cached --quiet; then
             echo "No Canyon_03 source changes to commit."
           else
@@ -98,7 +98,6 @@ jobs:
             Canyon03/
             docs/resources/canyon03_transform_manifest.csv
             docs/resources/canyon03_recovery_report.json
-            docs/resources/canyon03_recovery_report.md
             reports/canyon-route-json-audit.json
           if-no-files-found: error
           retention-days: 14
