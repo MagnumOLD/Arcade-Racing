@@ -74,3 +74,12 @@
 - Отчёт повторной конвертации: [Challenger 3DS reconversion](resources/challenger_3ds_reconversion_2026-12-27.md).
 - GitHub Actions успешно прогнал тесты конвертера, Blender/MaxDrop smoke tests и синтетический unwrap (run 52012533006). Фактический RX-7 unwrap и импорт пользовательского `CHALLENGERN.max` в Actions всё ещё не выполнены: GitHub connector не предоставляет бинарную загрузку файлов из текущей рабочей среды или workflow-dispatch inputs. Это ограничение передачи, а не отсутствие исходников.
 - Текущий статус ветки: `resource-preparation` ahead 152 / behind 0 относительно `main`; main остаётся неизменной.
+
+
+## Фактический статус после обработки реальных моделей (2026-12-27)
+
+- RX-7: реальная модель развёрнута в Blender 4.5.13; UV есть на всех 164 mesh objects, 0 degenerate triangles, геометрия, transforms и четыре wheel pivots сохранены. Godot 4.8 import/runtime validation пройдена. Источники финальных текстур RX-7 пока не найдены, поэтому материализация остаётся на уровне MTL colors/opacity.
+- Dodge Challenger: реальный CHALLENGERN.max импортирован через MaxDrop 1.3.0; 48 mesh objects, UV на всех, четыре колеса, роторы и brake pads. Восстановлены 18 semantic materials / 52 slots и 19 embedded textures; GLB прошёл Godot 4.8 validation. Две LICENSE карты отсутствуют в исходном пакете; номерные пластины используют нейтральный placeholder. 56 generic 3DS material definitions не совпадают с 12 semantic materials / 21 slots canonical MAX scene, поэтому не выдаются за восстановленные 56 MAX slots.
+- Реальные GLB и validation logs доступны в GitHub Actions artifact run 52030123872 (artifact 17944610051, SHA-256 `29b8be012e1334f001b42c25c776f392feeee8ae8a7264e373f8bb1c903e66ca`). Повторный workflow добавляет эти GLB в resource-preparation branch.
+- Canyon: восстановление 40 DAE meshes и 113 DDS references автоматизировано; сейчас проверяются структура, collision duplicates и соответствие JSON transforms. Точную трассу пока не объявлять готовой.
+- Физика автомобилей, тестовый полигон и финальная интеграция на каньоне ещё не выполнены. `main` остаётся на исходном commit `dbcd5c87092028cfdc23b04b2e9398242cccd9e2`; все новые ресурсы и инструменты находятся в `resource-preparation`.
