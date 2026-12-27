@@ -50,7 +50,8 @@ def _texture_node(nodes, image, label):
 def _make_material(loader, name, base_texture=None, mask_texture=None,
                    overlays=(), normal_texture=None, metallic_texture=None,
                    roughness_texture=None, base_color=(0.8, 0.8, 0.8, 1.0),
-                   metallic=0.0, roughness=0.5, alpha=1.0, invert_mask=False):
+                   metallic=0.0, roughness=0.5, alpha=1.0, invert_mask=False,
+                   use_base_alpha=False):
     material = bpy.data.materials.new(name)
     material.use_nodes = True
     nodes = material.node_tree.nodes
@@ -73,8 +74,10 @@ def _make_material(loader, name, base_texture=None, mask_texture=None,
     if base_node:
         base_node.location = (-700, 180)
         color_output = base_node.outputs["Color"]
-        # Direct alpha wiring lets the glTF exporter embed baked RGBA maps.
-        links.new(base_node.outputs["Alpha"], shader.inputs["Alpha"])
+        # Only connect alpha where the baked/source texture contains meaningful
+        # transparency. Opaque maps must stay OPAQUE in glTF.
+        if use_base_alpha:
+            links.new(base_node.outputs["Alpha"], shader.inputs["Alpha"])
 
     # Overlay decals/badges using their own alpha channel or a separate mask.
     x = -420
@@ -170,7 +173,7 @@ def _make_material(loader, name, base_texture=None, mask_texture=None,
             links.new(normal.outputs["Normal"], shader.inputs["Normal"])
 
     material.diffuse_color = base_color
-    if alpha < 1.0 or mask_texture:
+    if alpha < 1.0 or mask_texture or use_base_alpha:
         try:
             material.surface_render_method = "DITHERED"
         except Exception:
@@ -193,25 +196,25 @@ def apply_challenger_materials(mesh_objects, texture_dir):
                                            metallic=0.08, roughness=0.38),
         "BacklightGlass": _make_material(loader, "Challenger_BacklightGlass",
                                          "challenger_backlight_glass.png",
-                                         metallic=0.0, roughness=0.22),
+                                         metallic=0.0, roughness=0.22, use_base_alpha=True),
         "HeadlightHousing": _make_material(loader, "Challenger_HeadlightHousing",
                                            "CHALLENGERN HEADLIGHT.tga",
                                            metallic=0.22, roughness=0.32),
         "HeadlightGlass": _make_material(loader, "Challenger_HeadlightGlass",
                                          "challenger_headlight_glass.png",
-                                         metallic=0.0, roughness=0.16),
+                                         metallic=0.0, roughness=0.16, use_base_alpha=True),
         "Window": _make_material(loader, "Challenger_Window",
                                  "challenger_window.png",
-                                 metallic=0.0, roughness=0.18),
+                                 metallic=0.0, roughness=0.18, use_base_alpha=True),
         "RearGlass": _make_material(loader, "Challenger_RearGlass",
                                     "challenger_rear_glass.png",
-                                    metallic=0.0, roughness=0.18),
+                                    metallic=0.0, roughness=0.18, use_base_alpha=True),
         "DoorLine": _make_material(loader, "Challenger_DoorLine",
                                    "challenger_doorline.png",
-                                   metallic=0.0, roughness=0.62),
+                                   metallic=0.0, roughness=0.62, use_base_alpha=True),
         "Driver": _make_material(loader, "Challenger_Driver",
                                  "challenger_driver.png",
-                                 metallic=0.0, roughness=0.78),
+                                 metallic=0.0, roughness=0.78, use_base_alpha=True),
         "Interior": _make_material(loader, "Challenger_Interior",
                                    "CHALLENGERN INTERIOR.tga",
                                    metallic=0.0, roughness=0.82),
@@ -225,7 +228,7 @@ def apply_challenger_materials(mesh_objects, texture_dir):
         "Rim": _make_material(loader, "Challenger_Rim", "CHALLENGERN RIM.tga",
                               metallic=0.86, roughness=0.28),
         "BrakeDisc": _make_material(loader, "Challenger_BrakeDisc", "BRAKDISC.tga",
-                                    metallic=0.68, roughness=0.46),
+                                    metallic=0.68, roughness=0.46, use_base_alpha=True),
         "BrakePad": _make_material(loader, "Challenger_BrakePad",
                                    base_color=(0.12, 0.12, 0.12, 1.0),
                                    metallic=0.28, roughness=0.72),
