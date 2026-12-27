@@ -9,6 +9,8 @@ var stats := {
     "placements_instantiated": 0,
     "inferred_structures_expected": 0,
     "inferred_structures_instantiated": 0,
+    "shared_environment_expected": 0,
+    "shared_environment_instantiated": 0,
     "route_lights_expected": 0,
     "route_lights_instantiated": 0,
     "visual_mesh_instances": 0,
@@ -62,6 +64,35 @@ func _build() -> void:
     road_instance.position = road_position
     _process_collision_meshes(road_instance, true)
     root.add_child(road_instance)
+
+    var shared_environment_root := Node3D.new()
+    shared_environment_root.name = "Shared_Route_Environment"
+    root.add_child(shared_environment_root)
+    var shared_environment: Array = parsed.get("shared_route_environment_assets", [])
+    stats["shared_environment_expected"] = shared_environment.size()
+    for asset_data in shared_environment:
+        if not asset_data is Dictionary:
+            continue
+        var asset_name := String(asset_data.get("dae", ""))
+        var asset_path := "res://Meshes/" + asset_name
+        var asset_instance := _instantiate_dae(asset_path)
+        if asset_instance == null:
+            stats["missing_meshes"].append(asset_path)
+            continue
+        var asset_transform: Dictionary = asset_data.get("transform_godot_y_up", {})
+        var asset_position: Array = asset_transform.get("position", [])
+        if asset_position.size() != 3:
+            stats["errors"].append("Missing shared environment transform for " + asset_name)
+            continue
+        asset_instance.name = asset_name.get_basename()
+        asset_instance.position = Vector3(
+            float(asset_position[0]),
+            float(asset_position[1]),
+            float(asset_position[2])
+        )
+        _process_collision_meshes(asset_instance, false)
+        shared_environment_root.add_child(asset_instance)
+        stats["shared_environment_instantiated"] += 1
 
     var structures_root := Node3D.new()
     structures_root.name = "Inferred_Bridge_And_Tunnels"
@@ -193,6 +224,8 @@ func _build() -> void:
         "placements_instantiated": stats["placements_instantiated"],
         "inferred_structures_expected": stats["inferred_structures_expected"],
         "inferred_structures_instantiated": stats["inferred_structures_instantiated"],
+        "shared_environment_expected": stats["shared_environment_expected"],
+        "shared_environment_instantiated": stats["shared_environment_instantiated"],
         "route_lights_expected": stats["route_lights_expected"],
         "route_lights_instantiated": stats["route_lights_instantiated"],
         "visual_mesh_instances": stats["visual_mesh_instances"],
@@ -217,6 +250,8 @@ func _build() -> void:
     if stats["placements_instantiated"] != stats["placements_expected"]:
         failed = true
     if stats["inferred_structures_instantiated"] != stats["inferred_structures_expected"]:
+        failed = true
+    if stats["shared_environment_instantiated"] != stats["shared_environment_expected"]:
         failed = true
     if stats["route_lights_instantiated"] != stats["route_lights_expected"]:
         failed = true
