@@ -1,0 +1,143 @@
+{
+  "_0x0650923C_ORG_BARK_REDWOOD_01_D": {
+    "name": "_0x0650923C_ORG_BARK_REDWOOD_01_D",
+    "mapTo": "0x0650923C_ORG_BARK_REDWOOD_01_D",
+    "class": "Material",
+    "persistentId": "3025e3b1-0e67-4963-9c83-73c963093449",
+    "Stages": [
+      {
+        "colorMap": "/levels/nfsc/Canyon_03/XTu/0x0650923C_ORG_BARK_REDWOOD_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x26625782_ORG_BRANCHES_REDWOOD_01_D": {
+    "name": "_0x26625782_ORG_BRANCHES_REDWOOD_01_D",
+    "mapTo": "0x26625782_ORG_BRANCHES_REDWOOD_01_D",
+    "class": "Material",
+    "persistentId": "1e4a2da6-902e-4ba5-b889-2251fb48da11",
+    "Stages": [
+      {
+        "colorMap": "/levels/nfsc/Canyon_03/XTu/0x26625782_ORG_BRANCHES_REDWOOD_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "alphaRef": 57,
+    "alphaTest": true,
+    "doubleSided": true,
+    "translucentBlendOp": "None"
+  },
+  "_0x2EB65904_ORG_TREE_PINE_01_D": {
+    "name": "_0x2EB65904_ORG_TREE_PINE_01_D",
+    "mapTo": "0x2EB65904_ORG_TREE_PINE_01_D",
+    "class": "Material",
+    "persistentId": "4b55627a-d459-4b85-b61c-6b1bb60579d7",
+    "Stages": [
+      {
+        "colorMap": "/levels/nfsc/Canyon_03/XTu/0x2EB65904_ORG_TREE_PINE_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "alphaRef": 55,
+    "alphaTest": true,
+    "doubleSided": true,
+    "translucentBlendOp": "None"
+  },
+  "_0x5C5950C8_ORG_TREE_EUCALYPTUSLEAVESA_01_D": {
+    "name": "_0x5C5950C8_ORG_TREE_EUCALYPTUSLEAVESA_01_D",
+    "mapTo": "0x5C5950C8_ORG_TREE_EUCALYPTUSLEAVESA_01_D",
+    "class": "Material",
+    "persistentId": "55e1f8c7-db38-4d55-8fe5-2c5ae1b364ad",
+    "Stages": [
+      {
+        "colorMap": "/levels/nfsc/Canyon_03/XTu/0x5C5950C8_ORG_TREE_EUCALYPTUSLEAVESA_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "alphaRef": 55,
+    "alphaTest": true,
+    "doubleSided": true,
+    "translucentBlendOp": "None"
+  },
+  "_0x75893637_ORG_TREE_CEDAR_01_D": {
+    "name": "_0x75893637_ORG_TREE_CEDAR_01_D",
+    "mapTo": "0x75893637_ORG_TREE_CEDAR_01_D",
+    "class": "Material",
+    "persistentId": "56b6fa95-5005-4c5c-8009-c20e71bdf646",
+    "Stages": [
+      {
+        "colorMap": "/levels/nfsc/Canyon_03/XTu/0x75893637_ORG_TREE_CEDAR_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "alphaRef": 57,
+    "alphaTest": true,
+    "doubleSided": true,
+    "translucentBlendOp": "None"
+  },
+  "_0x794644BF_ORG_TREE_REDWOODTOP_01_D": {
+    "name": "_0x794644BF_ORG_TREE_REDWOODTOP_01_D",
+    "mapTo": "0x794644BF_ORG_TREE_REDWOODTOP_01_D",
+    "class": "Material",
+    "persistentId": "d799b0e1-d664-44fd-83c3-be2426304500",
+    "Stages": [
+      {
+        "colorMap": "/levels/nfsc/Canyon_03/XTu/0x794644BF_ORG_TREE_REDWOODTOP_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "alphaRef": 51,
+    "alphaTest": true,
+    "doubleSided": true,
+    "translucentBlendOp": "None"
+  },
+  "_0x9B08C0EE_ORG_TREE_EUCALYPTUSBRANCHESA_01_D": {
+    "name": "_0x9B08C0EE_ORG_TREE_EUCALYPTUSBRANCHESA_01_D",
+    "mapTo": "0x9B08C0EE_ORG_TREE_EUCALYPTUSBRANCHESA_01_D",
+    "class": "Material",
+    "persistentId": "5e7f0424-1900-4f86-8a62-abf08c34a44b",
+    "Stages": [
+      {
+        "colorMap": "/levels/nfsc/Canyon_03/XTu/0x9B08C0EE_ORG_TREE_EUCALYPTUSBRANCHESA_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "alphaRef": 51,
+    "alphaTest": true,
+    "doubleSided": true,
+    "translucentBlendOp": "None"
+  },
+  "_0xED087A7B_ORG_TREE_EUCALYPTUSTRUNK_01_D": {
+    "name": "_0xED087A7B_ORG_TREE_EUCALYPTUSTRUNK_01_D",
+    "mapTo": "0xED087A7B_ORG_TREE_EUCALYPTUSTRUNK_01_D",
+    "class": "Material",
+    "persistentId": "41cf3143-8f3e-4d13-b864-2e6e5a95dfec",
+    "Stages": [
+      {
+        "colorMap": "/levels/nfsc/Canyon_03/XTu/0xED087A7B_ORG_TREE_EUCALYPTUSTRUNK_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "alphaRef": 59,
+    "alphaTest": true,
+    "doubleSided": true,
+    "translucentBlendOp": "None"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "_0x833592F3_SGN_R_SPEEDLIMIT45_01_D": {
+    "name": "_0x833592F3_SGN_R_SPEEDLIMIT45_01_D",
+    "mapTo": "0x833592F3_SGN_R_SPEEDLIMIT45_01_D",
+    "class": "Material",
+    "persistentId": "7a4a70f4-d913-40c4-baf8-7bb23a927b91",
+    "Stages": [
+      {
+        "colorMap": "0x833592F3_SGN_R_SPEEDLIMIT45_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0xA0F72C12_SGN_R_WARNDEER_01_D": {
+    "name": "_0xA0F72C12_SGN_R_WARNDEER_01_D",
+    "mapTo": "0xA0F72C12_SGN_R_WARNDEER_01_D",
+    "class": "Material",
+    "persistentId": "8914faac-dab0-461c-bcd1-b4c43f2a69a8",
+    "Stages": [
+      {
+        "colorMap": "0xA0F72C12_SGN_R_WARNDEER_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  }
+}
