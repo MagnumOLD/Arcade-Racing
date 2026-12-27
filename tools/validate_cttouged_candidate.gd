@@ -52,6 +52,7 @@ func _validate() -> void:
     var structures_count := structures.get_child_count() if structures != null else 0
     var shared_environment_expected := int(report.get("shared_environment_expected", 0))
     var shared_environment_instantiated := int(report.get("shared_environment_instantiated", 0))
+    var shared_environment_excluded := int(report.get("shared_environment_excluded", 0))
     var shared_environment_count := shared_environment.get_child_count() if shared_environment != null else 0
     var lights_expected := int(report.get("route_lights_expected", 0))
     var lights_instantiated := int(report.get("route_lights_instantiated", 0))
@@ -70,10 +71,10 @@ func _validate() -> void:
         failures.append("Expected " + str(structures_expected) + " inferred structures, found " + str(structures_count))
     if structures_instantiated != structures_expected:
         failures.append("Builder instantiated " + str(structures_instantiated) + " of " + str(structures_expected) + " inferred structures")
-    if shared_environment == null or shared_environment_count != shared_environment_expected:
-        failures.append("Expected " + str(shared_environment_expected) + " shared environment assets, found " + str(shared_environment_count))
-    if shared_environment_instantiated != shared_environment_expected:
-        failures.append("Builder instantiated " + str(shared_environment_instantiated) + " of " + str(shared_environment_expected) + " shared environment assets")
+    if shared_environment == null or shared_environment_count != 0:
+        failures.append("Unverified shared environment meshes must not be instantiated")
+    if shared_environment_instantiated != 0 or shared_environment_excluded != shared_environment_expected:
+        failures.append("Expected all " + str(shared_environment_expected) + " unverified shared environment meshes to be excluded")
     if lights == null or lights_count != lights_expected:
         failures.append("Expected " + str(lights_expected) + " original point lights, found " + str(lights_count))
     if lights_instantiated != lights_expected:
@@ -118,6 +119,7 @@ func _validate() -> void:
         "inferred_structures_expected": structures_expected,
         "inferred_structures_in_scene": structures_count,
         "shared_environment_expected": shared_environment_expected,
+        "shared_environment_excluded": shared_environment_excluded,
         "shared_environment_in_scene": shared_environment_count,
         "original_point_lights_expected": lights_expected,
         "original_point_lights_in_scene": lights_count,
