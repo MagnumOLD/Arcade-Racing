@@ -81,7 +81,7 @@ jobs:
           set -euo pipefail
           mkdir -p reports
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
-            --headless --editor --path . --quit \
+            --headless --editor --path . --quit-after 2 \
             2>&1 | tee reports/game-resource-import.log
           if grep -Eq 'ERROR: Failed loading resource|SCRIPT ERROR|Parse Error' reports/game-resource-import.log; then
             echo "Godot resource import or script parse errors detected." >&2
