@@ -1,6 +1,5 @@
 extends SceneTree
 
-var _vehicle: VehicleController
 var _test_root: Node3D
 
 
@@ -13,6 +12,52 @@ func _run_test() -> void:
     _test_root.name = "VehiclePhysicsTestRoot"
     root.add_child(_test_root)
 
+    var ground := _create_test_ground()
+    _test_root.add_child(ground)
+
+    var failures: Array[String] = []
+    var rx7_report := await _run_flat_vehicle_test(
+        "RX-7",
+        "res://game/resources/vehicles/rx7_fd3s.tres",
+        "res://assets/vehicles/mazda_rx7/RX7.glb",
+        ground
+    )
+    var challenger_report := await _run_flat_vehicle_test(
+        "Challenger",
+        "res://game/resources/vehicles/challenger_concept.tres",
+        "res://assets/vehicles/dodge_challenger/Challenger.glb",
+        ground
+    )
+    ground.queue_free()
+    await process_frame
+
+    var canyon_report := await _run_canyon_spawn_test()
+    var combined_report := {
+        "rx7_flat_ground": rx7_report,
+        "challenger_flat_ground": challenger_report,
+        "rx7_canyon_spawn": canyon_report,
+    }
+    print("VEHICLE_PHYSICS_SMOKE_TEST=" + JSON.stringify(combined_report))
+
+    _validate_vehicle_report("RX-7", rx7_report, failures)
+    _validate_vehicle_report("Challenger", challenger_report, failures)
+    if int(canyon_report.get("wheel_contacts", 0)) < 3:
+        failures.append("RX-7 did not establish at least three wheel contacts on the canyon road.")
+    if float(canyon_report.get("speed_kmh", 0.0)) < 5.0:
+        failures.append("RX-7 failed to accelerate on the canyon road.")
+    if not bool(canyon_report.get("position_finite", false)):
+        failures.append("Canyon vehicle transform became non-finite.")
+
+    if not failures.is_empty():
+        for failure in failures:
+            push_error(failure)
+        quit(1)
+    else:
+        print("VEHICLE_PHYSICS_SMOKE_TEST_PASS")
+        quit(0)
+
+
+func _create_test_ground() -> StaticBody3D:
     var ground := StaticBody3D.new()
     ground.name = "TestGround"
     ground.collision_layer = 1
@@ -23,81 +68,132 @@ func _run_test() -> void:
     ground_shape.shape = plane_shape
     ground_shape.position.y = -0.5
     ground.add_child(ground_shape)
-    _test_root.add_child(ground)
+    return ground
 
-    var config := load("res://game/resources/vehicles/rx7_fd3s.tres") as VehicleConfig
-    var model := load("res://assets/vehicles/mazda_rx7/RX7.glb") as PackedScene
+
+func _run_flat_vehicle_test(
+    label: String,
+    config_path: String,
+    model_path: String,
+    ground: StaticBody3D
+) -> Dictionary:
+    var config := load(config_path) as VehicleConfig
+    var model := load(model_path) as PackedScene
     if config == null or model == null:
-        push_error("RX-7 config or model missing from assembled game package.")
-        quit(2)
-        return
+        return {"error": label + " config or model missing"}
 
-    _vehicle = VehicleController.new()
-    _vehicle.name = "PhysicsTestRX7"
-    _vehicle.config = config
-    _vehicle.model_scene = model
-    _vehicle.input_enabled = false
-    _vehicle.position = Vector3(0.0, 2.0, 0.0)
-    _test_root.add_child(_vehicle)
+    var vehicle := VehicleController.new()
+    vehicle.name = "PhysicsTest_" + label.replace(" ", "")
+    vehicle.config = config
+    vehicle.model_scene = model
+    vehicle.input_enabled = false
+    vehicle.position = Vector3(0.0, 2.0, 0.0)
+    _test_root.add_child(vehicle)
 
     for _frame in range(240):
         await physics_frame
-    var settled := _vehicle.get_telemetry()
+    var settled := vehicle.get_telemetry()
 
-    _vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
+    vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
     for _frame in range(600):
         await physics_frame
-    var acceleration := _vehicle.get_telemetry()
+    var acceleration := vehicle.get_telemetry()
     var accelerated_speed := float(acceleration.get("speed_kmh", 0.0))
 
-    _vehicle.set_controls(0.0, 1.0, 0.0, 0.0)
+    vehicle.set_controls(0.0, 1.0, 0.0, 0.0)
     for _frame in range(240):
         await physics_frame
-    var braking := _vehicle.get_telemetry()
+    var braking := vehicle.get_telemetry()
     var braked_speed := float(braking.get("speed_kmh", 0.0))
 
-    _vehicle.set_controls(0.55, 0.0, 0.65, 0.0)
+    vehicle.set_controls(0.55, 0.0, 0.65, 0.0)
     for _frame in range(240):
         await physics_frame
-    var steering := _vehicle.get_telemetry()
+    var steering := vehicle.get_telemetry()
 
     var report := {
         "settled_contacts": int(settled.get("wheel_contacts", 0)),
-        "settled_y": _vehicle.global_position.y,
+        "settled_y": vehicle.global_position.y,
         "acceleration_speed_kmh": accelerated_speed,
         "braking_speed_kmh": braked_speed,
         "steering_yaw_rate": float(steering.get("yaw_rate", 0.0)),
         "steering_slip_angle_deg": float(steering.get("slip_angle_deg", 0.0)),
         "engine_rpm": float(steering.get("engine_rpm", 0.0)),
-        "position_finite": _is_finite_vector(_vehicle.global_position),
-        "velocity_finite": _is_finite_vector(_vehicle.linear_velocity),
+        "position_finite": _is_finite_vector(vehicle.global_position),
+        "velocity_finite": _is_finite_vector(vehicle.linear_velocity),
     }
-    print("VEHICLE_PHYSICS_SMOKE_TEST=" + JSON.stringify(report))
-
-    var failures: Array[String] = []
-    if report["settled_contacts"] < 3:
-        failures.append("Vehicle did not settle on at least three wheels.")
-    if float(report["settled_y"]) < 0.35 or float(report["settled_y"]) > 1.0:
-        failures.append("Suspension ride height is outside the expected static range.")
-    if accelerated_speed < 10.0:
-        failures.append("Vehicle acceleration was too weak.")
-    if braked_speed >= accelerated_speed:
-        failures.append("Service brakes did not reduce speed.")
-    if absf(float(report["steering_yaw_rate"])) < 0.03:
-        failures.append("Steering did not produce a measurable yaw response.")
-    if not bool(report["position_finite"]) or not bool(report["velocity_finite"]):
-        failures.append("Vehicle physics produced a non-finite transform or velocity.")
-
-    _vehicle.queue_free()
-    ground.queue_free()
+    vehicle.queue_free()
     await process_frame
-    if not failures.is_empty():
-        for failure in failures:
-            push_error(failure)
-        quit(1)
-    else:
-        print("VEHICLE_PHYSICS_SMOKE_TEST_PASS")
-        quit(0)
+    return report
+
+
+func _run_canyon_spawn_test() -> Dictionary:
+    var track_scene := load("res://CTTOUGED_candidate.tscn") as PackedScene
+    if track_scene == null:
+        return {"error": "CTTOUGED candidate scene missing"}
+
+    var track := track_scene.instantiate() as Node3D
+    for preview_name in ["Preview_Camera", "Preview_Sun", "Preview_Environment"]:
+        var preview_node := track.get_node_or_null(preview_name)
+        if preview_node != null:
+            track.remove_child(preview_node)
+            preview_node.free()
+    _test_root.add_child(track)
+
+    var start_marker := track.get_node_or_null("Route_Markers/RaceStart") as Marker3D
+    if start_marker == null:
+        return {"error": "RaceStart marker missing"}
+
+    var config := load("res://game/resources/vehicles/rx7_fd3s.tres") as VehicleConfig
+    var model := load("res://assets/vehicles/mazda_rx7/RX7.glb") as PackedScene
+    var vehicle := VehicleController.new()
+    vehicle.name = "CanyonSpawnRX7"
+    vehicle.config = config
+    vehicle.model_scene = model
+    vehicle.input_enabled = false
+    vehicle.global_transform = start_marker.global_transform
+    _test_root.add_child(vehicle)
+
+    for _frame in range(240):
+        await physics_frame
+    var settled := vehicle.get_telemetry()
+    vehicle.set_controls(0.4, 0.0, 0.0, 0.0)
+    for _frame in range(360):
+        await physics_frame
+    var driving := vehicle.get_telemetry()
+
+    var report := {
+        "wheel_contacts": int(settled.get("wheel_contacts", 0)),
+        "settled_y": vehicle.global_position.y,
+        "speed_kmh": float(driving.get("speed_kmh", 0.0)),
+        "position": vehicle.global_position,
+        "position_finite": _is_finite_vector(vehicle.global_position),
+        "finish_marker_present": track.get_node_or_null("Route_Markers/RaceFinish") != null,
+    }
+    vehicle.queue_free()
+    track.queue_free()
+    await process_frame
+    return report
+
+
+func _validate_vehicle_report(label: String, report: Dictionary, failures: Array[String]) -> void:
+    if report.has("error"):
+        failures.append(String(report["error"]))
+        return
+    if int(report.get("settled_contacts", 0)) < 3:
+        failures.append(label + " did not settle on at least three wheels.")
+    if float(report.get("settled_y", 0.0)) < 0.35 or float(report.get("settled_y", 0.0)) > 1.0:
+        failures.append(label + " static ride height is outside the expected range.")
+    var accelerated_speed: float = float(report.get("acceleration_speed_kmh", 0.0))
+    var braked_speed: float = float(report.get("braking_speed_kmh", 0.0))
+    if accelerated_speed < 10.0:
+        failures.append(label + " acceleration was too weak.")
+    if braked_speed >= accelerated_speed:
+        failures.append(label + " service brakes did not reduce speed.")
+    if absf(float(report.get("steering_yaw_rate", 0.0))) < 0.03:
+        failures.append(label + " steering did not produce a measurable yaw response.")
+    if not bool(report.get("position_finite", false)) or not bool(report.get("velocity_finite", false)):
+        failures.append(label + " physics produced a non-finite transform or velocity.")
 
 
 func _is_finite_vector(value: Vector3) -> bool:
