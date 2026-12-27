@@ -1,11 +1,11 @@
 extends Node3D
 
-@export var follow_distance: float = 7.0
-@export var follow_height: float = 2.5
+@export var follow_distance: float = 5.8
+@export var follow_height: float = 2.2
 @export var look_ahead_distance: float = 4.0
-@export var follow_smoothing: float = 7.0
+@export var follow_smoothing: float = 8.0
 @export var base_fov: float = 70.0
-@export var maximum_fov: float = 84.0
+@export var maximum_fov: float = 76.0
 
 var target: VehicleController
 var camera: Camera3D
