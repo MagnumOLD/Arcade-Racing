@@ -243,7 +243,31 @@ def main():
                 ["XOS_BARRELYELLOW_1B_00.dae"],
                 "medium; bridge geometry aligns with a yellow-barrier cluster on the road",
             ),
+            infer_structure(
+                "TRN_CTTOUGED_WATERFALLA_01.dae",
+                ["XSS_HIKINGTRAIL_1B_00.dae", "XSS_PICNICAREA_1B_00.dae"],
+                "medium; scenic markers bracket the waterfall location along the road",
+            ),
         ] if item is not None
+    ]
+
+    shared_route_environment_assets = [
+        {
+            "dae": path.name,
+            "mesh_local_bounds": mesh_bounds(args.mesh_dir, path.name),
+            "transform_source": {
+                "position": inferred_source_position,
+                "rotationMatrix": [1, 0, 0, 0, 1, 0, 0, 0, 1],
+                "scale": [1, 1, 1],
+            },
+            "transform_godot_y_up": {
+                "position": inferred_godot_position,
+                "rotation_degrees": [0, 0, 0],
+                "scale": [1, 1, 1],
+            },
+            "confidence": "medium-high; TN_CTTOUGED meshes share a coherent local coordinate footprint around the road mesh",
+        }
+        for path in sorted(args.mesh_dir.glob("TN_CTTOUGED_*.dae"))
     ]
 
     mesh_counts = {}
@@ -288,11 +312,13 @@ def main():
         },
         "road_vs_catseye_dimension_delta_m": dimension_delta,
         "inferred_structures": inferred_structures,
+        "shared_route_environment_assets": shared_route_environment_assets,
         "notes": [
             "The 609 CTTOUGED TSStatic placements and their position/rotation/scale values come directly from the original JSON records.",
             "The CTTOUGED road DAE is not directly referenced by shapeName. Its translation is inferred from the bounding box of the 149 placed XOS_CATSEYEORANGE markers; the marker and road-mesh XY/Z dimensions closely match.",
             "The inferred road transform is high-confidence geometric registration, not a verbatim transform record from JSON.",
-            "Tunnel A/B and bridge transforms are inferred from the bounding boxes of their corresponding placed light/barrier markers; these are not direct JSON transforms.",
+            "Tunnel A/B, bridge and waterfall transforms are inferred from the bounding boxes of their corresponding placed light/barrier/scenic markers; these are not direct JSON transforms.",
+            "The 11 TN_CTTOUGED terrain, rock, stump, lookout and ramp meshes share a coherent local coordinate footprint with RD_CTTOUGED_ROAD_01 and are placed under the same inferred route-root transform; this is a geometric reconstruction, not a verbatim JSON transform.",
             "Zone scale is treated as the source zone's spatial scale; all 609 CTTOUGED placements are inside the resulting route bounds.",
             "The source info.json contains spawn point names but no world positions; the referenced Canyon_01Spawn etc. are not present in PlayerDropPoints/items.level.json."
         ],
