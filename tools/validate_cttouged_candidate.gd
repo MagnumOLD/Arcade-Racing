@@ -103,7 +103,10 @@ func _validate() -> void:
         "failures": failures,
     }
     print("CTTOUGED_CANDIDATE_VALIDATION=" + JSON.stringify(result))
-    quit(1 if not failures.is_empty() else 0)
+    var exit_code: int = 1 if not failures.is_empty() else 0
+    scene.queue_free()
+    await process_frame
+    quit(exit_code)
 
 
 func _count_nodes(node: Node, counts: Dictionary) -> void:
