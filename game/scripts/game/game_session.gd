@@ -12,6 +12,14 @@ func _ready() -> void:
     _add_key_action("pause", [KEY_ESCAPE])
     _add_key_action("reset_vehicle", [KEY_R])
 
+    _add_joy_axis_action("accelerate", JOY_AXIS_TRIGGER_RIGHT, 1.0)
+    _add_joy_axis_action("brake", JOY_AXIS_TRIGGER_LEFT, 1.0)
+    _add_joy_axis_action("steer_left", JOY_AXIS_LEFT_X, -1.0)
+    _add_joy_axis_action("steer_right", JOY_AXIS_LEFT_X, 1.0)
+    _add_joy_button_action("handbrake", JOY_BUTTON_A)
+    _add_joy_button_action("pause", JOY_BUTTON_START)
+    _add_joy_button_action("reset_vehicle", JOY_BUTTON_Y)
+
 
 func _add_key_action(action_name: StringName, key_codes: Array) -> void:
     if not InputMap.has_action(action_name):
@@ -21,3 +29,23 @@ func _add_key_action(action_name: StringName, key_codes: Array) -> void:
         event.physical_keycode = int(key_code)
         if not InputMap.action_has_event(action_name, event):
             InputMap.action_add_event(action_name, event)
+
+
+func _add_joy_axis_action(action_name: StringName, axis: int, axis_value: float) -> void:
+    if not InputMap.has_action(action_name):
+        InputMap.add_action(action_name, 0.2)
+    var event := InputEventJoypadMotion.new()
+    event.axis = axis
+    event.axis_value = axis_value
+    if not InputMap.action_has_event(action_name, event):
+        InputMap.action_add_event(action_name, event)
+
+
+func _add_joy_button_action(action_name: StringName, button_index: int) -> void:
+    if not InputMap.has_action(action_name):
+        InputMap.add_action(action_name, 0.2)
+    var event := InputEventJoypadButton.new()
+    event.button_index = button_index
+    event.pressed = true
+    if not InputMap.action_has_event(action_name, event):
+        InputMap.action_add_event(action_name, event)
