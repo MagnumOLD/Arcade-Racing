@@ -72,13 +72,12 @@ func _build() -> void:
         float(road_position_array[2])
     )
 
-    var road_instance := _instantiate_dae(ROAD_SCENE)
-    if road_instance == null:
+    var loaded_road := _instantiate_dae(ROAD_SCENE)
+    if loaded_road == null:
         _fail("Could not instantiate CTTOUGED road DAE")
         return
-    road_instance.name = "CTTOUGED_Road"
+    var road_instance := _unpack_dae_instance(loaded_road, "CTTOUGED_Road", root)
     road_instance.position = road_position
-    root.add_child(road_instance)
     _process_collision_meshes(road_instance, true, 1, 1.0, root)
     _mark_road_collision_as_drivable(road_instance)
 
@@ -116,13 +115,12 @@ func _build() -> void:
     for group_spec in group_specs:
         var group_name := String(group_spec.get("name", ""))
         var group_path := String(group_spec.get("path", ""))
-        var group_instance := _instantiate_dae(group_path)
-        if group_instance == null:
+        var loaded_group := _instantiate_dae(group_path)
+        if loaded_group == null:
             stats["missing_meshes"].append(group_path)
             continue
-        group_instance.name = group_name
+        var group_instance := _unpack_dae_instance(loaded_group, group_name, environment_root)
         group_instance.position = Vector3(0.0, 148.0, 0.0)
-        environment_root.add_child(group_instance)
 
         var group_mesh_nodes := group_instance.find_children("*", "MeshInstance3D", true, false)
         var group_mesh_count := group_mesh_nodes.size()
@@ -252,14 +250,17 @@ func _build() -> void:
         if shape_path.is_empty():
             continue
         var resource_path := "res://Meshes/" + shape_path
-        var instance := _instantiate_dae(resource_path)
-        if instance == null:
+        var loaded_prop := _instantiate_dae(resource_path)
+        if loaded_prop == null:
             stats["missing_meshes"].append(resource_path)
             continue
 
-        instance.name = String(placement.get("name", shape_path))
+        var instance := _unpack_dae_instance(
+            loaded_prop,
+            String(placement.get("name", shape_path)),
+            props_root
+        )
         instance.transform = _placement_transform(placement)
-        props_root.add_child(instance)
         _process_collision_meshes(instance, false, 2, 0.85, root)
         stats["placements_instantiated"] += 1
 
@@ -521,6 +522,20 @@ func _create_combined_group_collision(group_instance: Node3D, body_name: String,
     return int(faces.size() / 3)
 
 
+func _unpack_dae_instance(instance: Node3D, instance_name: String, parent: Node3D) -> Node3D:
+    var wrapper := Node3D.new()
+    wrapper.name = instance_name
+    wrapper.transform = instance.transform
+    wrapper.visible = instance.visible
+    wrapper.top_level = instance.top_level
+    parent.add_child(wrapper)
+    for child in instance.get_children():
+        instance.remove_child(child)
+        wrapper.add_child(child)
+    instance.free()
+    return wrapper
+
+
 func _get_transform_relative_to_root(node: Node3D, root_node: Node3D) -> Transform3D:
     var result := Transform3D.IDENTITY
     var current: Node = node
@@ -556,9 +571,7 @@ func _mesh_max_dimension(mesh: Mesh) -> float:
 func _set_owner_recursive(node: Node, owner_root: Node) -> void:
     for child in node.get_children():
         child.owner = owner_root
-        # Preserve imported PackedScene internals as nested instances; only pack the instance root.
-        if child.scene_file_path.is_empty():
-            _set_owner_recursive(child, owner_root)
+        _set_owner_recursive(child, owner_root)
 
 
 func _count_visual_meshes(node: Node) -> void:
