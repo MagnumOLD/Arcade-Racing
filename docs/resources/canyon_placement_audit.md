@@ -62,3 +62,15 @@ The full per-object canyon placement data remains unresolved. A new search of th
 Следовательно, ранее присвоенная всем 11 shared environment assets confidence `medium-high` была завышена: совпадение локальных bounds с road origin не подтверждает индивидуальные world transforms. Все 11 объектов исключены из candidate scene до получения проверенных placements. Не использовать общий road translation как замену исходным transforms.
 
 Доступный archive index содержит только пути/размеры и не позволяет восстановить transforms. Полный `nfsc.zip` в текущем рабочем контексте не подтверждён как доступный и проверенный архив. Не подменять отсутствующие placements предположениями.
+
+## 2026-12-27: дополнительная проверка исходного рельефа и растительности
+
+Проверены все файлы JSON из уже сохранённого пакета nfsc-canyon-route-source-assets.zip, включая корневые main.level.json, nfsc.forest.json и main.forestbrushes.json.
+
+- main.level.json содержит TerrainBlock с именем theTerrain, исходной позицией [-512, -512, 100], maxHeight: 120 и ссылкой levels/nfsc/theTerrain.ter.
+- Сам файл theTerrain.ter отсутствует в пакете. Его нет и в восстановленном nfsc-archive-index.zip: индекс содержит DAE, DDS, JSON, PNG и JPG, но не содержит файлов TER. Поэтому штатный исходный heightmap/terrain block восстановить из имеющихся данных нельзя.
+- nfsc.forest.json содержит только 18 экземпляров растительности: 11 tro_bush_small и 7 tro_tree_1_bush_large. Их координаты лежат примерно в диапазонах X [-73.82, -53.23], Y [-60.17, -31.21], Z [123.40, 123.99] и не совпадают с мировыми координатами CTTOUGED route bounds (X примерно [-4115, -2332], Y [11757, 12914] в исходной системе). Эти 18 записей нельзя выдавать за размещение растительности вдоль Canyon.
+- main.forestbrushes.json содержит только определения кистей/типов растительности, а не мировые точки размещения.
+- В текущем canyon source package по-прежнему подтверждены 609 точных TSStatic placements, 137 PointLight placements и 4 структуры с выведенными по маркерам transforms. 11 отдельных TN_CTTOUGED terrain/rock/stump/lookout/ramp meshes имеют геометрию и текстуры, но индивидуальные исходные world transforms отсутствуют; общая трансляция уже проверена и отклонена из-за пересечения с дорогой.
+
+**Вывод:** восстановление доступного набора точных объектов можно продолжать, но полный исходный рельеф и точную расстановку 11 крупных объектов по текущим архивам восстановить нельзя. Не размещать их приблизительно и не подменять отсутствующий theTerrain.ter искусственным рельефом. Для завершения этого участка нужен исходный levels/nfsc/theTerrain.ter и исходные per-object transforms этих 11 мешей (либо полный экспорт, содержащий эти данные).
