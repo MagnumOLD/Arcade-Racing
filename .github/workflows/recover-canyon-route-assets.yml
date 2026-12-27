@@ -73,7 +73,6 @@ jobs:
           config_version=5
           [application]
           config/name="Arcade Racing CTTOUGED Canyon Candidate"
-          run/main_scene="res://CTTOUGED_candidate.tscn"
           [rendering]
           renderer/rendering_method="gl_compatibility"
           EOF
@@ -122,6 +121,14 @@ jobs:
             --script res://tools/validate_cttouged_candidate.gd \
             2>&1 | tee canyon-route-recovery/reports/candidate-validation.log
           grep -q 'CTTOUGED_CANDIDATE_VALIDATION=' canyon-route-recovery/reports/candidate-validation.log
+          cat > /tmp/cttouged-test/project.godot <<'EOF'
+          config_version=5
+          [application]
+          config/name="Arcade Racing CTTOUGED Canyon Candidate"
+          run/main_scene="res://CTTOUGED_candidate.tscn"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
             --headless --path /tmp/cttouged-test --quit-after 3 \
             2>&1 | tee canyon-route-recovery/reports/candidate-scene-launch.log
