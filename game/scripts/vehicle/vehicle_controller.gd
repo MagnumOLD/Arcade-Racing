@@ -528,7 +528,7 @@ func _update_powertrain(
             current_gear -= 1
             _shift_timer = config.shift_time_s
 
-    var engine_torque: float = config.torque_at_rpm(engine_rpm) * throttle_input
+    var engine_torque: float = config.torque_at_rpm(engine_rpm) * throttle_input * config.engine_torque_multiplier
     if throttle_input < 0.05 and absf(average_driven_omega) > 1.0:
         engine_torque -= signf(average_driven_omega) * config.engine_braking_nm
     var shift_factor: float = 0.15 if _shift_timer > 0.0 else 1.0
