@@ -9,8 +9,21 @@ var stats := {
     "placements_instantiated": 0,
     "inferred_structures_expected": 0,
     "inferred_structures_instantiated": 0,
+    "original_structures_expected": 0,
+    "original_structures_instantiated": 0,
     "shared_environment_expected": 0,
     "shared_environment_instantiated": 0,
+    "shared_environment_excluded": 0,
+    "original_environment_groups_expected": 0,
+    "original_environment_groups_instantiated": 0,
+    "original_environment_mesh_instances": 0,
+    "original_environment_collision_bodies": 0,
+    "original_environment_collision_triangles": 0,
+    "original_environment_offset_godot_y_up": [0.0, 148.0, 0.0],
+    "environment_group_mesh_counts": {},
+    "vegetation_mesh_instances": 0,
+    "barrier_mesh_instances": 0,
+    "road_marking_mesh_instances": 0,
     "route_lights_expected": 0,
     "route_lights_instantiated": 0,
     "route_markers_expected": 0,
@@ -466,7 +479,7 @@ func _create_combined_group_collision(group_instance: Node3D, body_name: String,
         for surface_index in range(mesh.get_surface_count()):
             var arrays := mesh.surface_get_arrays(surface_index)
             var vertices = arrays[Mesh.ARRAY_VERTEX]
-            if not vertices is PackedVector3Array or vertices.size() < 3:
+            if not (vertices is PackedVector3Array) or vertices.size() < 3:
                 continue
             var indices = arrays[Mesh.ARRAY_INDEX]
             if indices is PackedInt32Array and indices.size() >= 3:
