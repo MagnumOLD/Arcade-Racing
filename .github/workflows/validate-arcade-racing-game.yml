@@ -114,7 +114,7 @@ jobs:
         run: |
           set -euo pipefail
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
-            --headless --path . --script res://game/scripts/testing/gameplay_startup_test.gd \
+            --headless --path . res://game/scenes/testing/gameplay_startup_test.tscn \
             2>&1 | tee reports/gameplay-startup-test.log
           grep -q 'ARCADE_RACING_GAMEPLAY_STARTUP_PASS' reports/gameplay-startup-test.log
 
