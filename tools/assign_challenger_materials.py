@@ -73,6 +73,8 @@ def _make_material(loader, name, base_texture=None, mask_texture=None,
     if base_node:
         base_node.location = (-700, 180)
         color_output = base_node.outputs["Color"]
+        # Direct alpha wiring lets the glTF exporter embed baked RGBA maps.
+        links.new(base_node.outputs["Alpha"], shader.inputs["Alpha"])
 
     # Overlay decals/badges using their own alpha channel or a separate mask.
     x = -420
@@ -180,11 +182,7 @@ def apply_challenger_materials(mesh_objects, texture_dir):
     loader = TextureLoader(texture_dir)
     mats = {
         "BodyPaint": _make_material(
-            loader, "Challenger_BodyPaint", "CHALLENGERN SKIN.tga",
-            overlays=(
-                ("CHALLENGERN DECALS.tga", "__luminance__"),
-                ("CHALLENGERN BADGING.tga", "CHALLENGERN BADGING MASK.tga"),
-            ),
+            loader, "Challenger_BodyPaint", "challenger_bodypaint.png",
             normal_texture="CHALLENGERN BADGING NORMAL.tga",
             metallic=0.12, roughness=0.34,
         ),
@@ -194,28 +192,25 @@ def apply_challenger_materials(mesh_objects, texture_dir):
                                            "CHALLENGERN BRAKELIGHT.tga",
                                            metallic=0.08, roughness=0.38),
         "BacklightGlass": _make_material(loader, "Challenger_BacklightGlass",
-                                         "CHALLENGERN BRAKELIGHT GLASS.tga",
-                                         "CHALLENGERN BRAKELIGHT MASK.tga",
-                                         metallic=0.0, roughness=0.22, alpha=0.72),
+                                         "challenger_backlight_glass.png",
+                                         metallic=0.0, roughness=0.22),
         "HeadlightHousing": _make_material(loader, "Challenger_HeadlightHousing",
                                            "CHALLENGERN HEADLIGHT.tga",
                                            metallic=0.22, roughness=0.32),
         "HeadlightGlass": _make_material(loader, "Challenger_HeadlightGlass",
-                                         "CHALLENGERN HEADLIGHT GLASS.tga",
-                                         "CHALLENGERN HEADLIGHT MASK.tga",
-                                         metallic=0.0, roughness=0.16, alpha=0.68),
+                                         "challenger_headlight_glass.png",
+                                         metallic=0.0, roughness=0.16),
         "Window": _make_material(loader, "Challenger_Window",
-                                 "WINDOW FRONT.tga", "WINDOW FRONT MASK.tga",
-                                 metallic=0.0, roughness=0.18, alpha=0.34),
+                                 "challenger_window.png",
+                                 metallic=0.0, roughness=0.18),
         "RearGlass": _make_material(loader, "Challenger_RearGlass",
-                                    "WINDOW FRONT.tga", "WINDOW FRONT MASK.tga",
-                                    overlays=(("WDEFROST.tga", "__luminance__"),),
-                                    metallic=0.0, roughness=0.18, alpha=0.34),
+                                    "challenger_rear_glass.png",
+                                    metallic=0.0, roughness=0.18),
         "DoorLine": _make_material(loader, "Challenger_DoorLine",
-                                   "DOORLINE.tga", "DOORLINE MASK.tga",
+                                   "challenger_doorline.png",
                                    metallic=0.0, roughness=0.62),
         "Driver": _make_material(loader, "Challenger_Driver",
-                                 "DRIVER.tga", "DRIVER CUTOUT.tga",
+                                 "challenger_driver.png",
                                  metallic=0.0, roughness=0.78),
         "Interior": _make_material(loader, "Challenger_Interior",
                                    "CHALLENGERN INTERIOR.tga",
