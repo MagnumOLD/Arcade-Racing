@@ -240,7 +240,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          & (Resolve-Path "build/Arcade Racing.exe") --headless --log-file "reports/windows-exported-runtime.log" -- --arcade-self-test
+          & (Resolve-Path "build/Arcade Racing.exe") --headless --log-file (Join-Path (Get-Location).Path "reports/windows-exported-runtime.log") -- --arcade-self-test
           $runtimeExitCode = $LASTEXITCODE
           if (-not (Test-Path "reports/windows-exported-runtime.log")) { throw "Exported Windows runtime did not produce its diagnostic log." }
           $runtimeLog = Get-Content "reports/windows-exported-runtime.log" -Raw
