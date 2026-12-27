@@ -91,8 +91,49 @@ def parse_geometry(g):
                 if p.text:
                     n=len(np.fromstring(p.text,sep=" ",dtype=np.int64))//stride
                     tri_count += max(0,n-2)
+    # Decode COLLADA vertex indices so surface orientation can be measured in world space.
+    triangle_indices = []
+    vertex_offset = None
+    vertices_element = mesh.find("c:vertices", NS)
+    if vertices_element is not None:
+        for inp in vertices_element.findall("c:input", NS):
+            if inp.attrib.get("semantic") == "POSITION":
+                position_source_id = inp.attrib.get("source", "").lstrip("#")
+                break
+    for prim in list(mesh):
+        kind = prim.tag.rsplit("}",1)[-1]
+        if kind not in ("triangles","polylist","polygons"): continue
+        ins = prim.findall("c:input", NS)
+        stride = max([int(i.attrib.get("offset","0")) for i in ins]+[0])+1
+        vertex_offset = next((int(i.attrib.get("offset","0")) for i in ins if i.attrib.get("semantic")=="VERTEX"),None)
+        if vertex_offset is None: continue
+        def add_polygon(poly):
+            if len(poly) >= 3:
+                for j in range(1,len(poly)-1):
+                    triangle_indices.append((int(poly[0]),int(poly[j]),int(poly[j+1])))
+        if kind == "triangles":
+            for pe in prim.findall("c:p",NS):
+                if pe.text:
+                    records=np.fromstring(pe.text,sep=" ",dtype=np.int64).reshape((-1,stride))
+                    vi=records[:,vertex_offset]
+                    for j in range(0,len(vi)-2,3):
+                        triangle_indices.append((int(vi[j]),int(vi[j+1]),int(vi[j+2])))
+        elif kind == "polylist":
+            pe=prim.find("c:p",NS); ve=prim.find("c:vcount",NS)
+            if pe is not None and pe.text and ve is not None and ve.text:
+                records=np.fromstring(pe.text,sep=" ",dtype=np.int64).reshape((-1,stride))
+                vi=records[:,vertex_offset]; counts=np.fromstring(ve.text,sep=" ",dtype=np.int64)
+                cursor=0
+                for count in counts:
+                    add_polygon(vi[cursor:cursor+int(count)]); cursor+=int(count)
+        else:
+            for pe in prim.findall("c:p",NS):
+                if pe.text:
+                    records=np.fromstring(pe.text,sep=" ",dtype=np.int64).reshape((-1,stride))
+                    add_polygon(records[:,vertex_offset])
     return {"id":g.attrib.get("id",""),"name":g.attrib.get("name",""),"positions":pos,
-            "triangles":int(tri_count),"material_symbols":symbols}
+            "triangles":int(tri_count),"triangle_indices":np.asarray(triangle_indices,dtype=np.int32).reshape((-1,3)),
+            "material_symbols":symbols}
 
 def node_instances(node, parent, group, geoms, rows):
     world = parent @ matrix_for(node)
@@ -102,6 +143,21 @@ def node_instances(node, parent, group, geoms, rows):
         if g is None: continue
         p=g["positions"]
         worldp=p @ world[:3,:3].T + world[:3,3]
+        tri_idx=g["triangle_indices"]
+        horizontal_area=0.0; total_surface_area=0.0; horizontal_triangles=0
+        if tri_idx.size:
+            valid=tri_idx.max(axis=1)<len(worldp)
+            tri_idx=tri_idx[valid]
+            a0=worldp[tri_idx[:,0]]; a1=worldp[tri_idx[:,1]]; a2=worldp[tri_idx[:,2]]
+            normals=np.cross(a1-a0,a2-a0)
+            lengths=np.linalg.norm(normals,axis=1)
+            areas=lengths*0.5
+            nz=np.abs(normals[:,2])/np.maximum(lengths,1e-12)
+            total_surface_area=float(areas.sum())
+            horizontal_mask=nz>=0.80
+            horizontal_area=float(areas[horizontal_mask].sum())
+            horizontal_triangles=int(horizontal_mask.sum())
+        horizontal_area_ratio=horizontal_area/max(total_surface_area,1e-12)
         lo=worldp.min(axis=0); hi=worldp.max(axis=0); dims=hi-lo
         footprint=float(dims[0]*dims[1])
         node_name=name; geom_name=g["name"]
@@ -124,6 +180,8 @@ def node_instances(node, parent, group, geoms, rows):
             "max_x":float(hi[0]),"max_y":float(hi[1]),"max_z":float(hi[2]),
             "size_x":float(dims[0]),"size_y":float(dims[1]),"size_z":float(dims[2]),
             "xy_footprint":footprint,"vertical_aspect":aspect,
+            "surface_area":total_surface_area,"horizontal_surface_area":horizontal_area,
+            "horizontal_surface_area_ratio":horizontal_area_ratio,"horizontal_triangles":horizontal_triangles,
             "name_terrain_hit":name_hit,"material_terrain_hit":mat_hit,
             "broad_surface_candidate":broad,
             "material_symbols":";".join(g["material_symbols"]),
