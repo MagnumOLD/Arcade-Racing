@@ -44,6 +44,7 @@ extends Resource
 @export var tire_slide_angle_rad: float = 0.55
 @export var tire_peak_slip_ratio: float = 0.12
 @export var tire_slide_slip_ratio: float = 0.65
+@export_range(0.0, 1.0, 0.01) var traction_control_strength: float = 0.72
 @export var wheel_inertia_kg_m2: float = 1.25
 
 @export_group("Steering and Brakes")
