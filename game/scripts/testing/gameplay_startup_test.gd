@@ -191,6 +191,7 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
     for _frame in range(360):
         await get_tree().physics_frame
     var driving := vehicle.get_telemetry() if vehicle != null else {}
+    var camera_distance_m := camera.global_position.distance_to(vehicle.global_position) if camera != null and vehicle != null else INF
 
     var finish_marker := track.get_node_or_null("Route_Markers/RaceFinish") as Marker3D if track != null else null
     if vehicle != null and finish_marker != null:
@@ -218,7 +219,7 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
         "camera_created": camera != null,
         "camera_current": camera.current if camera != null else false,
         "camera_fov": camera.fov if camera != null else 0.0,
-        "camera_distance_m": camera.global_position.distance_to(vehicle.global_position) if camera != null and vehicle != null else INF,
+        "camera_distance_m": camera_distance_m,
         "hud_created": hud != null,
         "audio_player_created": audio_player != null,
         "audio_playing": audio_player.playing if audio_player != null else false,
