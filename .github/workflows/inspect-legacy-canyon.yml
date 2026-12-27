@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: resource-preparation
-          token: \${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -38,7 +38,7 @@ jobs:
           path: /tmp/canyon-route-source
           repository: MagnumOLD/Arcade-Racing
           run-id: 52032724468
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download legacy Canyon_03 scene export
         shell: bash
