@@ -34,7 +34,7 @@ jobs:
           name: nfsc-canyon-route-godot-candidate
           path: /tmp/canyon-package
           repository: MagnumOLD/Arcade-Racing
-          run-id: 52076642649
+          run-id: 52137355265
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download processed vehicle models
@@ -148,7 +148,7 @@ jobs:
           - The 11 shared terrain/rock/stump/lookout/ramp meshes are excluded until their individual original transforms are recovered; a shared-root guess caused TN_CTTOUGED_STUMP_06 to intersect the road.
           - The road uses its original Colmesh as the sole drivable collision surface; the duplicate generated road collider has been removed.
           - The 149 catseye placements are converted into road-mesh cross-section centerline waypoints for navigation reference; raw marker positions are not consistently centered on the road. Full-route driving is verified manually in the Windows build.
-          - RaceStart and RaceFinish are anchored to the recovered road centerline.
+          - RaceStart and RaceFinish are anchored to the recovered road centerline, with the original route direction reversed.
           - Mazda RX-7 FD3S model with generated UVs and preserved wheel pivots.
           - Dodge Challenger Concept model imported from the original MAX scene, with restored/baked texture maps and four wheel pivots.
           - Custom RigidBody3D four-wheel vehicle controller with traction control, configurable vehicle profiles, third-person chase camera, procedural engine/tire/wind audio, menu, race HUD and finish trigger.
