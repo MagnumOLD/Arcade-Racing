@@ -146,7 +146,7 @@ jobs:
           - RaceStart and RaceFinish markers inferred from the two ends of the ordered catseye route chain.
           - 11 TN_CTTOUGED terrain/rock/stump/lookout/ramp meshes sharing the road's inferred local route root.
           - Tunnel A, Tunnel B, bridge and waterfall structures placed from corresponding marker clusters.
-          - Collision meshes are taken from the source Colmesh nodes; duplicate Colmesh render geometry is removed.
+          - A full concave collision shape is generated from the actual CTTOUGED road mesh; source Colmesh geometry supplies collision for props and structures, with duplicate Colmesh render geometry removed.
 
           ## Transform confidence
           - The 609 TSStatic and 137 PointLight transforms are copied directly from source JSON.
