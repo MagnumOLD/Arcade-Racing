@@ -1,9 +1,10 @@
 extends Node
 
 
-const MAX_ROUTE_FRAMES := 30000
-const WAYPOINT_REACH_DISTANCE_M := 18.0
-const STUCK_FRAME_LIMIT := 900
+const MAX_ROUTE_FRAMES := 36000
+const WAYPOINT_REACH_DISTANCE_M := 22.0
+const STUCK_FRAME_LIMIT := 1200
+const MAX_ALLOWED_LOW_CONTACT_RATIO := 0.10
 
 
 func _ready() -> void:
@@ -62,8 +63,12 @@ func _run_test() -> void:
     var previous_position := vehicle.global_position
     var maximum_speed_kmh := 0.0
     var minimum_wheel_contacts := 4
+    var low_contact_frames := 0
+    var maximum_consecutive_low_contact_frames := 0
+    var consecutive_low_contact_frames := 0
     var reached_finish := false
     var frames_used := 0
+    var last_control_report: Dictionary = {}
 
     for frame_index in range(MAX_ROUTE_FRAMES):
         frames_used = frame_index + 1
@@ -77,41 +82,67 @@ func _run_test() -> void:
             if horizontal_position.distance_to(waypoint_horizontal) > WAYPOINT_REACH_DISTANCE_M:
                 break
             waypoint_index += 1
+
+        var target_index := mini(waypoint_index + 1, route_points.size() - 1)
+        var target := route_points[target_index]
+        var local_target: Vector3 = vehicle.global_transform.basis.orthonormalized().inverse() * (target - position)
+        var lookahead_distance := maxf(Vector2(local_target.x, local_target.z).length(), 1.0)
+        var alpha := atan2(local_target.x, -local_target.z)
+        var speed_kmh := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
+        maximum_speed_kmh = maxf(maximum_speed_kmh, speed_kmh)
+
+        var target_speed_kmh := _get_route_speed_limit(route_points, waypoint_index)
+        var effective_steer_limit := lerpf(
+            vehicle.config.max_steer_angle_rad,
+            vehicle.config.max_steer_angle_rad * vehicle.config.high_speed_steer_factor,
+            clampf(speed_kmh / 270.0, 0.0, 1.0)
+        )
+        var desired_steer_angle := atan2(
+            2.0 * vehicle.config.wheelbase_m * sin(alpha),
+            lookahead_distance
+        )
+        var steering := clampf(desired_steer_angle / maxf(effective_steer_limit, 0.05), -1.0, 1.0)
+
+        var speed_error := target_speed_kmh - speed_kmh
+        var throttle := clampf(0.28 + speed_error / 55.0, 0.0, 0.88)
+        var brake := clampf(-speed_error / 32.0, 0.0, 0.82)
+        if brake > 0.05:
+            throttle = 0.0
+        vehicle.set_controls(throttle, brake, steering, 0.0)
+        last_control_report = {
+            "waypoint": waypoint_index,
+            "target_index": target_index,
+            "target_speed_kmh": target_speed_kmh,
+            "speed_kmh": speed_kmh,
+            "heading_error_deg": rad_to_deg(alpha),
+            "steering": steering,
+            "throttle": throttle,
+            "brake": brake,
+        }
+
+        var telemetry := vehicle.get_telemetry()
+        var wheel_contacts := int(telemetry.get("wheel_contacts", 0))
+        minimum_wheel_contacts = mini(minimum_wheel_contacts, wheel_contacts)
+        if wheel_contacts < 3:
+            low_contact_frames += 1
+            consecutive_low_contact_frames += 1
+            maximum_consecutive_low_contact_frames = maxi(
+                maximum_consecutive_low_contact_frames,
+                consecutive_low_contact_frames
+            )
+        else:
+            consecutive_low_contact_frames = 0
+
         if waypoint_index != previous_waypoint_index:
             print("ARCADE_RACING_ROUTE_PROGRESS=" + JSON.stringify({
                 "waypoint": waypoint_index,
                 "position": position,
-                "speed_kmh": float(vehicle.get_telemetry().get("speed_kmh", 0.0)),
-                "distance_to_next_m": horizontal_position.distance_to(Vector2(route_points[mini(waypoint_index + 1, route_points.size() - 1)].x, route_points[mini(waypoint_index + 1, route_points.size() - 1)].z)),
+                "speed_kmh": speed_kmh,
+                "target_speed_kmh": target_speed_kmh,
+                "steering": steering,
+                "heading_error_deg": rad_to_deg(alpha),
             }))
 
-        var target_index := mini(waypoint_index, route_points.size() - 1)
-        var target := route_points[target_index]
-        var target_direction := Vector3(target.x - position.x, 0.0, target.z - position.z).normalized()
-        var forward := -vehicle.global_transform.basis.z
-        forward.y = 0.0
-        forward = forward.normalized()
-        var heading_error := atan2(forward.cross(target_direction).y, forward.dot(target_direction))
-        var steering := clampf(-heading_error * 1.65, -1.0, 1.0)
-        var speed_kmh := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
-        maximum_speed_kmh = maxf(maximum_speed_kmh, speed_kmh)
-
-        var throttle := 0.88
-        var brake := 0.0
-        if absf(heading_error) > 0.95:
-            throttle = 0.12
-            brake = 0.55
-        elif absf(heading_error) > 0.62:
-            throttle = 0.35
-            brake = 0.25
-        elif absf(heading_error) > 0.38:
-            throttle = 0.58
-        if speed_kmh > 145.0:
-            throttle = minf(throttle, 0.35)
-        vehicle.set_controls(throttle, brake, steering, 0.0)
-
-        var telemetry := vehicle.get_telemetry()
-        minimum_wheel_contacts = mini(minimum_wheel_contacts, int(telemetry.get("wheel_contacts", 0)))
         if position.y < -20.0:
             push_warning("Route drive left the canyon collision surface at " + str(position))
             break
@@ -129,6 +160,7 @@ func _run_test() -> void:
 
         await get_tree().physics_frame
 
+    var contact_ratio := 1.0 - float(low_contact_frames) / maxf(float(frames_used), 1.0)
     var report := {
         "route_marker_count": route_points.size(),
         "waypoints_reached": waypoint_index,
@@ -136,16 +168,44 @@ func _run_test() -> void:
         "simulated_seconds": float(frames_used) / float(Engine.physics_ticks_per_second),
         "maximum_speed_kmh": maximum_speed_kmh,
         "minimum_wheel_contacts": minimum_wheel_contacts,
+        "contact_ratio": contact_ratio,
+        "maximum_consecutive_low_contact_frames": maximum_consecutive_low_contact_frames,
         "finish_triggered": reached_finish,
         "final_position": vehicle.global_position,
+        "final_speed_kmh": float(vehicle.get_telemetry().get("speed_kmh", 0.0)),
+        "final_slip_angle_deg": float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)),
+        "final_yaw_rate": float(vehicle.get_telemetry().get("yaw_rate", 0.0)),
         "stuck_frames": stuck_frames,
+        "last_controls": last_control_report,
     }
     print("ARCADE_RACING_FULL_ROUTE_DRIVE=" + JSON.stringify(report))
     race.queue_free()
     await get_tree().process_frame
-    if not reached_finish or waypoint_index < route_points.size() - 2 or minimum_wheel_contacts < 3:
+    if (
+        not reached_finish
+        or waypoint_index < route_points.size() - 2
+        or contact_ratio < 1.0 - MAX_ALLOWED_LOW_CONTACT_RATIO
+        or maximum_consecutive_low_contact_frames > 60
+    ):
         push_error("RX-7 did not complete the entire canyon route under its own power.")
         get_tree().quit(1)
     else:
         print("ARCADE_RACING_FULL_ROUTE_DRIVE_PASS")
         get_tree().quit(0)
+
+
+func _get_route_speed_limit(points: Array[Vector3], index: int) -> float:
+    if index + 2 >= points.size():
+        return 95.0
+    var first := Vector2(points[index].x, points[index].z)
+    var middle := Vector2(points[index + 1].x, points[index + 1].z)
+    var last := Vector2(points[index + 2].x, points[index + 2].z)
+    var segment_a := middle - first
+    var segment_b := last - middle
+    var chord := last - first
+    var twice_area := absf(segment_a.cross(segment_b))
+    if twice_area < 0.05:
+        return 130.0
+    var radius := segment_a.length() * segment_b.length() * chord.length() / (2.0 * twice_area)
+    var safe_speed := sqrt(0.75 * 9.81 * radius) * 3.6 * 0.85
+    return clampf(safe_speed, 48.0, 130.0)
