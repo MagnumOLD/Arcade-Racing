@@ -37,6 +37,7 @@ func _build() -> void:
 
     var root := Node3D.new()
     root.name = "CTTOUGED_Canyon"
+    get_root().add_child(root)
 
     var road_data: Dictionary = parsed.get("inferred_road_transform_godot_y_up", {})
     var road_position_array: Array = road_data.get("position", [])
@@ -138,7 +139,8 @@ func _build() -> void:
 
     print("CTTOUGED_CANDIDATE_BUILD=" + JSON.stringify(report))
     var failed := not stats["missing_meshes"].is_empty() or stats["placements_instantiated"] != stats["placements_expected"]
-    root.free()
+    root.queue_free()
+    await process_frame
     quit(1 if failed else 0)
 
 
