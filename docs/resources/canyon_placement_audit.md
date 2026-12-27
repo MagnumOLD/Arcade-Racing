@@ -74,3 +74,10 @@ The full per-object canyon placement data remains unresolved. A new search of th
 - В текущем canyon source package по-прежнему подтверждены 609 точных TSStatic placements, 137 PointLight placements и 4 структуры с выведенными по маркерам transforms. 11 отдельных TN_CTTOUGED terrain/rock/stump/lookout/ramp meshes имеют геометрию и текстуры, но индивидуальные исходные world transforms отсутствуют; общая трансляция уже проверена и отклонена из-за пересечения с дорогой.
 
 **Вывод:** восстановление доступного набора точных объектов можно продолжать, но полный исходный рельеф и точную расстановку 11 крупных объектов по текущим архивам восстановить нельзя. Не размещать их приблизительно и не подменять отсутствующий theTerrain.ter искусственным рельефом. Для завершения этого участка нужен исходный levels/nfsc/theTerrain.ter и исходные per-object transforms этих 11 мешей (либо полный экспорт, содержащий эти данные).
+
+
+## Superseding correction — placement data recovered
+
+The earlier statement that the 11 large TN meshes had no individual world transforms is superseded. The original Canyon_03 COLLADA group DAE files contain the individual node matrices and geometry placements. The 11 asset families are recovered as 501 geometry chunks inside the TN group. Their placement is registered to the current CTTOUGED route by 149 matching catseye markers, using a source Z offset of +148 m (Godot Y +148 m).
+
+The original bridge, Tunnel A, Tunnel B and waterfall are also present in TN and replace the four inferred structures. The complete evidence, per-node manifest and group selection are in [canyon03_recovery_report.md](canyon03_recovery_report.md) and [canyon03_transform_manifest.csv](canyon03_transform_manifest.csv).
