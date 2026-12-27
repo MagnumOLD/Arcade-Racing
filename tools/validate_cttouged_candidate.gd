@@ -33,6 +33,7 @@ func _validate() -> void:
         return
     root.add_child(scene)
     await process_frame
+    await physics_frame
 
     var props := scene.get_node_or_null("JSON_Placed_Props")
     var road := scene.get_node_or_null("CTTOUGED_Road")
@@ -100,6 +101,10 @@ func _validate() -> void:
     if counts["collisions"] < 1 or counts["bodies"] < 1:
         failures.append("Road/prop collision shapes were not generated")
 
+    var route_surface_report := _validate_route_surface_coverage(scene)
+    if float(route_surface_report.get("coverage_ratio", 0.0)) < 0.95:
+        failures.append("Route markers are not covered by the generated drivable road surface")
+
     var result := {
         "scene_loaded": true,
         "json_props_expected": expected,
@@ -108,6 +113,7 @@ func _validate() -> void:
         "collision_shapes": counts["collisions"],
         "static_bodies": counts["bodies"],
         "road_surface_collision_shapes": road_collision_count,
+        "route_surface_coverage": route_surface_report,
         "road_node_present": road != null,
         "inferred_structures_expected": structures_expected,
         "inferred_structures_in_scene": structures_count,
@@ -136,3 +142,79 @@ func _count_nodes(node: Node, counts: Dictionary) -> void:
         counts["bodies"] += 1
     for child in node.get_children():
         _count_nodes(child, counts)
+
+
+func _validate_route_surface_coverage(scene: Node3D) -> Dictionary:
+    var audit_path := "res://reports/canyon-route-json-audit.json"
+    if not FileAccess.file_exists(audit_path):
+        return {"coverage_ratio": 0.0, "error": "Canyon route audit JSON is missing."}
+    var audit = JSON.parse_string(FileAccess.get_file_as_string(audit_path))
+    if not audit is Dictionary:
+        return {"coverage_ratio": 0.0, "error": "Canyon route audit JSON is invalid."}
+
+    var markers: Array[Dictionary] = []
+    for placement in audit.get("route_placements", []):
+        if placement is Dictionary and String(placement.get("shapeName", "")).to_upper().contains("CATSEYEORANGE"):
+            markers.append(placement)
+    var path_order: Array = audit.get("route_spawn_points", {}).get("catseye_path_order", [])
+    if path_order.is_empty():
+        return {"coverage_ratio": 0.0, "error": "Catseye route order is missing."}
+
+    var space := scene.get_world_3d().direct_space_state
+    var road_hits := 0
+    var miss_indices: Array[int] = []
+    var max_abs_vertical_offset_m := 0.0
+    var offsets: Array[float] = []
+    for marker_index_value in path_order:
+        var marker_index := int(marker_index_value)
+        if marker_index < 0 or marker_index >= markers.size():
+            miss_indices.append(marker_index)
+            continue
+        var source_position: Array = markers[marker_index].get("position", [])
+        if source_position.size() != 3:
+            miss_indices.append(marker_index)
+            continue
+        var point := Vector3(
+            float(source_position[0]),
+            float(source_position[2]),
+            -float(source_position[1])
+        )
+        var query := PhysicsRayQueryParameters3D.create(
+            point + Vector3.UP * 30.0,
+            point - Vector3.UP * 60.0
+        )
+        query.collision_mask = 1
+        query.collide_with_bodies = true
+        query.collide_with_areas = false
+        var exclusions: Array[RID] = []
+        var found_drivable_surface := false
+        for _attempt in range(8):
+            query.exclude = exclusions
+            var hit := space.intersect_ray(query)
+            if hit.is_empty():
+                break
+            var collider := hit.get("collider") as CollisionObject3D
+            if collider == null:
+                break
+            if collider.has_meta("is_drivable_surface") and bool(collider.get_meta("is_drivable_surface")):
+                var hit_position: Vector3 = hit.get("position", Vector3.ZERO)
+                var vertical_offset := point.y - hit_position.y
+                offsets.append(vertical_offset)
+                max_abs_vertical_offset_m = maxf(max_abs_vertical_offset_m, absf(vertical_offset))
+                if absf(vertical_offset) <= 8.0:
+                    found_drivable_surface = true
+                break
+            exclusions.append(collider.get_rid())
+        if found_drivable_surface:
+            road_hits += 1
+        else:
+            miss_indices.append(marker_index)
+
+    var coverage_ratio := float(road_hits) / float(path_order.size())
+    return {
+        "route_marker_count": path_order.size(),
+        "road_surface_hits": road_hits,
+        "coverage_ratio": coverage_ratio,
+        "max_abs_vertical_offset_m": max_abs_vertical_offset_m,
+        "miss_indices": miss_indices.slice(0, 20),
+    }
