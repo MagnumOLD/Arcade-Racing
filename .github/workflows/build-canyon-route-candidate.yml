@@ -6,6 +6,9 @@ on:
     branches: [resource-preparation]
     paths:
       - "tools/audit_canyon_route_json.py"
+      - "scripts/arcade_game.gd"
+      - "Main.tscn"
+      - "project.godot"
       - "tools/build_cttouged_candidate.gd"
       - "tools/build_canyon03_procedural_ground.py"
       - "tools/validate_cttouged_candidate.gd"
@@ -213,10 +216,61 @@ jobs:
           This is the recovered CTTOUGED environment candidate, pending final Windows runtime and manual visual/driving verification.
           EOF
 
+      - name: Assemble and smoke-test the full Arcade Racing Canyon03 project
+        shell: bash
+        run: |
+          set -euo pipefail
+          GAME_DIR=/tmp/arcade-racing-canyon03
+          mkdir -p "$GAME_DIR"
+          rsync -a --exclude='.git' --exclude='.godot' --exclude='canyon-route-package' ./ "$GAME_DIR/"
+          cp /tmp/cttouged-test/CTTOUGED_candidate.tscn "$GAME_DIR/"
+          mkdir -p "$GAME_DIR/Canyon03" "$GAME_DIR/Meshes" "$GAME_DIR/Textures"
+          cp -a /tmp/cttouged-test/Canyon03/. "$GAME_DIR/Canyon03/"
+          cp -a /tmp/cttouged-test/Meshes/. "$GAME_DIR/Meshes/"
+          cp -a /tmp/cttouged-test/Textures/. "$GAME_DIR/Textures/"
+          cp canyon-route-package/reports/canyon-route-json-audit.json "$GAME_DIR/Canyon03RouteData.json"
+          cp /tmp/cttouged-test/candidate-report.json "$GAME_DIR/docs/resources/canyon03_candidate_validation.json"
+          cat > "$GAME_DIR/CANYON03_README.md" <<'EOF'
+          # Arcade Racing — Canyon03
+
+          Open this folder in Godot 4.8 and run the project (F5). The original Arcade Racing vehicle selection, driving model, chase camera, audio and HUD are retained; the placeholder canyon has been replaced by the recovered Canyon03 scene.
+
+          ## Controls
+          - W / Up: accelerate
+          - S / Down: brake / reverse
+          - A / Left and D / Right: steer
+          - Space: handbrake
+          - R: restart at Canyon03 start
+          - Escape: return to vehicle selection
+
+          The start position, heading and 149-point route centerline are loaded from the recovered Canyon03 source audit. The original road Colmesh is the drivable collision surface; recovered scenery and reconstructed ground use the scenery collision layer.
+
+          The automated headless check verifies project import, scene startup and initial forward movement. It does not replace a complete manual start-to-finish drive. Please perform that drive and report any road, terrain, collision, visual or progression problems.
+          EOF
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path "$GAME_DIR" --quit 2>&1 | tee canyon-route-package/reports/full-game-import.log
+          if grep -q 'ERROR: Failed loading resource' canyon-route-package/reports/full-game-import.log; then
+            echo "Full game project reported a missing resource during import" >&2
+            exit 1
+          fi
+          timeout 45s /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path "$GAME_DIR" --quit-after 180 2>&1 | tee canyon-route-package/reports/full-game-smoke-test.log
+          grep -q 'ARCADE_DRIVE_SMOKE_TEST_OK: car moved forward on Canyon03.' canyon-route-package/reports/full-game-smoke-test.log
+          cp canyon-route-package/reports/full-game-import.log "$GAME_DIR/docs/resources/"
+          cp canyon-route-package/reports/full-game-smoke-test.log "$GAME_DIR/docs/resources/"
+          (cd "$GAME_DIR" && zip -qr /tmp/arcade-racing-canyon03-godot48.zip .)
+          test -s /tmp/arcade-racing-canyon03-godot48.zip
+
       - name: Upload rebuilt Godot canyon candidate
         uses: actions/upload-artifact@v4
         with:
           name: nfsc-canyon-route-godot-candidate
           path: canyon-route-package/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload full playable Arcade Racing Canyon03 project
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-racing-canyon03-full-game
+          path: /tmp/arcade-racing-canyon03-godot48.zip
           if-no-files-found: error
           retention-days: 14
