@@ -149,6 +149,7 @@ def make_global_atlas(objects, angle_degrees, island_margin):
     bpy.data.objects.remove(combined, do_unlink=True)
     if temp_mesh.users == 0:
         bpy.data.meshes.remove(temp_mesh)
+    return mapped, source_vertex_count, welded_vertex_count
 
 
 def main():
