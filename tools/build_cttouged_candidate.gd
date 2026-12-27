@@ -465,7 +465,8 @@ func _process_collision_meshes(instance: Node3D, force_collision: bool, collisio
                 stats["collision_shapes"] += 1
                 stats["static_bodies"] += 1
 
-        mesh_instance.visible = false
+        mesh_instance.get_parent().remove_child(mesh_instance)
+        mesh_instance.free()
 
 
 func _create_combined_group_collision(group_instance: Node3D, body_name: String, collision_layer: int, owner_root: Node) -> int:
