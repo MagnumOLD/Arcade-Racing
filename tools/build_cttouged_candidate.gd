@@ -71,32 +71,14 @@ func _build() -> void:
 
     var shared_environment_root := Node3D.new()
     shared_environment_root.name = "Shared_Route_Environment"
+    shared_environment_root.set_meta("placement_status", "excluded_unverified")
     root.add_child(shared_environment_root)
     var shared_environment: Array = parsed.get("shared_route_environment_assets", [])
     stats["shared_environment_expected"] = shared_environment.size()
-    for asset_data in shared_environment:
-        if not asset_data is Dictionary:
-            continue
-        var asset_name := String(asset_data.get("dae", ""))
-        var asset_path := "res://Meshes/" + asset_name
-        var asset_instance := _instantiate_dae(asset_path)
-        if asset_instance == null:
-            stats["missing_meshes"].append(asset_path)
-            continue
-        var asset_transform: Dictionary = asset_data.get("transform_godot_y_up", {})
-        var asset_position: Array = asset_transform.get("position", [])
-        if asset_position.size() != 3:
-            stats["errors"].append("Missing shared environment transform for " + asset_name)
-            continue
-        asset_instance.name = asset_name.get_basename()
-        asset_instance.position = Vector3(
-            float(asset_position[0]),
-            float(asset_position[1]),
-            float(asset_position[2])
-        )
-        _process_collision_meshes(asset_instance, false, 1, 0.72)
-        shared_environment_root.add_child(asset_instance)
-        stats["shared_environment_instantiated"] += 1
+    stats["shared_environment_excluded"] = shared_environment.size()
+    # These DAE meshes have no verified per-object transforms. A shared road-zone
+    # translation overlaps TN_CTTOUGED_STUMP_06 with the drivable road, so do not
+    # instantiate any of them until their original placements are recovered.
 
     var structures_root := Node3D.new()
     structures_root.name = "Inferred_Bridge_And_Tunnels"
@@ -253,6 +235,7 @@ func _build() -> void:
         "inferred_structures_instantiated": stats["inferred_structures_instantiated"],
         "shared_environment_expected": stats["shared_environment_expected"],
         "shared_environment_instantiated": stats["shared_environment_instantiated"],
+        "shared_environment_excluded": stats["shared_environment_excluded"],
         "route_lights_expected": stats["route_lights_expected"],
         "route_lights_instantiated": stats["route_lights_instantiated"],
         "route_markers_expected": stats["route_markers_expected"],
@@ -264,7 +247,7 @@ func _build() -> void:
         "missing_meshes": stats["missing_meshes"],
         "errors": stats["errors"],
         "rotation_matrix_source": "Torque3D row-major 3x3; converted from Z-up to Godot Y-up",
-        "collision_policy": "Original road Colmesh is the sole drivable collision surface; its geometry is identical to the visible road mesh, so no duplicate road collider is generated.",
+        "collision_policy": "Original road Colmesh is the sole drivable collision surface; duplicate road collision is avoided. Shared environment meshes with unverified individual transforms are excluded.",
     }
     var file := FileAccess.open("res://candidate-report.json", FileAccess.WRITE)
     if file:
