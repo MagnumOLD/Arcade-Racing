@@ -130,6 +130,15 @@ jobs:
             2>&1 | tee reports/gameplay-startup-test.log
           grep -q 'ARCADE_RACING_GAMEPLAY_STARTUP_PASS' reports/gameplay-startup-test.log
 
+      - name: Drive the complete canyon route with the RX-7
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path . res://game/scenes/testing/canyon_route_drive_test.tscn \
+            2>&1 | tee reports/canyon-full-route-drive.log
+          grep -q 'ARCADE_RACING_FULL_ROUTE_DRIVE_PASS' reports/canyon-full-route-drive.log
+
       - name: Install Windows export templates
         shell: bash
         run: |
