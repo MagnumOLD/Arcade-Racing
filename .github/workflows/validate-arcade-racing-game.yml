@@ -137,36 +137,6 @@ jobs:
             2>&1 | tee reports/gameplay-startup-test.log
           grep -q 'ARCADE_RACING_GAMEPLAY_STARTUP_PASS' reports/gameplay-startup-test.log
 
-      - name: Install Windows export templates
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl -fL --retry 3 \
-            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz \
-            -o /tmp/godot-export-templates.tpz
-          mkdir -p /tmp/godot-export-templates "$HOME/.local/share/godot/export_templates/4.8.stable"
-          unzip -q /tmp/godot-export-templates.tpz -d /tmp/godot-export-templates
-          for template in windows_debug_x86_64.exe windows_release_x86_64.exe; do
-            source_path="$(find /tmp/godot-export-templates -type f -name "$template" -print -quit)"
-            test -n "$source_path"
-            cp "$source_path" "$HOME/.local/share/godot/export_templates/4.8.stable/$template"
-          done
-
-      - name: Export Windows x86_64 release build
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p build
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
-            --headless --path . --export-release "Windows Desktop" "build/Arcade Racing.exe" \
-            2>&1 | tee reports/windows-export.log
-          test -s "build/Arcade Racing.exe"
-          file "build/Arcade Racing.exe"
-          if grep -Eq 'ERROR: Failed loading resource|SCRIPT ERROR|Parse Error' reports/windows-export.log; then
-            echo "Windows export contains resource or script errors." >&2
-            exit 1
-          fi
-
       - name: Write assembled project README
         shell: bash
         run: |
@@ -193,14 +163,6 @@ jobs:
           RX-7 source image maps were not present in the supplied source package; its legacy diffuse colors, opacity, metallic and roughness values are restored from the MTL, and the GLB has a global UV atlas. The Challenger GLB contains 16 textured materials; the license plate maps are missing from the source pack and the brake-pad material uses a neutral fallback.
           EOF
 
-      - name: Upload standalone Windows game
-        uses: actions/upload-artifact@v4
-        with:
-          name: arcade-racing-windows-x64
-          path: build/Arcade Racing.exe
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Upload assembled Arcade Racing project
         uses: actions/upload-artifact@v4
         with:
@@ -217,5 +179,88 @@ jobs:
             candidate-report.json
             reports/
             README-ARCADE-RACING.md
+          if-no-files-found: error
+          retention-days: 14
+
+
+  windows-export-and-runtime-test:
+    needs: assemble-and-test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download assembled Godot project
+        uses: actions/download-artifact@v4
+        with:
+          name: arcade-racing-godot48-project
+          path: .
+
+      - name: Download Godot 4.8 Windows editor
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip" -OutFile "$env:TEMP\\godot-windows.zip"
+          Expand-Archive -Path "$env:TEMP\\godot-windows.zip" -DestinationPath "$env:TEMP\\godot-windows" -Force
+          $godot = Get-ChildItem "$env:TEMP\\godot-windows" -Filter "Godot_v4.8-stable_win64.exe" -Recurse | Select-Object -First 1
+          if ($null -eq $godot) { throw "Godot 4.8 Windows executable was not found." }
+          "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          & $godot.FullName --version
+
+      - name: Install Windows export template
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -OutFile "$env:TEMP\\godot-export-templates.tpz"
+          Expand-Archive -Path "$env:TEMP\\godot-export-templates.tpz" -DestinationPath "$env:TEMP\\godot-export-templates" -Force
+          $template = Get-ChildItem "$env:TEMP\\godot-export-templates" -Filter "windows_release_x86_64.exe" -Recurse | Select-Object -First 1
+          if ($null -eq $template) { throw "Windows x86_64 release export template was not found." }
+          $templateDirectory = Join-Path $env:APPDATA "Godot\\export_templates\\4.8.stable"
+          New-Item -ItemType Directory -Force -Path $templateDirectory | Out-Null
+          Copy-Item $template.FullName (Join-Path $templateDirectory "windows_release_x86_64.exe") -Force
+
+      - name: Import resources and export Windows release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path "reports", "build" | Out-Null
+          & $env:GODOT_EXE --headless --editor --path . --import
+          if ($LASTEXITCODE -ne 0) { throw "Windows Godot resource import failed with exit code $LASTEXITCODE." }
+          & $env:GODOT_EXE --headless --path . --export-release "Windows Desktop" "build/Arcade Racing.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Windows release export failed with exit code $LASTEXITCODE." }
+          if (-not (Test-Path "build/Arcade Racing.exe")) { throw "Windows executable was not created." }
+
+      - name: Run the exported Windows executable through the real menu flow
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          & (Resolve-Path "build/Arcade Racing.exe") --headless --log-file "reports/windows-exported-runtime.log" -- --arcade-self-test
+          $runtimeExitCode = $LASTEXITCODE
+          if (-not (Test-Path "reports/windows-exported-runtime.log")) { throw "Exported Windows runtime did not produce its diagnostic log." }
+          $runtimeLog = Get-Content "reports/windows-exported-runtime.log" -Raw
+          if ($runtimeExitCode -ne 0) {
+            Write-Host $runtimeLog
+            throw "Exported Windows runtime self-test failed with exit code $runtimeExitCode."
+          }
+          if ($runtimeLog -notmatch "ARCADE_RACING_EXPORTED_RUNTIME_SELF_TEST_RESULT=PASS") {
+            Write-Host $runtimeLog
+            throw "Exported Windows runtime did not report a passing self-test."
+          }
+          if ([regex]::Matches($runtimeLog, "ARCADE_RACING_EXPORTED_RUNTIME_SELF_TEST=").Count -lt 2) {
+            Write-Host $runtimeLog
+            throw "Exported Windows runtime did not complete tests for both vehicles."
+          }
+
+      - name: Upload verified Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-racing-windows-x64
+          path: build/Arcade Racing.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Windows runtime diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-racing-windows-runtime-test
+          path: reports/windows-exported-runtime.log
           if-no-files-found: error
           retention-days: 14
