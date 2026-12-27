@@ -42,6 +42,8 @@ func _validate() -> void:
     var lights := scene.get_node_or_null("Original_Point_Lights")
     var route_markers := scene.get_node_or_null("Route_Markers")
     var camera := scene.get_node_or_null("Preview_Camera")
+    var procedural_ground := scene.get_node_or_null("Canyon03_Procedural_Ground_Patches") as MeshInstance3D
+    var procedural_ground_body := scene.get_node_or_null("Canyon03_ProceduralGround_StaticBody") as StaticBody3D
     var counts := {"meshes": 0, "collisions": 0, "bodies": 0}
     _count_nodes(scene, counts)
 
@@ -58,6 +60,8 @@ func _validate() -> void:
     var original_environment_mesh_instances := int(report.get("original_environment_mesh_instances", 0))
     var original_environment_collision_bodies := int(report.get("original_environment_collision_bodies", 0))
     var original_environment_collision_triangles := int(report.get("original_environment_collision_triangles", 0))
+    var procedural_ground_triangles := int(report.get("procedural_ground_triangles", 0))
+    var procedural_ground_collision_shapes := int(report.get("procedural_ground_collision_shapes", 0))
     var original_environment_collision_bodies_found := environment.find_children("*_StaticBody", "StaticBody3D", true, false).size() if environment != null else 0
     var expected_environment_group_mesh_counts: Dictionary = {
         "TN": 1552,
@@ -120,6 +124,12 @@ func _validate() -> void:
         failures.append("Expected three combined static collision bodies for TN, XWs and XWu")
     if original_environment_collision_triangles <= 0:
         failures.append("Original environment collision geometry is empty")
+    if procedural_ground == null or procedural_ground.mesh == null or procedural_ground.mesh.get_surface_count() == 0:
+        failures.append("Procedural Canyon_03 ground mesh is missing")
+    if procedural_ground_body == null or procedural_ground_body.collision_layer != 2 or procedural_ground_body.get_node_or_null("CollisionShape") == null:
+        failures.append("Procedural ground collision is missing or not on scenery layer 2")
+    if procedural_ground_triangles <= 0 or procedural_ground_collision_shapes != 1:
+        failures.append("Procedural ground report has no valid mesh/collision triangle data")
     if scene.get_node_or_null("Shared_Route_Environment") != null or scene.get_node_or_null("Inferred_Bridge_And_Tunnels") != null:
         failures.append("Obsolete guessed environment nodes remain in the candidate scene")
 
@@ -188,6 +198,9 @@ func _validate() -> void:
         "original_environment_collision_bodies_expected": original_environment_collision_bodies,
         "original_environment_collision_bodies_in_scene": original_environment_collision_bodies_found,
         "original_environment_collision_triangles": original_environment_collision_triangles,
+        "procedural_ground_mesh_present": procedural_ground != null and procedural_ground.mesh != null,
+        "procedural_ground_triangles": procedural_ground_triangles,
+        "procedural_ground_collision_present": procedural_ground_body != null and procedural_ground_body.get_node_or_null("CollisionShape") != null,
         "original_environment_offset_valid": environment_offset_valid,
         "original_point_lights_expected": lights_expected,
         "original_point_lights_in_scene": lights_count,
