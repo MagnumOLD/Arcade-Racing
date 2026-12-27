@@ -1,4 +1,4 @@
-name: Inspect legacy NFSC canyon reference
+name: Inspect legacy NFSC canyon references
 
 on:
   push:
@@ -12,27 +12,33 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
-      - name: Download legacy BeamNG canyon test map
+      - name: Download legacy BeamNG canyon test maps
         shell: bash
         run: |
           set -euo pipefail
-          URL="https://www.beamng.com/attachments/nfsc_test_jun8-zip.1029664/"
-          curl -fL --retry 2 -A "Mozilla/5.0" "$URL" -o /tmp/nfsc-test-jun8.zip
+          curl -fL --retry 2 -A "Mozilla/5.0" "https://www.beamng.com/attachments/nfsc_test_jun8-zip.1029664/" -o /tmp/nfsc-test-jun8.zip
+          curl -fL --retry 2 -A "Mozilla/5.0" "https://www.beamng.com/attachments/canyontest01-zip.1030524/" -o /tmp/canyon-test01.zip
           test -s /tmp/nfsc-test-jun8.zip
-          file /tmp/nfsc-test-jun8.zip
-          unzip -Z1 /tmp/nfsc-test-jun8.zip | head -300 > legacy-file-list.txt
-          unzip -Z1 /tmp/nfsc-test-jun8.zip | grep -Ei 'c01|canyon|cttouge|terrain|\.mis$|\.ter$|items\.json|\.dae$' > legacy-canyon-index.txt || true
-          ls -lh /tmp/nfsc-test-jun8.zip
-      - name: Upload legacy source archive and index
+          test -s /tmp/canyon-test01.zip
+          file /tmp/nfsc-test-jun8.zip /tmp/canyon-test01.zip
+          unzip -Z1 /tmp/nfsc-test-jun8.zip > legacy-jun8-index.txt
+          unzip -Z1 /tmp/canyon-test01.zip > canyon-test01-index.txt
+          grep -Ei 'c01|canyon|cttouge|terrain|\.mis$|\.ter$|items\.json|\.dae$|\.blend$' legacy-jun8-index.txt > legacy-jun8-canyon-index.txt || true
+          grep -Ei 'c01|canyon|cttouge|terrain|\.mis$|\.ter$|items\.json|\.dae$|\.blend$' canyon-test01-index.txt > canyon-test01-canyon-index.txt || true
+          ls -lh /tmp/nfsc-test-jun8.zip /tmp/canyon-test01.zip
+      - name: Upload legacy source archives and indexes
         uses: actions/upload-artifact@v4
         with:
-          name: legacy-nfsc-canyon-reference
+          name: legacy-nfsc-canyon-references
           path: |
             /tmp/nfsc-test-jun8.zip
-            legacy-file-list.txt
-            legacy-canyon-index.txt
+            /tmp/canyon-test01.zip
+            legacy-jun8-index.txt
+            legacy-jun8-canyon-index.txt
+            canyon-test01-index.txt
+            canyon-test01-canyon-index.txt
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
