@@ -13,6 +13,8 @@ func _run_test() -> void:
     print("ARCADE_RACING_ROUTE_SURFACE=" + JSON.stringify(route_report))
     if int(route_report.get("hit_count", 0)) != int(route_report.get("marker_count", -1)):
         failures.append("Not every ordered catseye marker has road collision beneath it.")
+    if not bool(route_report.get("direction_matches_centerline_endpoints", false)):
+        failures.append("RaceStart/RaceFinish do not match the reversed route centerline endpoints.")
     var reports: Array[Dictionary] = []
     var vehicle_cases := [
         { "id": &"rx7_fd3s", "name": "RX-7" },
@@ -65,6 +67,21 @@ func _validate_route_surface() -> Dictionary:
     await get_tree().process_frame
     await get_tree().physics_frame
 
+    var centerline_points: Array = audit.get("route_centerline_points_godot", [])
+    var start_marker := track.get_node_or_null("Route_Markers/RaceStart") as Marker3D
+    var finish_marker := track.get_node_or_null("Route_Markers/RaceFinish") as Marker3D
+    var direction_matches_centerline_endpoints := false
+    var start_alignment_m := INF
+    var finish_alignment_m := INF
+    if centerline_points.size() == path_order.size() and start_marker != null and finish_marker != null:
+        var first_point: Array = centerline_points.front()
+        var last_point: Array = centerline_points.back()
+        if first_point.size() == 3 and last_point.size() == 3:
+            var expected_start := Vector3(float(first_point[0]), float(first_point[1]), float(first_point[2]))
+            var expected_finish := Vector3(float(last_point[0]), float(last_point[1]), float(last_point[2]))
+            start_alignment_m = start_marker.global_position.distance_to(expected_start)
+            finish_alignment_m = finish_marker.global_position.distance_to(expected_finish)
+            direction_matches_centerline_endpoints = start_alignment_m <= 1.5 and finish_alignment_m <= 1.5
     var space := track.get_world_3d().direct_space_state
     var hit_count := 0
     var misses: Array[int] = []
@@ -105,6 +122,9 @@ func _validate_route_surface() -> Dictionary:
     await get_tree().process_frame
     return {
         "marker_count": path_order.size(),
+        "direction_matches_centerline_endpoints": direction_matches_centerline_endpoints,
+        "start_alignment_m": start_alignment_m,
+        "finish_alignment_m": finish_alignment_m,
         "hit_count": hit_count,
         "miss_count": misses.size(),
         "missed_order_indices": misses,
