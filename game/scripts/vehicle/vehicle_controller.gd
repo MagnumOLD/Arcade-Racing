@@ -169,6 +169,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         wheel["slip_angle"] = 0.0
         wheel["contact_point"] = Vector3.ZERO
         wheel["contact_normal"] = up
+        var measured_long_slip: float = 0.0
 
         if hit.is_empty():
             if bool(wheel["is_driven"]):
@@ -215,7 +216,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         wheel["wheel_right"] = wheel_right
         wheel["longitudinal_speed"] = longitudinal_speed
         wheel["lateral_speed"] = lateral_speed
-        var measured_long_slip := (float(wheel["omega"]) * config.wheel_radius - longitudinal_speed) / maxf(absf(longitudinal_speed), 2.0)
+        measured_long_slip = (float(wheel["omega"]) * config.wheel_radius - longitudinal_speed) / maxf(absf(longitudinal_speed), 2.0)
         wheel["long_slip"] = measured_long_slip
         wheel["contact_offset"] = contact_offset
 
