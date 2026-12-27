@@ -150,7 +150,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \\
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
             --headless --path . --export-release "Windows Desktop" "build/Arcade Racing.exe" \
             2>&1 | tee reports/windows-export.log
           test -s "build/Arcade Racing.exe"
