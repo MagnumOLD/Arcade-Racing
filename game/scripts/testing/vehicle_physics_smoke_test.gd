@@ -222,6 +222,8 @@ func _run_canyon_spawn_test() -> Dictionary:
             track.remove_child(preview_node)
             preview_node.free()
     _test_root.add_child(track)
+    # Wait until newly added static collision bodies are synchronized with the physics space.
+    await physics_frame
 
     var start_marker := track.get_node_or_null("Route_Markers/RaceStart") as Marker3D
     if start_marker == null:
