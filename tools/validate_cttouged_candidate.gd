@@ -47,6 +47,7 @@ func _validate() -> void:
 
     var expected := int(report.get("placements_expected", 0))
     var instantiated := int(report.get("placements_instantiated", 0))
+    var legacy_sign_placements_replaced := int(report.get("legacy_sign_placements_replaced", 0))
     var original_structures_expected := int(report.get("original_structures_expected", 0))
     var original_structures_instantiated := int(report.get("original_structures_instantiated", 0))
     var shared_environment_expected := int(report.get("shared_environment_expected", 0))
@@ -61,6 +62,8 @@ func _validate() -> void:
     var expected_environment_group_mesh_counts: Dictionary = {
         "TN": 1552,
         "XTu": 1839,
+        "XSs": 154,
+        "XSu": 3,
         "XWs": 179,
         "XWu": 1435,
         "RoadMarkings": 19
@@ -88,14 +91,16 @@ func _validate() -> void:
     var prop_count := props.get_child_count() if props != null else 0
     var failures: Array[String] = []
 
-    if props == null or prop_count != expected:
-        failures.append("Expected " + str(expected) + " JSON props, found " + str(prop_count))
+    if props == null or prop_count + legacy_sign_placements_replaced != expected:
+        failures.append("Expected " + str(expected) + " total props including legacy sign replacements, found " + str(prop_count) + " JSON props + " + str(legacy_sign_placements_replaced) + " legacy signs")
+    if legacy_sign_placements_replaced != 157:
+        failures.append("Expected 157 JSON sign placements to be replaced by original XSs/XSu COLLADA groups, found " + str(legacy_sign_placements_replaced))
     if road == null:
         failures.append("Road node missing")
     if environment == null or environment.get_child_count() != original_environment_groups_expected:
         failures.append("Original Canyon_03 environment root/groups are missing")
-    if original_environment_groups_instantiated != original_environment_groups_expected or original_environment_groups_expected != 5:
-        failures.append("Expected five original Canyon_03 environment groups, found " + str(original_environment_groups_instantiated))
+    if original_environment_groups_instantiated != original_environment_groups_expected or original_environment_groups_expected != 7:
+        failures.append("Expected seven original Canyon_03 environment groups, found " + str(original_environment_groups_instantiated))
     if shared_environment_expected != 11 or shared_environment_instantiated != shared_environment_expected or shared_environment_excluded != 0:
         failures.append("Expected all 11 original shared environment asset families to be recovered from TN COLLADA scene")
     if original_structures_expected != 4 or original_structures_instantiated != original_structures_expected:
@@ -109,8 +114,8 @@ func _validate() -> void:
         var reported_count := int(report_group_mesh_counts.get(group_name, -1))
         if actual_count != expected_count or reported_count != expected_count:
             failures.append("Original environment group " + String(group_name) + " mesh count mismatch: " + str(actual_count))
-    if original_environment_mesh_instances != 5024:
-        failures.append("Expected 5,024 original environment mesh instances, found " + str(original_environment_mesh_instances))
+    if original_environment_mesh_instances != 5181:
+        failures.append("Expected 5,181 original environment mesh instances including 157 legacy signs, found " + str(original_environment_mesh_instances))
     if original_environment_collision_bodies != 3 or original_environment_collision_bodies_found != 3:
         failures.append("Expected three combined static collision bodies for TN, XWs and XWu")
     if original_environment_collision_triangles <= 0:
@@ -140,8 +145,8 @@ func _validate() -> void:
         failures.append("RaceStart or RaceFinish marker missing")
     if camera == null:
         failures.append("Preview camera missing")
-    if instantiated != expected:
-        failures.append("Builder instantiated " + str(instantiated) + " of " + str(expected) + " placements")
+    if instantiated + legacy_sign_placements_replaced != expected:
+        failures.append("Builder accounted for " + str(instantiated + legacy_sign_placements_replaced) + " of " + str(expected) + " placements")
     var missing_meshes: Array = report.get("missing_meshes", [])
     if not missing_meshes.is_empty():
         failures.append("Builder reported missing DAE meshes")
