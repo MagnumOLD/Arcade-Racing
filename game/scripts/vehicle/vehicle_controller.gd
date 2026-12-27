@@ -27,6 +27,7 @@ var _controls := {
 var _shift_timer: float = 0.0
 var _rear_assist_ramp: float = 1.0
 var _last_steer_angle: float = 0.0
+var wheel_visuals_found: int = 0
 
 
 func _ready() -> void:
@@ -350,6 +351,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "slip_angle_deg": rad_to_deg(body_slip_angle),
         "yaw_rate": yaw_rate,
         "wheel_contacts": contact_count,
+        "wheel_visuals_found": wheel_visuals_found,
         "wheel_loads": wheel_loads,
         "wheel_slip_angles_deg": wheel_slips.map(func(value): return rad_to_deg(value)),
     }
@@ -367,6 +369,7 @@ func _create_chassis_collision() -> void:
 
 
 func _setup_wheel_visuals() -> void:
+    wheel_visuals_found = 0
     for wheel_name in config.wheel_names:
         var wheel_node := _model_root.find_child(wheel_name, true, false) as Node3D
         if wheel_node == null:
@@ -387,6 +390,7 @@ func _setup_wheel_visuals() -> void:
 
         wheel_node.transform = Transform3D(original_transform.basis, Vector3.ZERO)
         spin_pivot.add_child(wheel_node)
+        wheel_visuals_found += 1
 
         var anchor_local: Vector3 = to_local(steer_pivot.global_position)
         var is_front: bool = config.front_wheel_names.has(wheel_name)
