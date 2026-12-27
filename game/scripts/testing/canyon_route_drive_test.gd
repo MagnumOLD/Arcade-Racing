@@ -112,7 +112,7 @@ func _run_test() -> void:
         if brake > 0.05:
             throttle = 0.0
         var recovery_active := false
-        if stuck_frames > 60 and recovery_frames_remaining <= 0 and recovery_attempts < 3:
+        if stuck_frames > 180 and recovery_frames_remaining <= 0 and recovery_attempts < 3:
             recovery_frames_remaining = 180
             recovery_attempts += 1
         if recovery_frames_remaining > 0:
@@ -123,6 +123,8 @@ func _run_test() -> void:
             vehicle.set_controls(throttle, brake, steering, 0.0)
         last_control_report = {
             "waypoint": waypoint_index,
+            "yaw_rate": float(vehicle.get_telemetry().get("yaw_rate", 0.0)),
+            "signed_speed_mps": float(vehicle.get_telemetry().get("speed_mps", 0.0)),
             "recovery_active": recovery_active,
             "recovery_attempts": recovery_attempts,
             "forward_direction": -vehicle.global_transform.basis.z,
@@ -166,7 +168,7 @@ func _run_test() -> void:
             reached_finish = true
             break
 
-        if position.distance_to(previous_position) < 0.035 and waypoint_index < route_points.size() - 1:
+        if speed_kmh < 2.0 and position.distance_to(previous_position) < 0.035 and waypoint_index < route_points.size() - 1:
             stuck_frames += 1
         else:
             stuck_frames = 0
