@@ -10,6 +10,7 @@ signal telemetry_updated(data: Dictionary)
 var engine_rpm: float = 900.0
 var current_gear: int = 1
 var is_reversing: bool = false
+var _reverse_latched: bool = false
 var speed_mps: float = 0.0
 var body_slip_angle: float = 0.0
 var yaw_rate: float = 0.0
@@ -104,7 +105,10 @@ func _physics_process(delta: float) -> void:
         else:
             steer_pivot.global_position = to_global(wheel["anchor_local"])
         wheel["spin_angle"] = float(wheel["spin_angle"]) + float(wheel["omega"]) * delta
-        spin_pivot.rotation.x = float(wheel["spin_angle"])
+        var spin_axis := config.wheel_spin_axis.normalized()
+        if spin_axis.length_squared() < 0.5:
+            spin_axis = Vector3.RIGHT
+        spin_pivot.basis = Basis(spin_axis, float(wheel["spin_angle"]))
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
@@ -129,19 +133,24 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     )
     var steer_angle: float = -float(_controls["steering"]) * steer_limit
     var handbrake_input: float = float(_controls["handbrake"])
-    if handbrake_input >= 0.5:
-        _rear_assist_ramp = maxf(0.5, _rear_assist_ramp - dt * 20.0)
-    else:
-        _rear_assist_ramp = minf(1.0, _rear_assist_ramp + dt)
-
-    var reverse_active := (
-        float(_controls["brake"]) > 0.1
-        and absf(speed_mps) < 1.2
-        and float(_controls["throttle"]) < 0.1
+    var rear_assist_target := 0.5 if handbrake_input >= 0.5 else 1.0
+    var rear_assist_rate := config.rear_assist_ramp_rate * (20.0 if handbrake_input >= 0.5 else 1.0)
+    _rear_assist_ramp = move_toward(
+        _rear_assist_ramp,
+        rear_assist_target,
+        dt * maxf(rear_assist_rate, 0.01)
     )
+
+    var brake_command := float(_controls["brake"])
+    var throttle_command := float(_controls["throttle"])
+    if throttle_command > 0.1 or brake_command <= 0.1:
+        _reverse_latched = false
+    elif speed_mps < 1.2:
+        _reverse_latched = true
+    var reverse_active := _reverse_latched
     is_reversing = reverse_active
-    var throttle_input: float = float(_controls["brake"]) if reverse_active else float(_controls["throttle"])
-    var brake_input: float = 0.0 if reverse_active else float(_controls["brake"])
+    var throttle_input: float = brake_command if reverse_active else throttle_command
+    var brake_input: float = 0.0 if reverse_active else brake_command
 
     var space_state := get_world_3d().direct_space_state
     var driven_omega_sum: float = 0.0
@@ -368,6 +377,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             "contact": bool(wheel["contact"]),
             "compression_m": float(wheel["compression"]),
             "normal_load_n": float(wheel["normal_load"]),
+            "omega_rad_s": float(wheel["omega"]),
             "contact_point": wheel["contact_point"],
             "contact_normal": wheel["contact_normal"],
             "collider_name": collider.name if collider != null else "",
@@ -387,6 +397,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "yaw_rate": yaw_rate,
         "wheel_contacts": contact_count,
         "wheel_contact_details": wheel_contact_details,
+        "is_reversing": is_reversing,
+        "reverse_latched": _reverse_latched,
         "wheel_visuals_found": wheel_visuals_found,
         "wheel_loads": wheel_loads,
         "wheel_slip_angles_deg": wheel_slips.map(func(value): return rad_to_deg(value)),

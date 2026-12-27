@@ -60,6 +60,8 @@ func _run_test() -> void:
 
     var waypoint_index := 0
     var stuck_frames := 0
+    var recovery_frames_remaining := 0
+    var recovery_attempts := 0
     var previous_position := vehicle.global_position
     var maximum_speed_kmh := 0.0
     var minimum_wheel_contacts := 4
@@ -108,9 +110,20 @@ func _run_test() -> void:
         var brake := clampf(-speed_error / 32.0, 0.0, 0.82)
         if brake > 0.05:
             throttle = 0.0
-        vehicle.set_controls(throttle, brake, steering, 0.0)
+        var recovery_active := false
+        if stuck_frames > 60 and recovery_frames_remaining <= 0 and recovery_attempts < 3:
+            recovery_frames_remaining = 180
+            recovery_attempts += 1
+        if recovery_frames_remaining > 0:
+            vehicle.set_controls(0.0, 0.65, clampf(-steering * 0.5, -0.5, 0.5), 0.0)
+            recovery_frames_remaining -= 1
+            recovery_active = true
+        else:
+            vehicle.set_controls(throttle, brake, steering, 0.0)
         last_control_report = {
             "waypoint": waypoint_index,
+            "recovery_active": recovery_active,
+            "recovery_attempts": recovery_attempts,
             "target_index": target_index,
             "target_speed_kmh": target_speed_kmh,
             "lookahead_distance_m": lookahead_distance,
@@ -162,6 +175,10 @@ func _run_test() -> void:
         await get_tree().physics_frame
 
     var contact_ratio := 1.0 - float(low_contact_frames) / maxf(float(frames_used), 1.0)
+    var final_telemetry := vehicle.get_telemetry()
+    var colliding_body_names: Array[String] = []
+    for colliding_body in vehicle.get_colliding_bodies():
+        colliding_body_names.append(String(colliding_body.name))
     var report := {
         "route_marker_count": route_points.size(),
         "waypoints_reached": waypoint_index,
@@ -175,9 +192,14 @@ func _run_test() -> void:
         "final_position": vehicle.global_position,
         "final_speed_kmh": float(vehicle.get_telemetry().get("speed_kmh", 0.0)),
         "final_slip_angle_deg": float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)),
-        "final_yaw_rate": float(vehicle.get_telemetry().get("yaw_rate", 0.0)),
+        "final_yaw_rate": float(final_telemetry.get("yaw_rate", 0.0)),
         "final_forward_direction": -vehicle.global_transform.basis.z,
-        "final_wheel_contact_details": vehicle.get_telemetry().get("wheel_contact_details", []),
+        "final_gear": final_telemetry.get("gear", ""),
+        "final_drive_torque_nm": float(final_telemetry.get("drive_torque_nm", 0.0)),
+        "final_reverse_latched": bool(final_telemetry.get("reverse_latched", false)),
+        "final_wheel_contact_details": final_telemetry.get("wheel_contact_details", []),
+        "final_colliding_bodies": colliding_body_names,
+        "recovery_attempts": recovery_attempts,
         "stuck_frames": stuck_frames,
         "last_controls": last_control_report,
     }

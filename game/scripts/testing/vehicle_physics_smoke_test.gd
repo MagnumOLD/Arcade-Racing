@@ -131,6 +131,19 @@ func _run_flat_vehicle_test(
         await physics_frame
     var steering := vehicle.get_telemetry()
 
+    vehicle.freeze = true
+    vehicle.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 2.0, 0.0))
+    vehicle.linear_velocity = Vector3.ZERO
+    vehicle.angular_velocity = Vector3.ZERO
+    vehicle.freeze = false
+    vehicle.sleeping = false
+    for _frame in range(240):
+        await physics_frame
+    vehicle.set_controls(0.0, 0.65, 0.0, 0.0)
+    for _frame in range(360):
+        await physics_frame
+    var reverse := vehicle.get_telemetry()
+
     var report := {
         "settled_contacts": int(settled.get("wheel_contacts", 0)),
         "wheel_visuals_found": int(settled.get("wheel_visuals_found", 0)),
@@ -139,6 +152,8 @@ func _run_flat_vehicle_test(
         "braking_speed_kmh": braked_speed,
         "steering_yaw_rate": float(steering.get("yaw_rate", 0.0)),
         "steering_slip_angle_deg": float(steering.get("slip_angle_deg", 0.0)),
+        "reverse_speed_mps": float(reverse.get("speed_mps", 0.0)),
+        "reverse_gear": reverse.get("gear", ""),
         "engine_rpm": float(acceleration.get("engine_rpm", 0.0)),
         "gear": acceleration.get("gear", "1"),
         "wheel_loads": acceleration.get("wheel_loads", []),
@@ -228,6 +243,8 @@ func _validate_vehicle_report(label: String, report: Dictionary, failures: Array
         failures.append(label + " service brakes did not reduce speed.")
     if absf(float(report.get("steering_yaw_rate", 0.0))) < 0.03:
         failures.append(label + " steering did not produce a measurable yaw response.")
+    if float(report.get("reverse_speed_mps", 0.0)) > -1.2 or String(report.get("reverse_gear", "")) != "R":
+        failures.append(label + " reverse drive did not remain engaged above walking speed.")
     if not bool(report.get("position_finite", false)) or not bool(report.get("velocity_finite", false)):
         failures.append(label + " physics produced a non-finite transform or velocity.")
 
