@@ -67,7 +67,7 @@ func _create_test_ground() -> StaticBody3D:
     ground.collision_mask = 0
     var ground_shape := CollisionShape3D.new()
     var plane_shape := BoxShape3D.new()
-    plane_shape.size = Vector3(200.0, 1.0, 200.0)
+    plane_shape.size = Vector3(2000.0, 1.0, 2000.0)
     ground_shape.shape = plane_shape
     ground_shape.position.y = -0.5
     ground.add_child(ground_shape)
