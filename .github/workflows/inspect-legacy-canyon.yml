@@ -1,0 +1,38 @@
+name: Inspect legacy NFSC canyon reference
+
+on:
+  push:
+    branches: [resource-preparation]
+    paths:
+      - ".github/workflows/inspect-legacy-canyon.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download legacy BeamNG canyon test map
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://www.beamng.com/attachments/nfsc_test_jun8-zip.1029664/"
+          curl -fL --retry 2 -A "Mozilla/5.0" "$URL" -o /tmp/nfsc-test-jun8.zip
+          test -s /tmp/nfsc-test-jun8.zip
+          file /tmp/nfsc-test-jun8.zip
+          unzip -Z1 /tmp/nfsc-test-jun8.zip | head -300 > legacy-file-list.txt
+          unzip -Z1 /tmp/nfsc-test-jun8.zip | grep -Ei 'c01|canyon|cttouge|terrain|\.mis$|\.ter$|items\.json|\.dae$' > legacy-canyon-index.txt || true
+          ls -lh /tmp/nfsc-test-jun8.zip
+      - name: Upload legacy source archive and index
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-nfsc-canyon-reference
+          path: |
+            /tmp/nfsc-test-jun8.zip
+            legacy-file-list.txt
+            legacy-canyon-index.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
