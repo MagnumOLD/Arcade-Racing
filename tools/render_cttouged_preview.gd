@@ -23,6 +23,14 @@ func _render_previews() -> void:
         quit(1)
         return
 
+    var center := Vector3(-3210.0, 580.0, -12305.0)
+    camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+    camera.fov = 55.0
+    camera.position = center + Vector3(1100.0, 900.0, 1100.0)
+    camera.far = 8000.0
+    camera.look_at(center, Vector3.UP)
+    camera.make_current()
+
     await process_frame
     await process_frame
     await RenderingServer.frame_post_draw
@@ -33,9 +41,8 @@ func _render_previews() -> void:
         quit(1)
         return
 
-    var center := Vector3(-3210.0, 580.0, -12305.0)
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-    camera.size = 2600.0
+    camera.size = 1900.0
     camera.position = center + Vector3(0.0, 2400.0, 0.0)
     camera.far = 6000.0
     camera.look_at(center, Vector3(0.0, 0.0, -1.0))
