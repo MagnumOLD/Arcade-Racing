@@ -1,0 +1,91 @@
+extends SceneTree
+
+const SCENE_PATH := "res://CTTOUGED_candidate.tscn"
+const REPORT_PATH := "res://candidate-report.json"
+
+
+func _initialize() -> void:
+    call_deferred("_validate")
+
+
+func _validate() -> void:
+    if not FileAccess.file_exists(SCENE_PATH) or not FileAccess.file_exists(REPORT_PATH):
+        push_error("Candidate scene or report is missing")
+        quit(1)
+        return
+
+    var report = JSON.parse_string(FileAccess.get_file_as_string(REPORT_PATH))
+    if not report is Dictionary:
+        push_error("Candidate report is invalid")
+        quit(1)
+        return
+
+    var packed := load(SCENE_PATH) as PackedScene
+    if packed == null:
+        push_error("Could not load CTTOUGED candidate PackedScene")
+        quit(1)
+        return
+
+    var scene := packed.instantiate() as Node3D
+    if scene == null:
+        push_error("Candidate root is not Node3D")
+        quit(1)
+        return
+    root.add_child(scene)
+    await process_frame
+
+    var props := scene.get_node_or_null("JSON_Placed_Props")
+    var road := scene.get_node_or_null("CTTOUGED_Road")
+    var camera := scene.get_node_or_null("Preview_Camera")
+    var mesh_count := 0
+    var collision_count := 0
+    var body_count := 0
+    _count_nodes(scene, {"meshes": 0, "collisions": 0, "bodies": 0})
+
+    var counts := {"meshes": 0, "collisions": 0, "bodies": 0}
+    _count_nodes(scene, counts)
+
+    var expected := int(report.get("placements_expected", 0))
+    var instantiated := int(report.get("placements_instantiated", 0))
+    var prop_count := props.get_child_count() if props != null else 0
+    var failures: Array[String] = []
+
+    if props == null or prop_count != expected:
+        failures.append("Expected " + str(expected) + " JSON props, found " + str(prop_count))
+    if road == null:
+        failures.append("Road node missing")
+    if camera == null:
+        failures.append("Preview camera missing")
+    if instantiated != expected:
+        failures.append("Builder instantiated " + str(instantiated) + " of " + str(expected) + " placements")
+    if not (report.get("missing_meshes", []) as Array).is_empty():
+        failures.append("Builder reported missing DAE meshes")
+    if counts["meshes"] < expected:
+        failures.append("Too few visual MeshInstance3D nodes: " + str(counts["meshes"]))
+    if counts["collisions"] < 1 or counts["bodies"] < 1:
+        failures.append("Road/prop collision shapes were not generated")
+
+    var result := {
+        "scene_loaded": true,
+        "json_props_expected": expected,
+        "json_props_in_scene": prop_count,
+        "visual_mesh_instances": counts["meshes"],
+        "collision_shapes": counts["collisions"],
+        "static_bodies": counts["bodies"],
+        "road_node_present": road != null,
+        "preview_camera_present": camera != null,
+        "failures": failures,
+    }
+    print("CTTOUGED_CANDIDATE_VALIDATION=" + JSON.stringify(result))
+    quit(1 if not failures.is_empty() else 0)
+
+
+func _count_nodes(node: Node, counts: Dictionary) -> void:
+    if node is MeshInstance3D:
+        counts["meshes"] += 1
+    elif node is CollisionShape3D:
+        counts["collisions"] += 1
+    elif node is StaticBody3D:
+        counts["bodies"] += 1
+    for child in node.get_children():
+        _count_nodes(child, counts)
