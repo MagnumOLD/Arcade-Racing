@@ -92,6 +92,11 @@ func _validate() -> void:
         failures.append("Builder reported missing DAE meshes")
     if counts["meshes"] < expected:
         failures.append("Too few visual MeshInstance3D nodes: " + str(counts["meshes"]))
+    var road_collision_count := int(report.get("road_surface_collision_shapes", 0))
+    if road_collision_count < 1:
+        failures.append("A collision mesh generated from the actual road surface is missing")
+    if road == null or road.find_child("*RoadSurfaceCollision", true, false) == null:
+        failures.append("Road surface StaticBody3D is not present in the candidate scene")
     if counts["collisions"] < 1 or counts["bodies"] < 1:
         failures.append("Road/prop collision shapes were not generated")
 
@@ -102,6 +107,7 @@ func _validate() -> void:
         "visual_mesh_instances": counts["meshes"],
         "collision_shapes": counts["collisions"],
         "static_bodies": counts["bodies"],
+        "road_surface_collision_shapes": road_collision_count,
         "road_node_present": road != null,
         "inferred_structures_expected": structures_expected,
         "inferred_structures_in_scene": structures_count,
