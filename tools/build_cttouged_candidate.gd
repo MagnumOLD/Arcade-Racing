@@ -352,7 +352,8 @@ func _mark_road_collision_as_drivable(instance: Node3D) -> void:
             continue
         body.name = "RoadSurface_StaticBody"
         body.set_meta("is_drivable_surface", true)
-        stats["road_surface_collision_shapes"] += body.get_child_count() > 0 and body.get_child(0) is CollisionShape3D
+        if body.get_child_count() > 0 and body.get_child(0) is CollisionShape3D:
+            stats["road_surface_collision_shapes"] += 1
 
 func _process_collision_meshes(instance: Node3D, force_collision: bool, collision_layer: int, surface_friction: float) -> void:
     var mesh_nodes := instance.find_children("*", "MeshInstance3D", true, false)
