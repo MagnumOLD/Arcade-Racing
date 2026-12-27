@@ -222,10 +222,18 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path "reports", "build" | Out-Null
-          & $env:GODOT_EXE --headless --editor --path . --import
-          if ($LASTEXITCODE -ne 0) { throw "Windows Godot resource import failed with exit code $LASTEXITCODE." }
-          & $env:GODOT_EXE --headless --path . --export-release "Windows Desktop" "build/Arcade Racing.exe"
-          if ($LASTEXITCODE -ne 0) { throw "Windows release export failed with exit code $LASTEXITCODE." }
+
+          $importProcess = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--editor", "--path", ".", "--import") -WorkingDirectory (Get-Location).Path -Wait -PassThru -NoNewWindow -RedirectStandardOutput "reports/windows-import.stdout.log" -RedirectStandardError "reports/windows-import.stderr.log"
+          if ($importProcess.ExitCode -ne 0) {
+            Get-Content "reports/windows-import.stdout.log", "reports/windows-import.stderr.log"
+            throw "Windows Godot resource import failed with exit code $($importProcess.ExitCode)."
+          }
+
+          $exportProcess = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--path", ".", "--export-release", "Windows Desktop", "build/Arcade Racing.exe") -WorkingDirectory (Get-Location).Path -Wait -PassThru -NoNewWindow -RedirectStandardOutput "reports/windows-export.stdout.log" -RedirectStandardError "reports/windows-export.stderr.log"
+          if ($exportProcess.ExitCode -ne 0) {
+            Get-Content "reports/windows-export.stdout.log", "reports/windows-export.stderr.log"
+            throw "Windows release export failed with exit code $($exportProcess.ExitCode)."
+          }
           if (-not (Test-Path "build/Arcade Racing.exe")) { throw "Windows executable was not created." }
 
       - name: Run the exported Windows executable through the real menu flow
