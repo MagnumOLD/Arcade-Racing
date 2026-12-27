@@ -142,7 +142,7 @@ def read_glb_json(path):
         chunk = data[offset:offset + size]
         offset += size
         if chunk_type == b"JSON":
-            return json.loads(chunk.decode("utf-8").rstrip(" \\x00"))
+            return json.loads(chunk.decode("utf-8").rstrip())
     raise RuntimeError("GLB JSON chunk missing")
 
 
