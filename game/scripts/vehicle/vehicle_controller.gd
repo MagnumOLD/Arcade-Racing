@@ -262,6 +262,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         var long_slip: float = 0.0
         var slip_angle: float = 0.0
         var wheel_forward_alignment: float = 1.0
+        wheel["surface_friction"] = 1.0
 
         if bool(wheel["contact"]) and normal_load > 1.0:
             contact_count += 1
@@ -279,6 +280,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             hit_collider = wheel.get("collider", null)
             if hit_collider is Node and (hit_collider as Node).has_meta("surface_friction"):
                 surface_friction = float((hit_collider as Node).get_meta("surface_friction"))
+            wheel["surface_friction"] = surface_friction
 
             var rear_grip_scale: float = 1.0
             if not is_front:
@@ -374,6 +376,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         wheel_contact_details.append({
             "name": String(wheel["name"]),
             "is_front": bool(wheel["is_front"]),
+            "anchor_local": wheel["anchor_local"],
+            "surface_friction": float(wheel.get("surface_friction", 1.0)),
             "contact": bool(wheel["contact"]),
             "compression_m": float(wheel["compression"]),
             "normal_load_n": float(wheel["normal_load"]),
