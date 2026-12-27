@@ -170,6 +170,16 @@
     "missing_meshes": 0,
     "automated_perspective_preview": true,
     "automated_topdown_preview": true,
-    "manual_full_route_drive": false
+    "manual_full_route_drive": false,
+    "vegetation_source_material_rules": 7,
+    "vegetation_source_material_rules_matched": 7,
+    "vegetation_inferred_alpha_materials": 18,
+    "vegetation_inferred_alpha_textures": 18,
+    "vegetation_alpha_scissor_surfaces": 2727,
+    "vegetation_double_sided_surfaces": 2727,
+    "vegetation_material_overrides": 2727,
+    "vegetation_unmatched_material_rules": [],
+    "automated_road_level_preview": true,
+    "visual_review_note": "Automated close-up confirms alpha cutouts; dark source foliage textures and some terrain seams/white patches still need closer inspection."
   }
 }
