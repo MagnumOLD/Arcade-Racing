@@ -11,6 +11,7 @@ on:
       - 'tools/unwrap_rx7_blender.py'
       - 'tools/build_rx7_pivoted_gltf.py'
       - 'tools/validate_vehicle_glbs.gd'
+      - 'tools/bake_challenger_textures.py'
   workflow_dispatch:
 
 permissions:
@@ -78,6 +79,18 @@ jobs:
             echo "TEXTURE_SEARCH_FOLDER=$CHALLENGER_DIR/maps"
             find "$CHALLENGER_DIR/maps" -type f -printf '%f %s bytes\\n' | sort
           } | tee validation-logs/source-extraction.txt
+
+      - name: Bake Challenger masks and overlays into glTF-ready RGBA maps
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check pillow
+          CHALLENGER_DIR=$(dirname "$CHALLENGER_INPUT")
+          python3 tools/bake_challenger_textures.py \
+            --input-dir "$CHALLENGER_DIR/maps" \
+            --output-dir "$CHALLENGER_DIR/maps" \
+            2>&1 | tee validation-logs/challenger-texture-bake.log
+          cp "$CHALLENGER_DIR/maps/bake-report.json" validation-logs/challenger-texture-bake-report.json
 
       - name: Rebuild RX-7 GLB with restored legacy material opacity
         shell: bash
