@@ -7,6 +7,7 @@ const ROAD_SCENE := "res://Meshes/RD_CTTOUGED_ROAD_01.dae"
 var stats := {
     "placements_expected": 0,
     "placements_instantiated": 0,
+    "legacy_sign_placements_replaced": 0,
     "inferred_structures_expected": 0,
     "inferred_structures_instantiated": 0,
     "original_structures_expected": 0,
@@ -107,6 +108,8 @@ func _build() -> void:
     var group_specs: Array[Dictionary] = [
         {"name": "TN", "path": "res://Canyon03/TN/PalmontCity.dae", "collision": true},
         {"name": "XTu", "path": "res://Canyon03/XTu/PalmontCity.dae", "collision": false},
+        {"name": "XSs", "path": "res://Canyon03/XSs/PalmontCity.dae", "collision": false},
+        {"name": "XSu", "path": "res://Canyon03/XSu/PalmontCity.dae", "collision": false},
         {"name": "XWs", "path": "res://Canyon03/XWs/PalmontCity.dae", "collision": true},
         {"name": "XWu", "path": "res://Canyon03/XWu/PalmontCity.dae", "collision": true},
         {"name": "RoadMarkings", "path": "res://Canyon03/RoadMarkings/PalmontCity.dae", "collision": false}
@@ -246,6 +249,13 @@ func _build() -> void:
     for placement in placements:
         if not placement is Dictionary:
             continue
+        var placement_parent := String(placement.get("parent", ""))
+        if placement_parent == "PalmontXSS" or placement_parent == "PalmontXSU":
+            # The original XSs/XSu COLLADA groups preserve the authored sign
+            # pivots and ground placement. Their JSON TSStatic duplicates are
+            # consistently several metres too high in the current route data.
+            stats["legacy_sign_placements_replaced"] += 1
+            continue
         var shape_path := String(placement.get("shapeName", "")).get_file()
         if shape_path.is_empty():
             continue
@@ -308,6 +318,7 @@ func _build() -> void:
         "road_translation_godot_y_up": road_position_array,
         "placements_expected": stats["placements_expected"],
         "placements_instantiated": stats["placements_instantiated"],
+        "legacy_sign_placements_replaced": stats["legacy_sign_placements_replaced"],
         "inferred_structures_expected": stats["inferred_structures_expected"],
         "inferred_structures_instantiated": stats["inferred_structures_instantiated"],
         "shared_environment_expected": stats["shared_environment_expected"],
@@ -350,7 +361,7 @@ func _build() -> void:
         failed = true
     if not stats["errors"].is_empty():
         failed = true
-    if stats["placements_instantiated"] != stats["placements_expected"]:
+    if stats["placements_instantiated"] + stats["legacy_sign_placements_replaced"] != stats["placements_expected"]:
         failed = true
     if stats["original_structures_instantiated"] != stats["original_structures_expected"]:
         failed = true
