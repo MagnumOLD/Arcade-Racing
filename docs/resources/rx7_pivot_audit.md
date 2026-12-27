@@ -53,3 +53,18 @@ The original RX-7 3DS file was not among the currently materialized source files
 ## Re-check of the materialized GLB (2026-12-27)
 
 The actual supplied `RX7_pivoted.glb` was loaded with Trimesh in the current work session. It contains 164 geometry nodes, 39,536 triangles, and bounds/extents of approximately 1.910095 × 1.230000 × 4.287777 m. No geometry node has UV coordinates (0/164). This confirms that the real model still needs UV generation; the earlier CI run only validated the unwrap script on a synthetic five-object GLB and is not evidence that this vehicle has been unwrapped. The standalone verification is recorded in [challenger_3ds_reconversion_2026-12-27.md](challenger_3ds_reconversion_2026-12-27.md).
+
+
+## Реальная UV-развёртка и Godot 4.8 validation (2026-12-27)
+
+Реальная `RX7_pivoted.glb` из переданного Box package обработана Blender 4.5.13 LTS в GitHub Actions; это уже не синтетический smoke test.
+
+- 164 mesh objects, 39 536 triangles; исходные bounds около 1.910095 × 1.230000 × 4.287777 м.
+- UV создана на всех 164 объектах. UV bounds: 0…1; degenerate triangles: 0; сумма площадей UV-треугольников: 0.1955.
+- Исходный экспорт содержит 118 608 split/corner vertices. На временной копии для развёртки объединены 95 088 совпадающих вершин; осталось 23 520. Это сделано только на временной UV-копии: оригинальная геометрия, topology, object transforms и pivot nodes не изменены.
+- Проверка после переноса UV подтвердила `geometry_and_transforms_unchanged=true`. Четыре wheel pivot nodes `t01`…`t04` сохранены.
+- Дополнительная проверка UV-пересечений: 0 межобъектных overlap; обнаружены только 83 микроскопических пересечения внутри отдельных объектов, суммарная площадь около 1.4e-6 UV² — практически не влияет на atlas.
+- GLB содержит 164 материала; 12 материалов имеют `alphaMode=BLEND`, остальные 152 — opaque.
+- Godot 4.8 headless import/runtime validation: PASS — 164 MeshInstance3D, 164 surfaces, 164 materials, все четыре wheel nodes найдены.
+
+Результат `RX7_uv_firstpass.glb` — первая полноценная UV-развёртка реальной машины. `RX7_pivoted_rebuilt.glb` — промежуточный rebuilt source GLB до UV. Источники текстур для RX-7 в переданном наборе не обнаружены; материалы пока используют восстановленные цвета/opacity из MTL, поэтому UV готова, но финальная текстурная раскраска ещё не сделана.
