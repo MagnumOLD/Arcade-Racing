@@ -5,9 +5,12 @@ const MAX_ROUTE_FRAMES := 48000
 const WAYPOINT_REACH_DISTANCE_M := 8.0
 const STUCK_FRAME_LIMIT := 1200
 const MAX_ALLOWED_LOW_CONTACT_RATIO := 0.10
+const MAX_LATERAL_ERROR_M := 6.0
+const MAX_CONSECUTIVE_LOW_CONTACT_FRAMES := 60
 
 
 func _ready() -> void:
+    process_mode = Node.PROCESS_MODE_ALWAYS
     call_deferred("_run_test")
 
 
@@ -31,31 +34,69 @@ func _run_test() -> void:
         return
 
     var route_points: Array[Vector3] = []
-    for marker_index in path_order:
-        var marker: Dictionary = markers[int(marker_index)]
+    for marker_index_value in path_order:
+        var marker_index := int(marker_index_value)
+        if marker_index < 0 or marker_index >= markers.size():
+            push_error("Catseye route contains an invalid marker index.")
+            get_tree().quit(1)
+            return
+        var marker: Dictionary = markers[marker_index]
         var source_position: Array = marker.get("position", [])
+        if source_position.size() != 3:
+            push_error("Catseye route contains a marker without a valid position.")
+            get_tree().quit(1)
+            return
         route_points.append(Vector3(
             float(source_position[0]),
             float(source_position[2]),
             -float(source_position[1])
         ))
 
-    GameSession.selected_vehicle_id = &"rx7_fd3s"
+    var vehicle_cases: Array[Dictionary] = [
+        {"id": &"rx7_fd3s", "label": "RX-7"},
+        {"id": &"challenger_concept", "label": "Challenger"},
+    ]
+    var reports: Array[Dictionary] = []
+    var failures: Array[String] = []
+
+    for vehicle_case in vehicle_cases:
+        var vehicle_id: StringName = vehicle_case["id"]
+        var label := String(vehicle_case["label"])
+        var report: Dictionary = await _run_vehicle_route_test(route_points, vehicle_id, label)
+        reports.append(report)
+        if not bool(report.get("success", false)):
+            failures.append(label + ": " + String(report.get("failure_reason", "Full route test failed.")))
+
+    print("ARCADE_RACING_FULL_ROUTE_DRIVE=" + JSON.stringify(reports))
+    if not failures.is_empty():
+        for failure in failures:
+            push_error(failure)
+        get_tree().quit(1)
+    else:
+        print("ARCADE_RACING_FULL_ROUTE_DRIVE_PASS")
+        get_tree().quit(0)
+
+
+func _run_vehicle_route_test(
+    route_points: Array[Vector3],
+    vehicle_id: StringName,
+    label: String
+) -> Dictionary:
+    GameSession.selected_vehicle_id = vehicle_id
     var race_scene := load("res://game/scenes/race.tscn") as PackedScene
     if race_scene == null:
-        push_error("Race scene could not be loaded for route drive test.")
-        get_tree().quit(1)
-        return
+        return {"vehicle": label, "success": false, "failure_reason": "Race scene could not be loaded."}
+
     var race := race_scene.instantiate() as Node3D
     add_child(race)
     await get_tree().process_frame
     await get_tree().physics_frame
 
-    var vehicle := race.get_node_or_null("rx7_fd3s") as VehicleController
+    var vehicle := race.get_node_or_null(String(vehicle_id)) as VehicleController
     if vehicle == null:
-        push_error("RX-7 did not spawn for full canyon route drive test.")
-        get_tree().quit(1)
-        return
+        race.queue_free()
+        await get_tree().process_frame
+        return {"vehicle": label, "success": false, "failure_reason": "Selected vehicle did not spawn."}
     vehicle.input_enabled = false
 
     var waypoint_index := 0
@@ -71,6 +112,7 @@ func _run_test() -> void:
     var maximum_consecutive_low_contact_frames := 0
     var consecutive_low_contact_frames := 0
     var reached_finish := false
+    var left_collision_surface := false
     var frames_used := 0
     var last_control_report: Dictionary = {}
 
@@ -121,6 +163,7 @@ func _run_test() -> void:
         var brake := clampf(-speed_error / 32.0, 0.0, 0.82)
         if brake > 0.05:
             throttle = 0.0
+
         var recovery_active := false
         if stuck_frames > 180 and recovery_frames_remaining <= 0 and recovery_attempts < 3:
             recovery_frames_remaining = 180
@@ -131,13 +174,14 @@ func _run_test() -> void:
             recovery_active = true
         else:
             vehicle.set_controls(throttle, brake, steering, 0.0)
+
         last_control_report = {
             "waypoint": waypoint_index,
-            "yaw_rate": float(vehicle.get_telemetry().get("yaw_rate", 0.0)),
-            "body_slip_angle_deg": float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)),
-            "average_driven_slip_ratio": float(vehicle.get_telemetry().get("average_driven_slip_ratio", 0.0)),
-            "traction_control_scale": float(vehicle.get_telemetry().get("traction_control_scale", 1.0)),
-            "signed_speed_mps": float(vehicle.get_telemetry().get("speed_mps", 0.0)),
+            "yaw_rate": float(current_telemetry.get("yaw_rate", 0.0)),
+            "body_slip_angle_deg": float(current_telemetry.get("slip_angle_deg", 0.0)),
+            "average_driven_slip_ratio": float(current_telemetry.get("average_driven_slip_ratio", 0.0)),
+            "traction_control_scale": float(current_telemetry.get("traction_control_scale", 1.0)),
+            "signed_speed_mps": float(current_telemetry.get("speed_mps", 0.0)),
             "recovery_active": recovery_active,
             "recovery_attempts": recovery_attempts,
             "forward_direction": -vehicle.global_transform.basis.z,
@@ -168,16 +212,19 @@ func _run_test() -> void:
 
         if waypoint_index != previous_waypoint_index:
             print("ARCADE_RACING_ROUTE_PROGRESS=" + JSON.stringify({
+                "vehicle": label,
                 "waypoint": waypoint_index,
                 "position": position,
                 "speed_kmh": speed_kmh,
                 "target_speed_kmh": target_speed_kmh,
                 "steering": steering,
                 "heading_error_deg": rad_to_deg(alpha),
+                "cross_track_error_m": cross_track_error_m,
             }))
 
         if position.y < -20.0:
-            push_warning("Route drive left the canyon collision surface at " + str(position))
+            left_collision_surface = true
+            push_warning(label + " left the canyon collision surface at " + str(position))
             break
         if race.call("is_race_finished"):
             reached_finish = true
@@ -198,7 +245,18 @@ func _run_test() -> void:
     var colliding_body_names: Array[String] = []
     for colliding_body in vehicle.get_colliding_bodies():
         colliding_body_names.append(String(colliding_body.name))
+
+    var success := (
+        reached_finish
+        and waypoint_index >= route_points.size() - 2
+        and contact_ratio >= 1.0 - MAX_ALLOWED_LOW_CONTACT_RATIO
+        and maximum_consecutive_low_contact_frames <= MAX_CONSECUTIVE_LOW_CONTACT_FRAMES
+        and maximum_lateral_error_m <= MAX_LATERAL_ERROR_M
+        and not left_collision_surface
+    )
     var report := {
+        "vehicle": label,
+        "success": success,
         "route_marker_count": route_points.size(),
         "waypoints_reached": waypoint_index,
         "frames_used": frames_used,
@@ -209,9 +267,10 @@ func _run_test() -> void:
         "contact_ratio": contact_ratio,
         "maximum_consecutive_low_contact_frames": maximum_consecutive_low_contact_frames,
         "finish_triggered": reached_finish,
+        "left_collision_surface": left_collision_surface,
         "final_position": vehicle.global_position,
-        "final_speed_kmh": float(vehicle.get_telemetry().get("speed_kmh", 0.0)),
-        "final_slip_angle_deg": float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)),
+        "final_speed_kmh": float(final_telemetry.get("speed_kmh", 0.0)),
+        "final_slip_angle_deg": float(final_telemetry.get("slip_angle_deg", 0.0)),
         "final_yaw_rate": float(final_telemetry.get("yaw_rate", 0.0)),
         "initial_forward_direction": initial_forward_direction,
         "final_forward_direction": -vehicle.global_transform.basis.z,
@@ -224,20 +283,13 @@ func _run_test() -> void:
         "stuck_frames": stuck_frames,
         "last_controls": last_control_report,
     }
-    print("ARCADE_RACING_FULL_ROUTE_DRIVE=" + JSON.stringify(report))
+    if not success:
+        report["failure_reason"] = "Vehicle did not complete the entire route while remaining on the drivable surface."
+    print("ARCADE_RACING_ROUTE_VEHICLE_RESULT=" + JSON.stringify(report))
+
     race.queue_free()
     await get_tree().process_frame
-    if (
-        not reached_finish
-        or waypoint_index < route_points.size() - 2
-        or contact_ratio < 1.0 - MAX_ALLOWED_LOW_CONTACT_RATIO
-        or maximum_consecutive_low_contact_frames > 60
-    ):
-        push_error("RX-7 did not complete the entire canyon route under its own power.")
-        get_tree().quit(1)
-    else:
-        print("ARCADE_RACING_FULL_ROUTE_DRIVE_PASS")
-        get_tree().quit(0)
+    return report
 
 
 func _get_route_speed_limit(points: Array[Vector3], index: int) -> float:
@@ -255,7 +307,6 @@ func _get_route_speed_limit(points: Array[Vector3], index: int) -> float:
     var radius := segment_a.length() * segment_b.length() * chord.length() / (2.0 * twice_area)
     var safe_speed := sqrt(0.75 * 9.81 * radius) * 3.6 * 0.85
     return clampf(safe_speed, 48.0, 80.0)
-
 
 
 func _get_lookahead_point(
@@ -301,7 +352,6 @@ func _get_lookahead_point(
     return points.back()
 
 
-# Project the car onto the nearby route segments for signed lateral-error feedback.
 func _get_nearest_route_point(points: Array[Vector3], progress_index: int, position: Vector3) -> Vector3:
     var search_start := maxi(progress_index - 1, 0)
     var search_end := mini(progress_index + 1, points.size() - 2)
