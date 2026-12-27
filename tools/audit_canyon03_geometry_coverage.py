@@ -21,7 +21,7 @@ def matrix_for(node):
     if e is not None and e.text:
         v = np.fromstring(e.text, sep=" ")
         if v.size == 16:
-            return v.reshape((4,4)).T
+            return v.reshape((4,4))
     # COLLADA transform elements are applied in document order.
     for e in list(node):
         tag = e.tag.rsplit("}",1)[-1]
