@@ -62,6 +62,7 @@ extends Resource
 @export var shift_time_s: float = 0.28
 @export var final_drive_ratio: float = 3.90
 @export var drivetrain_efficiency: float = 0.88
+@export_range(0.5, 2.0, 0.01) var engine_torque_multiplier: float = 1.0
 @export var reverse_gear_ratio: float = 3.10
 @export var engine_braking_nm: float = 65.0
 @export var engine_rpm_response: float = 7.0
