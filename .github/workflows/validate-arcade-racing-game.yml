@@ -146,38 +146,38 @@ jobs:
         shell: bash
         run: |
           cat > README-ARCADE-RACING.md <<'EOF'
-# Arcade Racing — Godot 4.8
+          # Arcade Racing — Godot 4.8
 
-This Windows x64 build contains the restored CTTOUGED Canyon_03 route and the current arcade racing prototype.
+          This Windows x64 build contains the restored CTTOUGED Canyon_03 route and the current arcade racing prototype.
 
-## Restored Canyon_03 environment
+          ## Restored Canyon_03 environment
 
-- Original Canyon_03 COLLADA scene groups recovered from the BeamNG source archive with individual per-node transforms.
-- Five groups are instantiated: TN terrain/structures, XTu vegetation, XWs/XWu barriers and RoadMarkings.
-- 5,024 environment MeshInstance3D nodes; all 11 large TN asset families and the original bridge, Tunnel A, Tunnel B and waterfall are present.
-- The original scene is registered to the current route using 149 catseye markers and a +148 m source-Z / Godot-Y offset.
-- 128/128 DXT DDS textures have complete mip chains after a repair that preserves existing compressed mip data and generates only missing lower levels.
-- 609 current JSON props and 137 point lights are retained. Duplicate legacy groups are kept as source data but not instanced.
-- TN, XWs and XWu have three combined static concave collision shapes (173,904 triangles) on scenery collision layer 2.
-- The current road DAE/Colmesh remains the sole drivable surface on collision layer 1.
+          - Original Canyon_03 COLLADA scene groups recovered from the BeamNG source archive with individual per-node transforms.
+          - Five groups are instantiated: TN terrain/structures, XTu vegetation, XWs/XWu barriers and RoadMarkings.
+          - 5,024 environment MeshInstance3D nodes; all 11 large TN asset families and the original bridge, Tunnel A, Tunnel B and waterfall are present.
+          - The original scene is registered to the current route using 149 catseye markers and a +148 m source-Z / Godot-Y offset.
+          - 128/128 DXT DDS textures have complete mip chains after a repair that preserves existing compressed mip data and generates only missing lower levels.
+          - 609 current JSON props and 137 point lights are retained. Duplicate legacy groups are kept as source data but not instanced.
+          - TN, XWs and XWu have three combined static concave collision shapes (173,904 triangles) on scenery collision layer 2.
+          - The current road DAE/Colmesh remains the sole drivable surface on collision layer 1.
 
-## Gameplay and vehicles
+          ## Gameplay and vehicles
 
-- Start and finish positions are reversed and validated against the 149 route markers.
-- Race timer with pause-aware timing, stop-on-finish and reset support.
-- Chase camera tuned toward the NFS Carbon style.
-- RX-7 FD3S and Dodge Challenger vehicles, vehicle audio, HUD and pause/resume flow.
-- Vehicle physics, wheel contacts and exported Windows runtime are covered by automated smoke tests.
+          - Start and finish positions are reversed and validated against the 149 route markers.
+          - Race timer with pause-aware timing, stop-on-finish and reset support.
+          - Chase camera tuned toward the NFS Carbon style.
+          - RX-7 FD3S and Dodge Challenger vehicles, vehicle audio, HUD and pause/resume flow.
+          - Vehicle physics, wheel contacts and exported Windows runtime are covered by automated smoke tests.
 
-## Verification
+          ## Verification
 
-- Godot 4.8 resource import and Canyon_03 candidate validation passed.
-- Candidate validation: 149/149 road-surface marker hits, 609 props, 137 lights, 464 collision shapes and 5,634 visible mesh instances.
-- Windows export and exported-runtime self-test are run by the final build workflow.
-- A long automated full-route drive test is intentionally not included. Please perform the full route drive and visual inspection of the environment and camera manually.
+          - Godot 4.8 resource import and Canyon_03 candidate validation passed.
+          - Candidate validation: 149/149 road-surface marker hits, 609 props, 137 lights, 464 collision shapes and 5,634 visible mesh instances.
+          - Windows export and exported-runtime self-test are run by the final build workflow.
+          - A long automated full-route drive test is intentionally not included. Please perform the full route drive and visual inspection of the environment and camera manually.
 
-See reports/canyon03_recovery_report.json, reports/canyon03_transform_manifest.csv and reports/canyon03_dds_normalization_report.json for source and audit details.
-EOF
+          See reports/canyon03_recovery_report.json, reports/canyon03_transform_manifest.csv and reports/canyon03_dds_normalization_report.json for source and audit details.
+          EOF
 
       - name: Upload assembled Arcade Racing project
         uses: actions/upload-artifact@v4
