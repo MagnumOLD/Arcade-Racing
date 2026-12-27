@@ -126,6 +126,11 @@ def main():
 
     bpy.context.view_layer.update()
     mesh_objects = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from assign_challenger_materials import apply_challenger_materials
+    texture_report = apply_challenger_materials(
+        mesh_objects, Path(opts.input).resolve().parent / "maps"
+    )
     material_names = sorted({m.name for o in mesh_objects for m in o.data.materials if m})
     material_slots = sum(len(o.material_slots) for o in mesh_objects)
     object_materials = {
@@ -194,6 +199,7 @@ def main():
         "materials": material_detail,
         "images_loaded": images,
         "images_loaded_count": len(images),
+        "texture_assignment_report": texture_report,
         "expected_wheel_nodes": wheel_presence,
         "wheel_transforms_m": wheel_transforms,
         "maxdrop_report": report_body,
