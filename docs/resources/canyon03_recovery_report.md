@@ -1,6 +1,6 @@
 # Original CTTOUGED Canyon_03 environment recovery
 
-Status: source recovery and Godot 4.8 candidate integration pass. The road and sign placement corrections are implemented and the candidate passes CI validation. Full terrain restoration and vegetation grounding remain blocked by missing source terrain data.
+Status: original source inventory, terrain reconstruction and Godot 4.8 candidate integration pass. The road/sign corrections are implemented, the reconstructed ground is built from original Canyon03 source anchors, and CI scene validation plus automated visual previews pass. The source archive contains no complete Canyon03 heightfield; the reconstructed ground remains provisional until manual inspection and a full-route drive.
 
 ## Source recovered
 
@@ -75,7 +75,7 @@ The original TN scene contains all 11 previously unplaced asset families, repres
 
 The TN scene also contains the original bridge, Tunnel A, Tunnel B and waterfall geometry. These replace the earlier marker-cluster approximations; the inferred structures are no longer used.
 
-### Remaining terrain source gap — archive re-check
+### Original terrain coverage and reconstructed ground
 
 A later inspection of the complete nested `CanyonTest01.zip` artifact recovered `levels/nfsc/theTerrain.ter` after the earlier archive-index pass. The previous statement that this file was absent from the source archive was incorrect: the recovered archive index omitted the `.ter` entry, but the file is present in the archive itself.
 
@@ -86,9 +86,17 @@ However, this is the generic NFSC main-level terrain, **not the ground surface f
 - The Canyon_03 road/vegetation scene is in a completely different world-space region. The 1,839 original XTu vegetation node origins span X [-4123.197, -2300.359] and source Y [11608.08, 13009.49]; **0/1,839** fall inside the generic terrain block's XY footprint [-512, 512] × [-512, 512]. The original Canyon_03 XOs marker origins are likewise outside it.
 - The original Canyon_03 Roads mesh spans approximately X [-4120, 2] and source Y [-1, 12921], so the main-level heightfield cannot be translated into a valid ground reference without inventing a new placement.
 
-The correct Canyon_03 source archive still contains only two dedicated terrain mesh chunks in its TN group (Terrain 06 and Terrain 07). The other TN nodes are rocks, stumps, barriers, tunnel parts and structures. These two chunks do not cover the full route. A spatial check against those two chunks previously found 552 vegetation origins inside their combined XY bounds, 254 intersecting their actual terrain triangles and 1,287 outside their combined bounds.
+The Canyon_03 source archive contains only two dedicated terrain mesh chunks in its TN group (Terrain 06 and Terrain 07). The other TN nodes are the 501 original lookout, ramp, rock and stump geometry chunks plus barriers, tunnel parts and structures. The two dedicated terrain chunks do not cover the full route. A broad triangle-intersection check found 552 vegetation origins inside their combined XY bounds, 254 intersecting their full 3D triangles and 1,287 outside those bounds; a stricter check against their upward-facing, near-horizontal facets found only 68 root positions over those surfaces and 43 within 3 m vertically. They are terrain/cliff fragments, not a complete walkable ground surface.
 
-The 1,839 vegetation transforms are preserved in the original XTu COLLADA scene; they have not been repositioned or snapped. The generic `theTerrain.ter` must not be used to ground them. Automatic snapping remains disabled because the route-specific ground surface is still missing. A Canyon_03-specific terrain mesh/heightfield or another verified ground-surface source is still required to finish terrain restoration safely.
+The full source archive was rechecked, including both nested ZIP files and the standalone route mesh assets. No Canyon_03-specific `.ter`, heightmap or additional full ground mesh was found. The generic `theTerrain.ter` remains unusable because its footprint is in the main-level coordinate region, not Canyon_03.
+
+To fill the missing ground without inventing arbitrary elevation data, the candidate now triangulates two measured source sets:
+- 1,803 unique original XTu vegetation-root pivots (from 1,839 nodes).
+- 2,994 outer-boundary vertices derived from the 78 original Roads COLLADA mesh nodes, with their known +0.869822 m registration to the corrected route road.
+
+The combined set contains 4,797 unique anchors. The constrained Delaunay reconstruction uses 4,700 of them (97.98%), producing 7,323 triangles with an 80 m maximum edge and 1.5 maximum rise/run. The surface is lowered 0.15 m to avoid coplanar overlap and uses the original Canyon_03 soil texture. The original TN terrain/cliff meshes remain separate and unchanged; unsupported gaps are intentionally left open rather than extrapolated.
+
+All 1,839 vegetation transforms remain at their original authored positions. No automatic snapping was introduced. This is a source-constrained reconstruction, **not** a recovered original heightfield, so the terrain still requires human visual inspection and a full-route drive before it can be considered finished.
 
 ## Texture repair
 
@@ -113,8 +121,8 @@ The rebuilt Godot 4.8 candidate contains:
 - Three combined static concave collision shapes for TN, XWs and XWu on scenery collision layer 2, totaling 173,904 triangles.
 - The current road Colmesh as the only drivable collision surface on layer 1.
 - XTu vegetation and RoadMarkings as visual-only geometry.
-- 307 total collision shapes in the candidate after removing the 157 JSON sign duplicates.
+- 308 total collision shapes in the candidate, including the reconstructed ground surface.
 
-Godot 4.8 import, scene build and candidate validation passed. The validator reports 149/149 route-marker road-surface hits, 100% coverage, and a valid independent road vertical registration (p95 residual 0.670 m, maximum 0.848 m). No missing meshes or source texture references remain.
+Godot 4.8 import, scene build and candidate validation passed. The validator reports 149/149 route-marker road-surface hits, 100% coverage, and a valid independent road vertical registration (p95 residual 0.670 m, maximum 0.848 m). The candidate contains 7,323 reconstructed-ground triangles and 308 collision shapes; no missing meshes or source texture references remain. Automated Godot 4.8 perspective and top-down previews were rendered and included in the candidate artifact. These previews are an automated overview only, not a substitute for checking close-up seams, object grounding and the full driving route.
 
 A long automated full-route drive test remains intentionally disabled at the user's request. Full-route driving and visual inspection remain manual checks. Windows x64 export/runtime validation of this corrected candidate has not yet been performed.
