@@ -7,6 +7,8 @@ var _finish_trigger: Area3D
 var _hud: CanvasLayer
 var _race_finished: bool = false
 var _pause_layer: CanvasLayer
+var _elapsed_race_seconds: float = 0.0
+var _race_timer_running: bool = false
 
 
 func _ready() -> void:
@@ -17,6 +19,19 @@ func _ready() -> void:
     _spawn_player_vehicle()
     _create_finish_trigger()
     _create_camera_and_hud()
+    _race_timer_running = _vehicle != null
+
+
+func _process(delta: float) -> void:
+    if not _race_timer_running or get_tree().paused:
+        return
+    _elapsed_race_seconds += delta
+    if _hud != null:
+        _hud.call("update_race_time", _elapsed_race_seconds)
+
+
+func get_elapsed_race_seconds() -> float:
+    return _elapsed_race_seconds
 
 
 func _build_world() -> void:
@@ -112,9 +127,11 @@ func _on_finish_body_entered(body: Node3D) -> void:
     if _race_finished or body != _vehicle:
         return
     _race_finished = true
+    _race_timer_running = false
     _vehicle.input_enabled = false
     _vehicle.set_controls(0.0, 0.0, 0.0, 0.0)
     if _hud != null:
+        _hud.call("update_race_time", _elapsed_race_seconds)
         _hud.call("show_finish")
 
 
@@ -255,8 +272,11 @@ func _reset_vehicle() -> void:
     if _vehicle == null:
         return
     _race_finished = false
+    _elapsed_race_seconds = 0.0
+    _race_timer_running = true
     _vehicle.input_enabled = true
     if _hud != null:
+        _hud.call("update_race_time", _elapsed_race_seconds)
         _hud.call("hide_finish")
     _vehicle.freeze = true
     _vehicle.global_transform = _start_transform
