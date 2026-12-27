@@ -111,6 +111,9 @@ func _run_flat_vehicle_test(
                 "driven_slip_ratio": float(sample.get("average_driven_slip_ratio", 0.0)),
                 "traction_control_scale": float(sample.get("traction_control_scale", 1.0)),
                 "longitudinal_force_sum_n": _sum_float_array(sample.get("wheel_longitudinal_forces_n", [])),
+                "linear_speed_mps": float(sample.get("linear_speed_mps", 0.0)),
+                "forward_speed_mps": float(sample.get("forward_speed_mps", 0.0)),
+                "yaw_rate_rad_s": float(sample.get("yaw_rate_rad_s", 0.0)),
             })
             if time_to_100_seconds < 0.0 and float(sample.get("speed_kmh", 0.0)) >= 100.0:
                 time_to_100_seconds = float(frame_index + 1) / 120.0
@@ -144,6 +147,9 @@ func _run_flat_vehicle_test(
         "driven_slip_ratio": float(acceleration.get("average_driven_slip_ratio", 0.0)),
         "traction_control_scale": float(acceleration.get("traction_control_scale", 1.0)),
         "wheel_longitudinal_forces_n": acceleration.get("wheel_longitudinal_forces_n", []),
+        "wheel_forward_alignments": acceleration.get("wheel_forward_alignments", []),
+        "linear_velocity": acceleration.get("linear_velocity", Vector3.ZERO),
+        "body_forward": acceleration.get("body_forward", Vector3.FORWARD),
         "acceleration_samples": acceleration_samples,
         "time_to_100_seconds": time_to_100_seconds,
         "position_finite": _is_finite_vector(vehicle.global_position),
