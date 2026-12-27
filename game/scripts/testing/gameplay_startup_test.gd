@@ -1,7 +1,7 @@
-extends SceneTree
+extends Node
 
 
-func _initialize() -> void:
+func _ready() -> void:
     call_deferred("_run_test")
 
 
@@ -10,12 +10,12 @@ func _run_test() -> void:
     var race_scene := load("res://game/scenes/race.tscn") as PackedScene
     if race_scene == null:
         push_error("Race scene failed to load.")
-        quit(2)
+        get_tree().quit(2)
         return
 
     var race := race_scene.instantiate() as Node3D
-    root.add_child(race)
-    await process_frame
+    add_child(race)
+    await get_tree().process_frame
 
     var vehicle := race.get_node_or_null("rx7_fd3s") as VehicleController
     var camera := race.get_node_or_null("PlayerChaseCamera/ChaseCamera") as Camera3D
@@ -26,12 +26,12 @@ func _run_test() -> void:
     if vehicle != null:
         vehicle.input_enabled = false
     for _frame in range(240):
-        await physics_frame
+        await get_tree().physics_frame
     var settled := vehicle.get_telemetry() if vehicle != null else {}
     if vehicle != null:
         vehicle.set_controls(0.4, 0.0, 0.0, 0.0)
     for _frame in range(360):
-        await physics_frame
+        await get_tree().physics_frame
     var driving := vehicle.get_telemetry() if vehicle != null else {}
 
     var report := {
@@ -65,12 +65,12 @@ func _run_test() -> void:
         failures.append("Race vehicle did not accelerate on the canyon route.")
 
     race.queue_free()
-    await process_frame
-    await process_frame
+    await get_tree().process_frame
+    await get_tree().process_frame
     if not failures.is_empty():
         for failure in failures:
             push_error(failure)
-        quit(1)
+        get_tree().quit(1)
     else:
         print("ARCADE_RACING_GAMEPLAY_STARTUP_PASS")
-        quit(0)
+        get_tree().quit(0)
