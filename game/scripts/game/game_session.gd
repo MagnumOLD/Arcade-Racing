@@ -3,6 +3,7 @@ extends Node
 var selected_vehicle_id: StringName = &"rx7_fd3s"
 var race_started_from_menu: bool = false
 
+
 func _ready() -> void:
     _add_key_action("accelerate", [KEY_W, KEY_UP])
     _add_key_action("brake", [KEY_S, KEY_DOWN])
@@ -19,6 +20,89 @@ func _ready() -> void:
     _add_joy_button_action("handbrake", JOY_BUTTON_A)
     _add_joy_button_action("pause", JOY_BUTTON_START)
     _add_joy_button_action("reset_vehicle", JOY_BUTTON_Y)
+
+    if OS.get_cmdline_user_args().has("--arcade-self-test"):
+        call_deferred("_run_exported_game_self_test")
+
+
+func _run_exported_game_self_test() -> void:
+    var failures: Array[String] = []
+    var cases := [
+        {"id": &"rx7_fd3s", "menu_index": 0, "name": "RX-7"},
+        {"id": &"challenger_concept", "menu_index": 1, "name": "Challenger"},
+    ]
+
+    await get_tree().process_frame
+    await get_tree().process_frame
+
+    for vehicle_case in cases:
+        if get_tree().current_scene == null or get_tree().current_scene.scene_file_path != "res://game/scenes/main_menu.tscn":
+            var menu_error := get_tree().change_scene_to_file("res://game/scenes/main_menu.tscn")
+            if menu_error != OK:
+                failures.append("Could not load main menu before " + String(vehicle_case["name"]) + " test.")
+                break
+            await get_tree().process_frame
+            await get_tree().process_frame
+
+        var menu := get_tree().current_scene
+        var vehicle_select := menu.find_child("VehicleSelect", true, false) as OptionButton
+        var start_button := menu.find_child("StartButton", true, false) as Button
+        if vehicle_select == null or start_button == null:
+            failures.append("Main menu vehicle selector or Start button is missing.")
+            break
+
+        vehicle_select.select(int(vehicle_case["menu_index"]))
+        start_button.pressed.emit()
+
+        await get_tree().process_frame
+        await get_tree().process_frame
+        for _frame in range(240):
+            await get_tree().physics_frame
+
+        var race := get_tree().current_scene as Node3D
+        var vehicle := race.get_node_or_null(String(vehicle_case["id"])) if race != null else null
+        var track := race.get_node_or_null("CTTOUGED_Canyon") if race != null else null
+        var start_marker := track.get_node_or_null("Route_Markers/RaceStart") as Marker3D if track != null else null
+        var telemetry: Dictionary = vehicle.call("get_telemetry") if vehicle != null else {}
+        var velocity: Vector3 = telemetry.get("linear_velocity", Vector3.ZERO)
+        var road_body := track.find_child("RoadSurface_StaticBody", true, false) as StaticBody3D if track != null else null
+        var road_shape := road_body.find_child("CollisionShape", true, false) as CollisionShape3D if road_body != null else null
+        var road_backface_collision := false
+        if road_shape != null and road_shape.shape is ConcavePolygonShape3D:
+            road_backface_collision = (road_shape.shape as ConcavePolygonShape3D).backface_collision
+
+        var height_error := absf(vehicle.global_position.y - start_marker.global_position.y) if vehicle != null and start_marker != null else INF
+        var report := {
+            "vehicle": vehicle_case["name"],
+            "race_scene": race.scene_file_path if race != null else "",
+            "track_loaded": track != null,
+            "vehicle_spawned": vehicle != null,
+            "race_start_y": start_marker.global_position.y if start_marker != null else 0.0,
+            "vehicle_y": vehicle.global_position.y if vehicle != null else 0.0,
+            "spawn_height_error_m": height_error,
+            "vertical_speed_mps": absf(velocity.y),
+            "wheel_contacts": int(telemetry.get("wheel_contacts", 0)),
+            "wheel_contact_details": telemetry.get("wheel_contact_details", []),
+            "road_body_found": road_body != null,
+            "road_collision_layer": road_body.collision_layer if road_body != null else 0,
+            "road_shape_type": road_shape.shape.get_class() if road_shape != null and road_shape.shape != null else "",
+            "road_backface_collision": road_backface_collision,
+        }
+        print("ARCADE_RACING_EXPORTED_RUNTIME_SELF_TEST=" + JSON.stringify(report))
+
+        if vehicle == null or track == null or start_marker == null:
+            failures.append(String(vehicle_case["name"]) + " failed to load the actual race scene, track, vehicle, or start marker.")
+        if road_body == null or road_shape == null:
+            failures.append(String(vehicle_case["name"]) + " exported race scene is missing the road collision body or shape.")
+        if not road_backface_collision:
+            failures.append(String(vehicle_case["name"]) + " exported road collision does not have backface_collision enabled.")
+        if height_error > 1.5 or int(telemetry.get("wheel_contacts", 0)) < 3 or absf(velocity.y) > 1.5:
+            failures.append(String(vehicle_case["name"]) + " fell or failed to settle on the exported road collision.")
+
+    print("ARCADE_RACING_EXPORTED_RUNTIME_SELF_TEST_RESULT=" + ("FAIL" if not failures.is_empty() else "PASS"))
+    for failure in failures:
+        push_error(failure)
+    get_tree().quit(1 if not failures.is_empty() else 0)
 
 
 func _add_key_action(action_name: StringName, key_codes: Array) -> void:
