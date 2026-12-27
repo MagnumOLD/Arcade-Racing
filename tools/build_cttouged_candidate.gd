@@ -264,7 +264,9 @@ func _build() -> void:
         failed = true
     if stats["inferred_structures_instantiated"] != stats["inferred_structures_expected"]:
         failed = true
-    if stats["shared_environment_instantiated"] != stats["shared_environment_expected"]:
+    if stats["shared_environment_instantiated"] != 0:
+        failed = true
+    if stats["shared_environment_excluded"] != stats["shared_environment_expected"]:
         failed = true
     if stats["route_lights_instantiated"] != stats["route_lights_expected"]:
         failed = true
