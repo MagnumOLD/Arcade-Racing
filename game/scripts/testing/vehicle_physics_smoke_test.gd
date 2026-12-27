@@ -48,6 +48,9 @@ func _run_test() -> void:
     if not bool(canyon_report.get("finish_marker_present", false)):
         failures.append("RaceFinish marker is missing from the canyon scene.")
 
+    _test_root.queue_free()
+    await process_frame
+    await process_frame
     if not failures.is_empty():
         for failure in failures:
             push_error(failure)
