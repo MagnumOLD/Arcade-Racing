@@ -97,8 +97,19 @@ func _run_flat_vehicle_test(
     var settled := vehicle.get_telemetry()
 
     vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
-    for _frame in range(600):
+    var acceleration_samples: Array[Dictionary] = []
+    for frame_index in range(600):
         await physics_frame
+        if (frame_index + 1) % 120 == 0:
+            var sample := vehicle.get_telemetry()
+            acceleration_samples.append({
+                "seconds": float(frame_index + 1) / 120.0,
+                "speed_kmh": float(sample.get("speed_kmh", 0.0)),
+                "engine_rpm": float(sample.get("engine_rpm", 0.0)),
+                "gear": sample.get("gear", "1"),
+                "driven_slip_ratio": float(sample.get("average_driven_slip_ratio", 0.0)),
+                "traction_control_scale": float(sample.get("traction_control_scale", 1.0)),
+            })
     var acceleration := vehicle.get_telemetry()
     var accelerated_speed := float(acceleration.get("speed_kmh", 0.0))
 
@@ -126,6 +137,9 @@ func _run_flat_vehicle_test(
         "wheel_loads": acceleration.get("wheel_loads", []),
         "wheel_long_slip_ratios": acceleration.get("wheel_long_slip_ratios", []),
         "drive_torque_nm": float(acceleration.get("drive_torque_nm", 0.0)),
+        "driven_slip_ratio": float(acceleration.get("average_driven_slip_ratio", 0.0)),
+        "traction_control_scale": float(acceleration.get("traction_control_scale", 1.0)),
+        "acceleration_samples": acceleration_samples,
         "position_finite": _is_finite_vector(vehicle.global_position),
         "velocity_finite": _is_finite_vector(vehicle.linear_velocity),
     }
