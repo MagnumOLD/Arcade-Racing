@@ -154,3 +154,12 @@ SHA-256:
 A pivot-preserving `RX7_pivoted.glb` has now been generated from the audited OBJ and 164-row pivot manifest. It contains 164 geometry nodes and all 39 536 source triangles. Four wheel nodes `t01`–`t04` retain their source pivot centres; the export converts millimetres to metres and Z-up source coordinates to Godot/glTF axes. Trimesh round-trip validation confirmed the object count, triangle count, bounds and wheel transforms.
 
 This is a geometry/pivot preparation asset only. RX-7 still has no UV coordinates or source textures; MTL diffuse colours are provisional, and Godot 4.8 import/wheel animation remain untested. The next step is UV creation and a real Godot import check.
+
+
+## Original Canyon_03 environment source (2026-12-27)
+
+The complete original Canyon_03 COLLADA group export is now stored under Canyon03/. It contains ten groups, 5,711 geometry instances and 128 DDS textures. All 128 DDS files have complete mip chains after a loss-minimizing repair that preserves existing compressed mip data and appends only missing levels.
+
+The candidate instantiates TN (terrain/structures), XTu (vegetation), XWs/XWu (barriers) and RoadMarkings. The Roads group remains source/reference only because the current road mesh and Colmesh are retained. XOs/XOu/XSs/XSu remain source-only to avoid duplicating the current 609 JSON props.
+
+See [Canyon_03 recovery report](canyon03_recovery_report.md), [transform manifest](canyon03_transform_manifest.csv) and [DDS normalization report](canyon03_dds_normalization_report.json).
