@@ -1,0 +1,551 @@
+class_name VehicleController
+extends RigidBody3D
+
+signal telemetry_updated(data: Dictionary)
+
+@export var config: VehicleConfig
+@export var model_scene: PackedScene
+@export var input_enabled: bool = true
+
+var engine_rpm: float = 900.0
+var current_gear: int = 1
+var is_reversing: bool = false
+var speed_mps: float = 0.0
+var body_slip_angle: float = 0.0
+var yaw_rate: float = 0.0
+var telemetry: Dictionary = {}
+
+var _model_root: Node3D
+var _wheel_states: Array[Dictionary] = []
+var _wheel_queries: Array[PhysicsRayQueryParameters3D] = []
+var _controls := {
+    "throttle": 0.0,
+    "brake": 0.0,
+    "steering": 0.0,
+    "handbrake": 0.0,
+}
+var _shift_timer: float = 0.0
+var _rear_assist_ramp: float = 1.0
+var _last_steer_angle: float = 0.0
+
+
+func _ready() -> void:
+    if config == null:
+        push_error("VehicleController requires a VehicleConfig resource.")
+        set_physics_process(false)
+        return
+
+    mass = config.mass_kg
+    center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+    center_of_mass = config.center_of_mass_offset
+    linear_damp = config.linear_damp
+    angular_damp = config.angular_damp
+    collision_layer = 4
+    collision_mask = 3
+    continuous_cd = true
+    contact_monitor = true
+    max_contacts_reported = 8
+    sleeping = false
+    engine_rpm = config.idle_rpm
+
+    _create_chassis_collision()
+
+    if model_scene != null:
+        var instance := model_scene.instantiate()
+        if instance is Node3D:
+            _model_root = instance as Node3D
+            _model_root.name = "VehicleModel"
+            _model_root.position = config.model_offset
+            _model_root.rotation.y = config.model_yaw_offset
+            add_child(_model_root)
+            _setup_wheel_visuals()
+        else:
+            push_error("Vehicle model root must inherit Node3D.")
+    if _wheel_states.is_empty():
+        _setup_fallback_wheels()
+
+
+func set_controls(throttle: float, brake: float, steering: float, handbrake: float) -> void:
+    _controls["throttle"] = clampf(throttle, 0.0, 1.0)
+    _controls["brake"] = clampf(brake, 0.0, 1.0)
+    _controls["steering"] = clampf(steering, -1.0, 1.0)
+    _controls["handbrake"] = clampf(handbrake, 0.0, 1.0)
+
+
+func _physics_process(delta: float) -> void:
+    if input_enabled:
+        set_controls(
+            Input.get_action_strength("accelerate"),
+            Input.get_action_strength("brake"),
+            Input.get_axis("steer_left", "steer_right"),
+            Input.get_action_strength("handbrake")
+        )
+
+    var speed_factor := clampf(absf(speed_mps) / 75.0, 0.0, 1.0)
+    var steer_limit := lerpf(config.max_steer_angle_rad, config.max_steer_angle_rad * config.high_speed_steer_factor, speed_factor)
+    _last_steer_angle = -float(_controls["steering"]) * steer_limit
+
+    for wheel in _wheel_states:
+        var steer_pivot := wheel["steer_pivot"] as Node3D
+        var spin_pivot := wheel["spin_pivot"] as Node3D
+        if bool(wheel["is_front"]):
+            steer_pivot.rotation.y = _last_steer_angle
+        else:
+            steer_pivot.rotation.y = 0.0
+        wheel["spin_angle"] = float(wheel["spin_angle"]) + float(wheel["omega"]) * delta
+        spin_pivot.rotation.x = float(wheel["spin_angle"])
+
+
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+    if config == null or _wheel_states.is_empty():
+        return
+
+    var dt: float = state.step
+    var body_basis := state.transform.basis.orthonormalized()
+    var up := body_basis.y.normalized()
+    var forward := -body_basis.z.normalized()
+    var right := body_basis.x.normalized()
+    speed_mps = state.linear_velocity.dot(forward)
+    var lateral_body_speed: float = state.linear_velocity.dot(right)
+    var absolute_speed: float = state.linear_velocity.length()
+    body_slip_angle = atan2(lateral_body_speed, maxf(absf(speed_mps), 1.0))
+    yaw_rate = state.angular_velocity.dot(up)
+
+    var steer_limit := lerpf(
+        config.max_steer_angle_rad,
+        config.max_steer_angle_rad * config.high_speed_steer_factor,
+        clampf(absolute_speed / 75.0, 0.0, 1.0)
+    )
+    var steer_angle: float = -float(_controls["steering"]) * steer_limit
+    var handbrake_input: float = float(_controls["handbrake"])
+    if handbrake_input >= 0.5:
+        _rear_assist_ramp = maxf(0.5, _rear_assist_ramp - dt * 20.0)
+    else:
+        _rear_assist_ramp = minf(1.0, _rear_assist_ramp + dt)
+
+    var reverse_active := (
+        float(_controls["brake"]) > 0.1
+        and absf(speed_mps) < 1.2
+        and float(_controls["throttle"]) < 0.1
+    )
+    is_reversing = reverse_active
+    var throttle_input: float = float(_controls["brake"]) if reverse_active else float(_controls["throttle"])
+    var brake_input: float = 0.0 if reverse_active else float(_controls["brake"])
+
+    var space_state := get_world_3d().direct_space_state
+    var driven_omega_sum: float = 0.0
+    var driven_wheel_count: int = 0
+
+    # Suspension and contact pass.
+    for index in range(_wheel_states.size()):
+        var wheel: Dictionary = _wheel_states[index]
+        var anchor_local: Vector3 = wheel["anchor_local"]
+        var anchor_world: Vector3 = state.transform * anchor_local
+        var ray_origin: Vector3 = anchor_world + up * config.suspension_rest_length
+        var ray_end: Vector3 = anchor_world - up * (config.suspension_travel + config.wheel_radius)
+        var query: PhysicsRayQueryParameters3D = _wheel_queries[index]
+        query.from = ray_origin
+        query.to = ray_end
+        var hit: Dictionary = space_state.intersect_ray(query)
+
+        wheel["contact"] = not hit.is_empty()
+        wheel["normal_load"] = 0.0
+        wheel["compression"] = 0.0
+        wheel["long_slip"] = 0.0
+        wheel["slip_angle"] = 0.0
+        wheel["contact_point"] = Vector3.ZERO
+        wheel["contact_normal"] = up
+
+        if hit.is_empty():
+            if bool(wheel["is_driven"]):
+                driven_omega_sum += float(wheel["omega"])
+                driven_wheel_count += 1
+            _wheel_states[index] = wheel
+            continue
+
+        var contact_point: Vector3 = hit["position"]
+        var contact_normal: Vector3 = (hit["normal"] as Vector3).normalized()
+        var ray_distance: float = ray_origin.distance_to(contact_point)
+        var suspension_length: float = ray_distance - config.wheel_radius
+        var compression: float = clampf(config.suspension_rest_length - suspension_length, 0.0, config.suspension_travel)
+        var anchor_offset: Vector3 = anchor_world - state.transform.origin
+        var anchor_velocity: Vector3 = state.linear_velocity + state.angular_velocity.cross(anchor_offset)
+        var suspension_velocity: float = anchor_velocity.dot(up)
+        var damper: float = config.damper_compression_n_s_m if suspension_velocity > 0.0 else config.damper_rebound_n_s_m
+        var spring_force: float = config.spring_stiffness_n_m * compression - damper * suspension_velocity
+        spring_force = clampf(spring_force, 0.0, config.mass_kg * 9.81 * 2.5)
+        var alignment: float = clampf(contact_normal.dot(up), 0.3, 1.0)
+        var normal_load: float = spring_force * config.suspension_alignment_factor * alignment
+
+        if spring_force > 0.0:
+            state.apply_force(up * spring_force, anchor_offset)
+
+        var wheel_forward: Vector3 = forward
+        if bool(wheel["is_front"]):
+            wheel_forward = forward.rotated(up, steer_angle)
+        wheel_forward = wheel_forward.slide(contact_normal).normalized()
+        var wheel_right: Vector3 = wheel_forward.cross(contact_normal).normalized()
+        var contact_offset: Vector3 = contact_point - state.transform.origin
+        var contact_velocity: Vector3 = state.linear_velocity + state.angular_velocity.cross(contact_offset)
+        var longitudinal_speed: float = contact_velocity.dot(wheel_forward)
+        var lateral_speed: float = contact_velocity.dot(wheel_right)
+
+        wheel["contact_point"] = contact_point
+        wheel["contact_normal"] = contact_normal
+        wheel["normal_load"] = normal_load
+        wheel["compression"] = compression
+        wheel["wheel_forward"] = wheel_forward
+        wheel["wheel_right"] = wheel_right
+        wheel["longitudinal_speed"] = longitudinal_speed
+        wheel["lateral_speed"] = lateral_speed
+        wheel["contact_offset"] = contact_offset
+
+        if bool(wheel["is_driven"]):
+            driven_omega_sum += float(wheel["omega"])
+            driven_wheel_count += 1
+        _wheel_states[index] = wheel
+
+    var average_driven_omega: float = driven_omega_sum / maxf(float(driven_wheel_count), 1.0)
+    var total_drive_torque: float = _update_powertrain(dt, average_driven_omega, speed_mps, throttle_input, reverse_active)
+
+    # Tyre forces, braking and wheel angular speed.
+    var wheel_loads: Array[float] = []
+    var wheel_slips: Array[float] = []
+    var contact_count: int = 0
+    for index in range(_wheel_states.size()):
+        var wheel: Dictionary = _wheel_states[index]
+        var omega: float = float(wheel["omega"])
+        var normal_load: float = float(wheel["normal_load"])
+        var is_front: bool = bool(wheel["is_front"])
+        var is_driven: bool = bool(wheel["is_driven"])
+        var longitudinal_force: float = 0.0
+        var lateral_force: float = 0.0
+        var long_slip: float = 0.0
+        var slip_angle: float = 0.0
+
+        if bool(wheel["contact"]) and normal_load > 1.0:
+            contact_count += 1
+            var wheel_forward: Vector3 = wheel["wheel_forward"]
+            var wheel_right: Vector3 = wheel["wheel_right"]
+            var longitudinal_speed: float = float(wheel["longitudinal_speed"])
+            var lateral_speed: float = float(wheel["lateral_speed"])
+            long_slip = (omega * config.wheel_radius - longitudinal_speed) / maxf(absf(longitudinal_speed), 2.0)
+            slip_angle = atan2(lateral_speed, maxf(absf(longitudinal_speed), 1.0))
+
+            var surface_friction: float = 1.0
+            var collider: Object = null
+            var hit_collider: Variant = null
+            # The wheel contact collider is cached by the ray result on the wheel state.
+            hit_collider = wheel.get("collider", null)
+            if hit_collider is Node and (hit_collider as Node).has_meta("surface_friction"):
+                surface_friction = float((hit_collider as Node).get_meta("surface_friction"))
+
+            var rear_grip_scale: float = 1.0
+            if not is_front:
+                var assist: float = minf(
+                    0.35,
+                    (config.rear_assist_p280 + config.rear_assist_p284)
+                    * (absf(speed_mps) / 30.0)
+                    * absf(body_slip_angle)
+                )
+                var assist_allowed := not (handbrake_input >= 0.5 and absf(body_slip_angle) < deg_to_rad(20.0))
+                if assist_allowed:
+                    rear_grip_scale += minf(0.25, (absf(body_slip_angle) + assist) * _rear_assist_ramp)
+                rear_grip_scale *= lerpf(1.0, 0.48, handbrake_input)
+
+            var static_mu: float = config.tire_static_friction * surface_friction * rear_grip_scale
+            var sliding_mu: float = config.tire_sliding_friction * surface_friction * rear_grip_scale
+            var long_slide_mix: float = clampf(
+                (absf(long_slip) - config.tire_peak_slip_ratio)
+                / maxf(config.tire_slide_slip_ratio - config.tire_peak_slip_ratio, 0.001),
+                0.0,
+                1.0
+            )
+            var lat_slide_mix: float = clampf(
+                (absf(slip_angle) - config.tire_peak_slip_angle_rad)
+                / maxf(config.tire_slide_angle_rad - config.tire_peak_slip_angle_rad, 0.001),
+                0.0,
+                1.0
+            )
+            var long_mu: float = lerpf(static_mu, sliding_mu, long_slide_mix)
+            var lateral_mu: float = lerpf(static_mu, sliding_mu, lat_slide_mix)
+            var long_limit: float = maxf(long_mu * normal_load, 1.0)
+            var lateral_limit: float = maxf(lateral_mu * normal_load, 1.0)
+
+            longitudinal_force = _magic_tyre_force(
+                long_slip,
+                config.longitudinal_stiffness,
+                1.45,
+                0.97,
+                static_mu * normal_load
+            )
+            lateral_force = -_magic_tyre_force(
+                slip_angle,
+                config.lateral_stiffness,
+                1.30,
+                0.97,
+                static_mu * normal_load
+            )
+            longitudinal_force = clampf(longitudinal_force, -long_limit, long_limit)
+            lateral_force = clampf(lateral_force, -lateral_limit, lateral_limit)
+
+            var combined_grip: float = sqrt(
+                pow(longitudinal_force / long_limit, 2.0)
+                + pow(lateral_force / lateral_limit, 2.0)
+            )
+            if combined_grip > 1.0:
+                longitudinal_force /= combined_grip
+                lateral_force /= combined_grip
+
+            var tire_force: Vector3 = wheel_forward * longitudinal_force + wheel_right * lateral_force
+            state.apply_force(tire_force, wheel["contact_offset"])
+
+        var axle_brake_share: float = config.front_brake_bias if is_front else (1.0 - config.front_brake_bias)
+        var service_brake_torque: float = brake_input * config.max_brake_torque_nm * axle_brake_share * 0.5
+        var parking_brake_torque: float = handbrake_input * config.handbrake_torque_nm if not is_front else 0.0
+        var brake_direction: float = signf(omega)
+        if absf(omega) < 0.2:
+            brake_direction = signf(speed_mps)
+        var brake_torque: float = brake_direction * (service_brake_torque + parking_brake_torque)
+        var wheel_drive_torque: float = total_drive_torque * 0.5 if is_driven else 0.0
+        var tyre_reaction_torque: float = longitudinal_force * config.wheel_radius
+        var net_wheel_torque: float = wheel_drive_torque - brake_torque - tyre_reaction_torque
+        var angular_acceleration: float = net_wheel_torque / maxf(config.wheel_inertia_kg_m2, 0.05)
+        omega = clampf(omega + angular_acceleration * dt, -260.0, 260.0)
+
+        wheel["omega"] = omega
+        wheel["long_slip"] = long_slip
+        wheel["slip_angle"] = slip_angle
+        _wheel_states[index] = wheel
+        wheel_loads.append(normal_load)
+        wheel_slips.append(absf(slip_angle))
+
+    _apply_anti_roll_forces(state, up)
+    _apply_aerodynamics(state, forward, up, speed_mps)
+    _apply_yaw_assist(state, up, absolute_speed, body_slip_angle, yaw_rate)
+
+    telemetry = {
+        "vehicle_id": String(config.vehicle_id),
+        "speed_mps": speed_mps,
+        "speed_kmh": absf(speed_mps) * 3.6,
+        "engine_rpm": engine_rpm,
+        "gear": "R" if is_reversing else str(current_gear),
+        "throttle": throttle_input,
+        "brake": brake_input,
+        "handbrake": handbrake_input,
+        "steering": float(_controls["steering"]),
+        "slip_angle_deg": rad_to_deg(body_slip_angle),
+        "yaw_rate": yaw_rate,
+        "wheel_contacts": contact_count,
+        "wheel_loads": wheel_loads,
+        "wheel_slip_angles_deg": wheel_slips.map(func(value): return rad_to_deg(value)),
+    }
+    telemetry_updated.emit(telemetry)
+
+
+func _create_chassis_collision() -> void:
+    var collision := CollisionShape3D.new()
+    collision.name = "ChassisCollision"
+    var shape := BoxShape3D.new()
+    shape.size = config.collision_size
+    collision.shape = shape
+    collision.position = config.collision_offset
+    add_child(collision)
+
+
+func _setup_wheel_visuals() -> void:
+    for wheel_name in config.wheel_names:
+        var wheel_node := _model_root.find_child(wheel_name, true, false) as Node3D
+        if wheel_node == null:
+            push_warning("Missing wheel pivot in model: " + wheel_name)
+            continue
+        var parent := wheel_node.get_parent()
+        var original_transform: Transform3D = wheel_node.transform
+        parent.remove_child(wheel_node)
+
+        var steer_pivot := Node3D.new()
+        steer_pivot.name = wheel_name + "_SteerPivot"
+        steer_pivot.position = original_transform.origin
+        parent.add_child(steer_pivot)
+
+        var spin_pivot := Node3D.new()
+        spin_pivot.name = wheel_name + "_SpinPivot"
+        steer_pivot.add_child(spin_pivot)
+
+        wheel_node.transform = Transform3D(original_transform.basis, Vector3.ZERO)
+        spin_pivot.add_child(wheel_node)
+
+        var anchor_local: Vector3 = to_local(steer_pivot.global_position)
+        var is_front: bool = config.front_wheel_names.has(wheel_name)
+        var is_driven: bool = config.driven_wheel_names.has(wheel_name)
+        _append_wheel_state(wheel_name, anchor_local, is_front, is_driven, steer_pivot, spin_pivot)
+
+
+func _setup_fallback_wheels() -> void:
+    var half_track: float = config.track_width_m * 0.5
+    var half_wheelbase: float = config.wheelbase_m * 0.5
+    var fallback := [
+        {"name": "FL", "anchor": Vector3(-half_track, -0.29, -half_wheelbase), "front": true, "driven": false},
+        {"name": "FR", "anchor": Vector3(half_track, -0.29, -half_wheelbase), "front": true, "driven": false},
+        {"name": "RL", "anchor": Vector3(-half_track, -0.29, half_wheelbase), "front": false, "driven": true},
+        {"name": "RR", "anchor": Vector3(half_track, -0.29, half_wheelbase), "front": false, "driven": true},
+    ]
+    for item in fallback:
+        var steer_pivot := Node3D.new()
+        steer_pivot.name = String(item["name"]) + "_SteerPivot"
+        add_child(steer_pivot)
+        var spin_pivot := Node3D.new()
+        spin_pivot.name = String(item["name"]) + "_SpinPivot"
+        steer_pivot.add_child(spin_pivot)
+        _append_wheel_state(
+            String(item["name"]),
+            item["anchor"],
+            bool(item["front"]),
+            bool(item["driven"]),
+            steer_pivot,
+            spin_pivot
+        )
+
+
+func _append_wheel_state(
+    wheel_name: String,
+    anchor_local: Vector3,
+    is_front: bool,
+    is_driven: bool,
+    steer_pivot: Node3D,
+    spin_pivot: Node3D
+) -> void:
+    _wheel_states.append({
+        "name": wheel_name,
+        "anchor_local": anchor_local,
+        "is_front": is_front,
+        "is_driven": is_driven,
+        "steer_pivot": steer_pivot,
+        "spin_pivot": spin_pivot,
+        "omega": 0.0,
+        "spin_angle": 0.0,
+        "contact": false,
+        "normal_load": 0.0,
+        "compression": 0.0,
+        "long_slip": 0.0,
+        "slip_angle": 0.0,
+        "contact_point": Vector3.ZERO,
+        "contact_normal": Vector3.UP,
+        "contact_offset": Vector3.ZERO,
+        "wheel_forward": Vector3.FORWARD,
+        "wheel_right": Vector3.RIGHT,
+        "longitudinal_speed": 0.0,
+        "lateral_speed": 0.0,
+    })
+    var query := PhysicsRayQueryParameters3D.create(
+        Vector3.ZERO,
+        Vector3.DOWN,
+        config.wheel_query_collision_mask,
+        [get_rid()]
+    )
+    query.hit_back_faces = true
+    _wheel_queries.append(query)
+
+
+func _update_powertrain(
+    dt: float,
+    average_driven_omega: float,
+    forward_speed: float,
+    throttle_input: float,
+    reverse_active: bool
+) -> float:
+    var ratio: float = config.reverse_gear_ratio if reverse_active else config.gear_ratios[clampi(current_gear - 1, 0, config.gear_ratios.size() - 1)]
+    var wheel_rpm: float = absf(average_driven_omega) * 60.0 / TAU
+    var target_rpm: float = maxf(config.idle_rpm, wheel_rpm * absf(ratio) * config.final_drive_ratio)
+    if absf(forward_speed) < 1.0 and throttle_input > 0.05:
+        target_rpm = maxf(target_rpm, config.idle_rpm + throttle_input * 2600.0)
+    if throttle_input < 0.05 and absf(forward_speed) < 1.0:
+        target_rpm = config.idle_rpm
+    engine_rpm = move_toward(
+        engine_rpm,
+        clampf(target_rpm, config.idle_rpm, config.redline_rpm),
+        dt * config.engine_rpm_response * 1000.0
+    )
+
+    if not reverse_active:
+        if _shift_timer > 0.0:
+            _shift_timer = maxf(0.0, _shift_timer - dt)
+        elif engine_rpm >= config.shift_up_rpm and current_gear < config.gear_ratios.size():
+            current_gear += 1
+            _shift_timer = config.shift_time_s
+        elif engine_rpm <= config.shift_down_rpm and current_gear > 1:
+            current_gear -= 1
+            _shift_timer = config.shift_time_s
+
+    var engine_torque: float = config.torque_at_rpm(engine_rpm) * throttle_input
+    if throttle_input < 0.05 and absf(average_driven_omega) > 1.0:
+        engine_torque -= signf(average_driven_omega) * config.engine_braking_nm
+    var shift_factor: float = 0.15 if _shift_timer > 0.0 else 1.0
+    ratio = -config.reverse_gear_ratio if reverse_active else config.gear_ratios[clampi(current_gear - 1, 0, config.gear_ratios.size() - 1)]
+    return engine_torque * ratio * config.final_drive_ratio * config.drivetrain_efficiency * shift_factor
+
+
+func _magic_tyre_force(slip: float, stiffness: float, shape: float, curvature: float, peak_force: float) -> float:
+    var bx: float = stiffness * slip
+    var inner: float = bx - curvature * (bx - atan(bx))
+    return peak_force * sin(shape * atan(inner))
+
+
+func _apply_anti_roll_forces(state: PhysicsDirectBodyState3D, up: Vector3) -> void:
+    if config.anti_roll_stiffness_n_m <= 0.0 or _wheel_states.size() < 4:
+        return
+    for pair in [[0, 1], [2, 3]]:
+        var left: Dictionary = _wheel_states[pair[0]]
+        var right_wheel: Dictionary = _wheel_states[pair[1]]
+        if not bool(left["contact"]) or not bool(right_wheel["contact"]):
+            continue
+        var difference: float = float(left["compression"]) - float(right_wheel["compression"])
+        var anti_roll_force: float = difference * config.anti_roll_stiffness_n_m
+        var left_offset: Vector3 = (state.transform * left["anchor_local"]) - state.transform.origin
+        var right_offset: Vector3 = (state.transform * right_wheel["anchor_local"]) - state.transform.origin
+        state.apply_force(-up * anti_roll_force, left_offset)
+        state.apply_force(up * anti_roll_force, right_offset)
+
+
+func _apply_aerodynamics(
+    state: PhysicsDirectBodyState3D,
+    forward: Vector3,
+    up: Vector3,
+    forward_speed: float
+) -> void:
+    var speed_squared: float = forward_speed * absf(forward_speed)
+    var drag_magnitude: float = 0.5 * 1.225 * config.drag_coefficient * config.frontal_area_m2 * speed_squared
+    state.apply_central_force(-forward * drag_magnitude)
+    var downforce_magnitude: float = 0.5 * 1.225 * config.downforce_coefficient * config.frontal_area_m2 * forward_speed * forward_speed
+    state.apply_central_force(-up * downforce_magnitude)
+
+
+func _apply_yaw_assist(
+    state: PhysicsDirectBodyState3D,
+    up: Vector3,
+    absolute_speed: float,
+    slip_angle: float,
+    current_yaw_rate: float
+) -> void:
+    if absolute_speed < 8.0 or absf(slip_angle) < config.yaw_assist_drift_threshold_rad:
+        return
+    if slip_angle * current_yaw_rate <= 0.0:
+        return
+    var angle_degrees: float = rad_to_deg(absf(slip_angle))
+    var curve: float
+    if angle_degrees < 45.0:
+        curve = lerpf(0.0, 0.7, angle_degrees / 45.0)
+    elif angle_degrees < 75.0:
+        curve = lerpf(0.7, 0.9, (angle_degrees - 45.0) / 30.0)
+    elif angle_degrees < 89.0:
+        curve = lerpf(0.9, 1.0, (angle_degrees - 75.0) / 14.0)
+    else:
+        curve = 0.0
+    if curve <= 0.0:
+        return
+    var assist_torque: float = config.yaw_assist_strength * config.mass_kg * 0.12 * curve * current_yaw_rate
+    state.apply_torque(-up * assist_torque)
+
+
+func get_telemetry() -> Dictionary:
+    return telemetry.duplicate(true)
