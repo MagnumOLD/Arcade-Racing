@@ -97,3 +97,8 @@ Candidate build workflow run 52155862181 succeeded after importing all original 
 - Candidate validation: 5 groups, 5,024 environment meshes, 11 asset families, 4 original structures, 609 props, 137 lights, 464 collision shapes and 5,634 visible MeshInstance3D nodes; failures=[].
 
 The candidate artifact is 72.8 MB and is used as the input for the final complete-project and Windows runtime validation. Full-route driving and visual inspection remain manual; no automated full-route drive test was added.
+
+
+## Final Windows x64 export/runtime
+
+The complete project was exported to Windows x64 and the exported executable self-test passed for both RX-7 and Challenger. Each vehicle spawned on the road with four wheel contacts; the road collider was found on collision layer 1 with backface collision enabled. See [final Windows build validation](windows_build_validation_report.md) for artifact IDs and diagnostics.
