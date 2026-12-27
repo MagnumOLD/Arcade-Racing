@@ -61,7 +61,13 @@ func _ready() -> void:
             _setup_wheel_visuals()
         else:
             push_error("Vehicle model root must inherit Node3D.")
-    if _wheel_states.is_empty():
+    if _wheel_states.size() != 4:
+        for wheel in _wheel_states:
+            var pivot := wheel["steer_pivot"] as Node3D
+            if is_instance_valid(pivot):
+                pivot.queue_free()
+        _wheel_states.clear()
+        _wheel_queries.clear()
         _setup_fallback_wheels()
 
 
@@ -192,6 +198,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
         wheel["contact_point"] = contact_point
         wheel["contact_normal"] = contact_normal
+        wheel["collider"] = hit.get("collider", null)
         wheel["normal_load"] = normal_load
         wheel["compression"] = compression
         wheel["wheel_forward"] = wheel_forward
@@ -233,7 +240,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             slip_angle = atan2(lateral_speed, maxf(absf(longitudinal_speed), 1.0))
 
             var surface_friction: float = 1.0
-            var collider: Object = null
             var hit_collider: Variant = null
             # The wheel contact collider is cached by the ray result on the wheel state.
             hit_collider = wheel.get("collider", null)
@@ -503,8 +509,8 @@ func _apply_anti_roll_forces(state: PhysicsDirectBodyState3D, up: Vector3) -> vo
         var anti_roll_force: float = difference * config.anti_roll_stiffness_n_m
         var left_offset: Vector3 = (state.transform * left["anchor_local"]) - state.transform.origin
         var right_offset: Vector3 = (state.transform * right_wheel["anchor_local"]) - state.transform.origin
-        state.apply_force(-up * anti_roll_force, left_offset)
-        state.apply_force(up * anti_roll_force, right_offset)
+        state.apply_force(up * anti_roll_force, left_offset)
+        state.apply_force(-up * anti_roll_force, right_offset)
 
 
 func _apply_aerodynamics(
