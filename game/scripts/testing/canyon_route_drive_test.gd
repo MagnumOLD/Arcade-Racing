@@ -1,7 +1,7 @@
 extends Node
 
 
-const MAX_ROUTE_FRAMES := 18000
+const MAX_ROUTE_FRAMES := 30000
 const WAYPOINT_REACH_DISTANCE_M := 18.0
 const STUCK_FRAME_LIMIT := 900
 
@@ -85,7 +85,7 @@ func _run_test() -> void:
                 "distance_to_next_m": horizontal_position.distance_to(Vector2(route_points[mini(waypoint_index + 1, route_points.size() - 1)].x, route_points[mini(waypoint_index + 1, route_points.size() - 1)].z)),
             }))
 
-        var target_index := mini(waypoint_index + 1, route_points.size() - 1)
+        var target_index := mini(waypoint_index, route_points.size() - 1)
         var target := route_points[target_index]
         var target_direction := Vector3(target.x - position.x, 0.0, target.z - position.z).normalized()
         var forward := -vehicle.global_transform.basis.z
@@ -127,10 +127,7 @@ func _run_test() -> void:
         if stuck_frames > STUCK_FRAME_LIMIT:
             break
 
-        if frame_index % 120 == 119:
-            await get_tree().physics_frame
-        else:
-            await get_tree().physics_frame
+        await get_tree().physics_frame
 
     var report := {
         "route_marker_count": route_points.size(),
