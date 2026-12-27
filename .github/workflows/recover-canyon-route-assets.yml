@@ -8,10 +8,7 @@ on:
       - .github/workflows/recover-canyon-route-assets.yml
       - tools/normalize_canyon_textures.py
       - tools/audit_canyon_dae.py
-      - tools/audit_canyon_route_json.py
       - tools/extract_canyon_route_assets.py
-      - tools/build_cttouged_candidate.gd
-      - tools/validate_cttouged_candidate.gd
 
 permissions:
   contents: read
