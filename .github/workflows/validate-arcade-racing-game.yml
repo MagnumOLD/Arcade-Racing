@@ -5,6 +5,7 @@ on:
     branches: [resource-preparation]
     paths:
       - "game/**"
+      - "tools/fix_canyon_road_collision_winding.py"
       - "project.godot"
       - ".github/workflows/validate-arcade-racing-game.yml"
   workflow_dispatch:
@@ -62,6 +63,12 @@ jobs:
           cp /tmp/vehicle-package/validation-logs/challenger-maxdrop-report.json reports/
           cp /tmp/vehicle-package/validation-logs/challenger-texture-bake-report.json reports/
           du -sh Meshes Textures assets
+
+      - name: Correct canyon road collision triangle winding
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/fix_canyon_road_collision_winding.py CTTOUGED_candidate.tscn
 
       - name: Download Godot 4.8 stable
         shell: bash
