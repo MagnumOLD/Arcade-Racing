@@ -6,6 +6,7 @@ var _gear_label: Label
 var _rpm_label: Label
 var _slip_label: Label
 var _finish_label: Label
+var _timer_label: Label
 
 
 func _ready() -> void:
@@ -49,6 +50,13 @@ func _ready() -> void:
     column.add_theme_constant_override("separation", 3)
     panel.add_child(column)
 
+    _timer_label = Label.new()
+    _timer_label.name = "RaceTimerLabel"
+    _timer_label.text = "TIME 00:00.00"
+    _timer_label.add_theme_font_size_override("font_size", 14)
+    _timer_label.add_theme_color_override("font_color", Color(0.72, 0.79, 0.84, 1.0))
+    column.add_child(_timer_label)
+
     _speed_label = Label.new()
     _speed_label.text = "000 km/h"
     _speed_label.add_theme_font_size_override("font_size", 30)
@@ -76,6 +84,14 @@ func _ready() -> void:
     _slip_label.add_theme_font_size_override("font_size", 12)
     _slip_label.add_theme_color_override("font_color", Color(0.95, 0.72, 0.36, 1.0))
     column.add_child(_slip_label)
+
+
+func update_race_time(elapsed_seconds: float) -> void:
+    if _timer_label == null:
+        return
+    var minutes := int(elapsed_seconds / 60.0)
+    var seconds := fmod(elapsed_seconds, 60.0)
+    _timer_label.text = "TIME %02d:%05.2f" % [minutes, seconds]
 
 
 func show_finish() -> void:
