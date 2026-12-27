@@ -548,17 +548,8 @@ def main():
         {
             "dae": path.name,
             "mesh_local_bounds": mesh_bounds(args.mesh_dir, path.name),
-            "transform_source": {
-                "position": inferred_source_position,
-                "rotationMatrix": [1, 0, 0, 0, 1, 0, 0, 0, 1],
-                "scale": [1, 1, 1],
-            },
-            "transform_godot_y_up": {
-                "position": inferred_godot_position,
-                "rotation_degrees": [0, 0, 0],
-                "scale": [1, 1, 1],
-            },
-            "confidence": "medium-high; TN_CTTOUGED meshes share a coherent local coordinate footprint around the road mesh",
+            "placement_status": "excluded_unverified",
+            "confidence": "unverified; no individual source transform record is available",
         }
         for path in sorted(args.mesh_dir.glob("TN_CTTOUGED_*.dae"))
     ]
