@@ -42,7 +42,7 @@ jobs:
           name: arcade-racing-actual-vehicle-processing
           path: /tmp/vehicle-package
           repository: MagnumOLD/Arcade-Racing
-          run-id: 52030763054
+          run-id: 52035411948
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Assemble complete Godot project assets
