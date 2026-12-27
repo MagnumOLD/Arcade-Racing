@@ -96,7 +96,7 @@ To fill the missing ground without inventing arbitrary elevation data, the candi
 
 The combined set contains 4,797 unique anchors. The constrained Delaunay reconstruction uses 4,700 of them (97.98%), producing 7,323 triangles with an 80 m maximum edge and 1.5 maximum rise/run. The surface is lowered 0.15 m to avoid coplanar overlap and uses the original Canyon_03 soil texture. The original TN terrain/cliff meshes remain separate and unchanged; unsupported gaps are intentionally left open rather than extrapolated.
 
-All 1,839 vegetation transforms remain at their original authored positions. No automatic snapping was introduced. This is a source-constrained reconstruction, **not** a recovered original heightfield, so the terrain still requires human visual inspection and a full-route drive before it can be considered finished.
+All 1,839 vegetation transforms remain at their original authored positions. No automatic snapping was introduced. For rendering, the 7 alpha-test/double-sided rules from the original XTu material JSON are restored, and 18 additional alpha-bearing vegetation textures are detected directly from their DDS data. This results in 2,727 surface material overrides while preserving the original textures. This is a source-constrained reconstruction, **not** a recovered original heightfield, so the terrain still requires human visual inspection and a full-route drive before it can be considered finished.
 
 ## Texture repair
 
@@ -123,6 +123,6 @@ The rebuilt Godot 4.8 candidate contains:
 - XTu vegetation and RoadMarkings as visual-only geometry.
 - 308 total collision shapes in the candidate, including the reconstructed ground surface.
 
-Godot 4.8 import, scene build and candidate validation passed. The validator reports 149/149 route-marker road-surface hits, 100% coverage, and a valid independent road vertical registration (p95 residual 0.670 m, maximum 0.848 m). The candidate contains 7,323 reconstructed-ground triangles and 308 collision shapes; no missing meshes or source texture references remain. Automated Godot 4.8 perspective and top-down previews were rendered and included in the candidate artifact. These previews are an automated overview only, not a substitute for checking close-up seams, object grounding and the full driving route.
+Godot 4.8 import, scene build and candidate validation passed. The validator reports 149/149 route-marker road-surface hits, 100% coverage, and a valid independent road vertical registration (p95 residual 0.670 m, maximum 0.848 m). The candidate contains 7,323 reconstructed-ground triangles and 308 collision shapes; no missing meshes or source texture references remain. Automated Godot 4.8 perspective, top-down and road-level previews were rendered and included in the candidate artifact. The close-up preview confirms the vegetation alpha cutouts are no longer opaque cards, but some original textures remain dark and several terrain seams/white patches need closer inspection. These previews are an automated overview only, not a substitute for checking object grounding and the full driving route.
 
 A long automated full-route drive test remains intentionally disabled at the user's request. Full-route driving and visual inspection remain manual checks. Windows x64 export/runtime validation of this corrected candidate has not yet been performed.
