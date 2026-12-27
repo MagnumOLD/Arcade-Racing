@@ -175,3 +175,5 @@ def main():
     if failures: raise SystemExit(1)
 
 if __name__=="__main__": main()
+
+# Trigger the first full geometry coverage run after adding the workflow.
