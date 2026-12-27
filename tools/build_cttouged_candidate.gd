@@ -78,9 +78,9 @@ func _build() -> void:
         return
     road_instance.name = "CTTOUGED_Road"
     road_instance.position = road_position
+    root.add_child(road_instance)
     _process_collision_meshes(road_instance, true, 1, 1.0, root)
     _mark_road_collision_as_drivable(road_instance)
-    root.add_child(road_instance)
 
     var shared_environment: Array = parsed.get("shared_route_environment_assets", [])
     stats["shared_environment_expected"] = shared_environment.size()
@@ -259,8 +259,8 @@ func _build() -> void:
 
         instance.name = String(placement.get("name", shape_path))
         instance.transform = _placement_transform(placement)
-        _process_collision_meshes(instance, false, 2, 0.85, root)
         props_root.add_child(instance)
+        _process_collision_meshes(instance, false, 2, 0.85, root)
         stats["placements_instantiated"] += 1
 
     var light := DirectionalLight3D.new()
