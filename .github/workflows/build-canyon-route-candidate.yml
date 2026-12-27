@@ -170,7 +170,7 @@ jobs:
           - Canyon03 contains the original Canyon_03 COLLADA groups, their DDS dependencies, and the source group placement metadata.
           - reports/canyon03_recovery_report.json and reports/canyon03_transform_manifest.csv contain the node counts, all source matrices, texture-reference checks and coordinate-registration evidence.
           - candidate-report.json records the imported group counts, collision geometry and current route coverage.
-          - Vegetation is imported at its original per-node transforms, but automatic ground snapping is deliberately not applied: the source heightfield is missing and the two available terrain meshes do not cover the full vegetation distribution. Full-route driving remains a manual verification step.
+          - Vegetation is imported at its original per-node transforms, but automatic ground snapping is deliberately not applied: no Canyon_03-specific heightfield was recovered, and the generic main-level heightfield is outside the route's world-space bounds. The two available route-specific terrain meshes do not cover the full vegetation distribution. Full-route driving remains a manual verification step.
 
           This is the recovered CTTOUGED environment candidate, pending final Windows runtime and manual visual/driving verification.
           EOF
