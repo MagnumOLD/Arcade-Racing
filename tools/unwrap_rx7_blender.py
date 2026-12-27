@@ -58,7 +58,7 @@ def make_global_atlas(objects, angle_degrees, island_margin):
         bpy.context.view_layer.objects.active = duplicate
         bpy.ops.object.mode_set(mode="EDIT")
         bpy.ops.mesh.select_all(action="SELECT")
-        bpy.ops.mesh.merge_by_distance(distance=1e-6)
+        bpy.ops.mesh.remove_doubles(threshold=1e-6)
         bpy.ops.object.mode_set(mode="OBJECT")
         if len(duplicate.data.loops) != len(source.data.loops):
             raise RuntimeError(
