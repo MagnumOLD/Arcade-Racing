@@ -162,7 +162,8 @@ def node_instances(node, parent, group, geoms, rows, ground_triangles=None):
             if "normals" in locals():
                 surface_mask=(np.abs(normals[:,2])/np.maximum(lengths,1e-12)>=0.80) & (areas>0.1)
                 if surface_mask.any():
-                    ground_triangles.append(np.stack([a0[surface_mask],a1[surface_mask],a2[surface_mask]],axis=1))
+                    ground_triangles.append({"triangles":np.stack([a0[surface_mask],a1[surface_mask],a2[surface_mask]],axis=1),
+                        "node":node_name,"geometry":geom_name,"materials":sym})
         lo=worldp.min(axis=0); hi=worldp.max(axis=0); dims=hi-lo
         footprint=float(dims[0]*dims[1])
         node_name=name; geom_name=g["name"]
@@ -211,7 +212,11 @@ def audit(path, group):
 def match_ground_to_vegetation(triangle_batches, roots, cell_size=25.0):
     if not triangle_batches or not roots:
         return {"surface_triangles":0,"vegetation_roots":len(roots),"matches_within_1m":0,"matches_within_3m":0,"matches_within_5m":0,"matches_within_10m":0}
-    triangles=np.concatenate(triangle_batches,axis=0)
+    triangles=np.concatenate([b["triangles"] for b in triangle_batches],axis=0)
+    source_labels=[]
+    for b in triangle_batches:
+        label=b["node"]+" | "+b["geometry"]+" | "+b["materials"]
+        source_labels.extend([label]*len(b["triangles"]))
     # Spatial bins index horizontal triangle bounds; only nearby triangles are tested per tree.
     bins={}
     for i,t in enumerate(triangles):
@@ -220,10 +225,10 @@ def match_ground_to_vegetation(triangle_batches, roots, cell_size=25.0):
         for ix in range(lo[0],hi[0]+1):
             for iy in range(lo[1],hi[1]+1):
                 bins.setdefault((ix,iy),[]).append(i)
-    distances=[]
+    distances=[]; best_sources=[]
     for x,y,z in roots:
         key=(math.floor(x/cell_size),math.floor(y/cell_size))
-        best=None
+        best=None; best_source=None
         for i in bins.get(key,[]):
             t=triangles[i]
             ax,ay=t[0,0],t[0,1]; bx,by=t[1,0],t[1,1]; cx,cy=t[2,0],t[2,1]
@@ -235,10 +240,19 @@ def match_ground_to_vegetation(triangle_batches, roots, cell_size=25.0):
             if min(w0,w1,w2)<-1e-5: continue
             ground_z=w0*t[0,2]+w1*t[1,2]+w2*t[2,2]
             delta=abs(z-ground_z)
-            if best is None or delta<best: best=delta
-        if best is not None: distances.append(best)
+            if best is None or delta<best:
+                best=delta; best_source=source_labels[i]
+        if best is not None:
+            distances.append(best); best_sources.append(best_source)
     ds=np.asarray(distances,dtype=float)
+    from collections import Counter
+    source3=Counter(src for src,dist in zip(best_sources,ds) if dist<=3)
+    source5=Counter(src for src,dist in zip(best_sources,ds) if dist<=5)
+    source10=Counter(src for src,dist in zip(best_sources,ds) if dist<=10)
     return {"surface_triangles":int(len(triangles)),"vegetation_roots":int(len(roots)),
+            "best_source_counts_within_3m":dict(source3.most_common(50)),
+            "best_source_counts_within_5m":dict(source5.most_common(50)),
+            "best_source_counts_within_10m":dict(source10.most_common(50)),
             "roots_overlapping_surface_xy":int(len(ds)),
             "matches_within_1m":int((ds<=1).sum()),"matches_within_3m":int((ds<=3).sum()),
             "matches_within_5m":int((ds<=5).sum()),"matches_within_10m":int((ds<=10).sum()),
