@@ -275,7 +275,14 @@ def ordered_marker_path(points, radius=45.0):
     return order
 
 
-def route_marker_record(name, marker_position, tangent, road_vertices_world, offset_height=0.7):
+def route_marker_record(
+    name,
+    marker_position,
+    tangent,
+    road_vertices_world,
+    offset_height=0.7,
+    anchor_catseye_source=None,
+):
     distances = np.linalg.norm(road_vertices_world - marker_position, axis=1)
     nearest_index = int(np.argmin(distances))
     road_point = road_vertices_world[nearest_index]
@@ -289,7 +296,12 @@ def route_marker_record(name, marker_position, tangent, road_vertices_world, off
     ]
     return {
         "name": name,
-        "anchor_catseye_source": marker_position.tolist(),
+        "anchor_catseye_source": (
+            np.asarray(anchor_catseye_source, dtype=np.float64).tolist()
+            if anchor_catseye_source is not None
+            else marker_position.tolist()
+        ),
+        "centerline_source": marker_position.tolist(),
         "nearest_road_vertex_source": road_point.tolist(),
         "nearest_road_vertex_distance_m": float(distances[nearest_index]),
         "godot_position": godot_position,
@@ -504,24 +516,31 @@ def main():
         finish_previous, finish_index = marker_order[-2], marker_order[-1]
         ordered_catseyes = catseyes[marker_order]
         ordered_centerline = centerline_world
-        ordered_spacing = np.linalg.norm(ordered_centerline[1:] - ordered_centerline[:-1], axis=1)
+        catseye_spacing = np.linalg.norm(ordered_catseyes[1:] - ordered_catseyes[:-1], axis=1)
+        centerline_spacing = np.linalg.norm(ordered_centerline[1:] - ordered_centerline[:-1], axis=1)
         route_spawn_points = {
             "start": route_marker_record(
                 "RaceStart",
                 ordered_centerline[0],
                 ordered_centerline[1] - ordered_centerline[0],
                 road_vertices_world,
+                anchor_catseye_source=catseyes[start_index],
             ),
             "finish": route_marker_record(
                 "RaceFinish",
                 ordered_centerline[-1],
                 ordered_centerline[-1] - ordered_centerline[-2],
                 road_vertices_world,
+                anchor_catseye_source=catseyes[finish_index],
             ),
             "catseye_path_order": marker_order,
             "catseye_path_spacing_m": {
-                "minimum": float(np.min(ordered_spacing)),
-                "maximum": float(np.max(ordered_spacing)),
+                "minimum": float(np.min(catseye_spacing)),
+                "maximum": float(np.max(catseye_spacing)),
+            },
+            "route_centerline_spacing_m": {
+                "minimum": float(np.min(centerline_spacing)),
+                "maximum": float(np.max(centerline_spacing)),
             },
         }
 
