@@ -7,6 +7,10 @@ func _ready() -> void:
 
 func _run_test() -> void:
     var failures: Array[String] = []
+    var route_report: Dictionary = await _validate_route_surface()
+    print("ARCADE_RACING_ROUTE_SURFACE=" + JSON.stringify(route_report))
+    if int(route_report.get("hit_count", 0)) != int(route_report.get("marker_count", -1)):
+        failures.append("Not every ordered catseye marker has road collision beneath it.")
     var reports: Array[Dictionary] = []
     var vehicle_cases := [
         { "id": &"rx7_fd3s", "name": "RX-7" },
@@ -29,6 +33,81 @@ func _run_test() -> void:
     else:
         print("ARCADE_RACING_GAMEPLAY_STARTUP_PASS")
         get_tree().quit(0)
+
+
+func _validate_route_surface() -> Dictionary:
+    var audit_text := FileAccess.get_file_as_string("res://reports/canyon-route-json-audit.json")
+    var audit = JSON.parse_string(audit_text)
+    if not audit is Dictionary:
+        return { "error": "Canyon route audit JSON could not be loaded." }
+
+    var placements: Array = audit.get("route_placements", [])
+    var catseye_markers: Array[Dictionary] = []
+    for placement in placements:
+        if placement is Dictionary and String(placement.get("shapeName", "")).to_upper().contains("CATSEYEORANGE"):
+            catseye_markers.append(placement)
+    var path_order: Array = audit.get("route_spawn_points", {}).get("catseye_path_order", [])
+    if catseye_markers.is_empty() or path_order.size() != catseye_markers.size():
+        return { "error": "Ordered catseye marker chain is incomplete." }
+
+    var track_scene := load("res://CTTOUGED_candidate.tscn") as PackedScene
+    if track_scene == null:
+        return { "error": "Canyon candidate scene could not be loaded." }
+    var track := track_scene.instantiate() as Node3D
+    for preview_name in ["Preview_Camera", "Preview_Sun", "Preview_Environment"]:
+        var preview_node := track.get_node_or_null(preview_name)
+        if preview_node != null:
+            track.remove_child(preview_node)
+            preview_node.free()
+    add_child(track)
+    await get_tree().process_frame
+    await get_tree().physics_frame
+
+    var space := get_world_3d().direct_space_state
+    var hit_count := 0
+    var misses: Array[int] = []
+    var maximum_spacing := 0.0
+    var previous_position := Vector3.ZERO
+    for order_index in range(path_order.size()):
+        var marker_index := int(path_order[order_index])
+        if marker_index < 0 or marker_index >= catseye_markers.size():
+            misses.append(order_index)
+            continue
+        var source_position: Array = catseye_markers[marker_index].get("position", [])
+        if source_position.size() != 3:
+            misses.append(order_index)
+            continue
+        var point := Vector3(float(source_position[0]), float(source_position[2]), -float(source_position[1]))
+        if order_index > 0:
+            maximum_spacing = maxf(maximum_spacing, previous_position.distance_to(point))
+        previous_position = point
+
+        var found_surface := false
+        for offset in [Vector3.ZERO, Vector3(3.0, 0.0, 0.0), Vector3(-3.0, 0.0, 0.0), Vector3(0.0, 0.0, 3.0), Vector3(0.0, 0.0, -3.0)]:
+            var query := PhysicsRayQueryParameters3D.create(
+                point + offset + Vector3.UP * 15.0,
+                point + offset - Vector3.UP * 15.0,
+                1
+            )
+            query.hit_back_faces = true
+            var hit := space.intersect_ray(query)
+            if not hit.is_empty() and absf((hit["position"] as Vector3).y - point.y) <= 12.0:
+                found_surface = true
+                break
+        if found_surface:
+            hit_count += 1
+        else:
+            misses.append(order_index)
+
+    track.queue_free()
+    await get_tree().process_frame
+    return {
+        "marker_count": path_order.size(),
+        "hit_count": hit_count,
+        "miss_count": misses.size(),
+        "missed_order_indices": misses,
+        "maximum_ordered_marker_spacing_m": maximum_spacing,
+    }
 
 
 func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
