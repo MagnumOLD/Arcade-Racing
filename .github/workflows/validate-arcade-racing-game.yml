@@ -243,7 +243,7 @@ jobs:
           $runtimeStdout = "reports/windows-exported-runtime.stdout.log"
           $runtimeStderr = "reports/windows-exported-runtime.stderr.log"
           $runtimeLogPath = "reports/windows-exported-runtime.log"
-          $runtimeProcess = Start-Process -FilePath (Resolve-Path "build/Arcade Racing.exe") -ArgumentList @("--headless", "--path", ".", "--", "--arcade-self-test") -WorkingDirectory (Get-Location).Path -Wait -PassThru -NoNewWindow -RedirectStandardOutput $runtimeStdout -RedirectStandardError $runtimeStderr
+          $runtimeProcess = Start-Process -FilePath (Resolve-Path "build/Arcade Racing.exe") -ArgumentList @("--headless", "--", "--arcade-self-test") -WorkingDirectory (Get-Location).Path -Wait -PassThru -NoNewWindow -RedirectStandardOutput $runtimeStdout -RedirectStandardError $runtimeStderr
           $runtimeLog = (Get-Content $runtimeStdout -Raw) + "`n" + (Get-Content $runtimeStderr -Raw)
           Set-Content -Path $runtimeLogPath -Value $runtimeLog -NoNewline
           if ($runtimeProcess.ExitCode -ne 0) {
