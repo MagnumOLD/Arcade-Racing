@@ -3,11 +3,15 @@ extends Node3D
 var _track: Node3D
 var _vehicle: VehicleController
 var _start_transform: Transform3D
+var _finish_trigger: Area3D
+var _hud: CanvasLayer
+var _race_finished: bool = false
 
 
 func _ready() -> void:
     _build_world()
     _spawn_player_vehicle()
+    _create_finish_trigger()
     _create_camera_and_hud()
 
 
@@ -75,6 +79,44 @@ func _spawn_player_vehicle() -> void:
     add_child(_vehicle)
 
 
+func _create_finish_trigger() -> void:
+    if _track == null:
+        return
+    var finish_marker := _track.get_node_or_null("Route_Markers/RaceFinish") as Marker3D
+    if finish_marker == null:
+        push_error("RaceFinish marker is missing from the canyon scene.")
+        return
+
+    _finish_trigger = Area3D.new()
+    _finish_trigger.name = "RaceFinishTrigger"
+    _finish_trigger.collision_layer = 0
+    _finish_trigger.collision_mask = 1
+    _finish_trigger.monitoring = true
+    var collision := CollisionShape3D.new()
+    collision.name = "FinishShape"
+    var shape := SphereShape3D.new()
+    shape.radius = 9.0
+    collision.shape = shape
+    _finish_trigger.add_child(collision)
+    add_child(_finish_trigger)
+    _finish_trigger.global_position = finish_marker.global_position
+    _finish_trigger.body_entered.connect(_on_finish_body_entered)
+
+
+func _on_finish_body_entered(body: Node3D) -> void:
+    if _race_finished or body != _vehicle:
+        return
+    _race_finished = true
+    _vehicle.input_enabled = false
+    _vehicle.set_controls(0.0, 0.0, 0.0, 0.0)
+    if _hud != null:
+        _hud.call("show_finish")
+
+
+func is_race_finished() -> bool:
+    return _race_finished
+
+
 func _create_camera_and_hud() -> void:
     if _vehicle == null:
         return
@@ -92,11 +134,11 @@ func _create_camera_and_hud() -> void:
     camera_rig.set("target", _vehicle)
     camera_rig.global_position = _vehicle.global_position + Vector3(0.0, 2.5, 7.0)
 
-    var hud := CanvasLayer.new()
-    hud.name = "RaceHUD"
-    hud.set_script(load("res://game/scripts/ui/race_hud.gd"))
-    add_child(hud)
-    hud.call("bind_vehicle", _vehicle)
+    _hud = CanvasLayer.new()
+    _hud.name = "RaceHUD"
+    _hud.set_script(load("res://game/scripts/ui/race_hud.gd"))
+    add_child(_hud)
+    _hud.call("bind_vehicle", _vehicle)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -109,6 +151,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _reset_vehicle() -> void:
     if _vehicle == null:
         return
+    _race_finished = false
+    _vehicle.input_enabled = true
+    if _hud != null:
+        _hud.call("hide_finish")
     _vehicle.freeze = true
     _vehicle.global_transform = _start_transform
     _vehicle.linear_velocity = Vector3.ZERO
