@@ -65,6 +65,7 @@ func _run_test() -> void:
     var previous_position := vehicle.global_position
     var initial_forward_direction := -vehicle.global_transform.basis.z
     var maximum_speed_kmh := 0.0
+    var maximum_lateral_error_m := 0.0
     var minimum_wheel_contacts := 4
     var low_contact_frames := 0
     var maximum_consecutive_low_contact_frames := 0
@@ -87,7 +88,7 @@ func _run_test() -> void:
             waypoint_index += 1
 
         var speed_kmh := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
-        var lookahead_distance := clampf(18.0 + speed_kmh / 3.6 * 0.6, 20.0, 35.0)
+        var lookahead_distance := clampf(30.0 + speed_kmh / 3.6 * 0.4, 30.0, 45.0)
         var target := _get_lookahead_point(route_points, waypoint_index, position, lookahead_distance)
         var target_index := waypoint_index
         var local_target: Vector3 = vehicle.global_transform.basis.orthonormalized().inverse() * (target - position)
@@ -131,6 +132,8 @@ func _run_test() -> void:
             "recovery_active": recovery_active,
             "recovery_attempts": recovery_attempts,
             "forward_direction": -vehicle.global_transform.basis.z,
+            "cross_track_error_m": cross_track_error_m,
+            "cross_track_correction_deg": rad_to_deg(cross_track_correction),
             "target_index": target_index,
             "target_speed_kmh": target_speed_kmh,
             "lookahead_distance_m": lookahead_distance,
@@ -192,6 +195,7 @@ func _run_test() -> void:
         "frames_used": frames_used,
         "simulated_seconds": float(frames_used) / float(Engine.physics_ticks_per_second),
         "maximum_speed_kmh": maximum_speed_kmh,
+        "maximum_lateral_error_m": maximum_lateral_error_m,
         "minimum_wheel_contacts": minimum_wheel_contacts,
         "contact_ratio": contact_ratio,
         "maximum_consecutive_low_contact_frames": maximum_consecutive_low_contact_frames,
@@ -286,3 +290,24 @@ func _get_lookahead_point(
         cursor = endpoint
         segment_index += 1
     return points.back()
+
+
+func _get_nearest_route_point(points: Array[Vector3], progress_index: int, position: Vector3) -> Vector3:
+    var search_start := maxi(progress_index - 1, 0)
+    var search_end := mini(progress_index + 1, points.size() - 2)
+    var position_xz := Vector2(position.x, position.z)
+    var nearest_segment := search_start
+    var nearest_t := 0.0
+    var nearest_distance_squared := INF
+    for segment_index in range(search_start, search_end + 1):
+        var segment_start := Vector2(points[segment_index].x, points[segment_index].z)
+        var segment_end := Vector2(points[segment_index + 1].x, points[segment_index + 1].z)
+        var segment := segment_end - segment_start
+        var t := clampf((position_xz - segment_start).dot(segment) / maxf(segment.length_squared(), 0.001), 0.0, 1.0)
+        var projected := segment_start + segment * t
+        var distance_squared := position_xz.distance_squared_to(projected)
+        if distance_squared < nearest_distance_squared:
+            nearest_distance_squared = distance_squared
+            nearest_segment = segment_index
+            nearest_t = t
+    return points[nearest_segment].lerp(points[nearest_segment + 1], nearest_t)
