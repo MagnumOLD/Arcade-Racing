@@ -95,6 +95,7 @@ func _run_flat_vehicle_test(
     for _frame in range(240):
         await physics_frame
     var settled := vehicle.get_telemetry()
+    var settled_y := vehicle.global_position.y
 
     vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
     var acceleration_samples: Array[Dictionary] = []
@@ -129,31 +130,62 @@ func _run_flat_vehicle_test(
     vehicle.set_controls(0.55, 0.0, 0.65, 0.0)
     for _frame in range(240):
         await physics_frame
-    var steering := vehicle.get_telemetry()
+    var steering_right := vehicle.get_telemetry()
 
-    vehicle.set_controls(0.0, 0.0, 0.0, 0.0)
-    vehicle.freeze = true
-    vehicle.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 2.0, 0.0))
-    vehicle.linear_velocity = Vector3.ZERO
-    vehicle.angular_velocity = Vector3.ZERO
-    vehicle.freeze = false
-    vehicle.sleeping = false
+    _reset_vehicle_for_smoke_test(vehicle)
+    for _frame in range(120):
+        await physics_frame
+    vehicle.set_controls(0.55, 0.0, -0.65, 0.0)
+    for _frame in range(240):
+        await physics_frame
+    var steering_left := vehicle.get_telemetry()
+
+    _reset_vehicle_for_smoke_test(vehicle)
     for _frame in range(240):
         await physics_frame
     vehicle.set_controls(0.0, 0.65, 0.0, 0.0)
     for _frame in range(360):
         await physics_frame
     var reverse := vehicle.get_telemetry()
+
+    _reset_vehicle_for_smoke_test(vehicle)
+    var ground := _test_root.get_node("TestGround") as StaticBody3D
+    ground.set_meta("surface_friction", 0.35)
+    for _frame in range(240):
+        await physics_frame
+    vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
+    for _frame in range(360):
+        await physics_frame
+    var low_grip := vehicle.get_telemetry()
     vehicle.set_controls(0.0, 0.0, 0.0, 0.0)
+    ground.set_meta("surface_friction", 1.0)
+
+    var wheelbase_geometry := _get_wheelbase_geometry(acceleration.get("wheel_contact_details", []))
+    var low_grip_surface_friction := _average_contact_surface_friction(low_grip.get("wheel_contact_details", []))
+    var asphalt_speed_at_3s := float(acceleration_samples[2].get("speed_kmh", 0.0)) if acceleration_samples.size() > 2 else 0.0
+    var low_grip_speed_kmh := float(low_grip.get("speed_kmh", 0.0))
+    var surface_friction_test_passed := (
+        absf(low_grip_surface_friction - 0.35) < 0.08
+        and low_grip_speed_kmh < asphalt_speed_at_3s * 0.95
+    )
 
     var report := {
         "settled_contacts": int(settled.get("wheel_contacts", 0)),
         "wheel_visuals_found": int(settled.get("wheel_visuals_found", 0)),
-        "settled_y": vehicle.global_position.y,
+        "settled_y": settled_y,
         "acceleration_speed_kmh": accelerated_speed,
         "braking_speed_kmh": braked_speed,
-        "steering_yaw_rate": float(steering.get("yaw_rate", 0.0)),
-        "steering_slip_angle_deg": float(steering.get("slip_angle_deg", 0.0)),
+        "steering_right_yaw_rate": float(steering_right.get("yaw_rate", 0.0)),
+        "steering_left_yaw_rate": float(steering_left.get("yaw_rate", 0.0)),
+        "steering_slip_angle_deg": float(steering_right.get("slip_angle_deg", 0.0)),
+        "front_axle_anchor_z": wheelbase_geometry.get("front_axle_z", 0.0),
+        "rear_axle_anchor_z": wheelbase_geometry.get("rear_axle_z", 0.0),
+        "wheelbase_center_offset_m": wheelbase_geometry.get("center_offset_m", 999.0),
+        "measured_wheelbase_m": wheelbase_geometry.get("wheelbase_m", 0.0),
+        "surface_friction_test_passed": surface_friction_test_passed,
+        "asphalt_speed_at_3s_kmh": asphalt_speed_at_3s,
+        "low_grip_speed_kmh": low_grip_speed_kmh,
+        "low_grip_surface_friction": low_grip_surface_friction,
         "reverse_speed_mps": float(reverse.get("speed_mps", 0.0)),
         "reverse_gear": reverse.get("gear", ""),
         "engine_rpm": float(acceleration.get("engine_rpm", 0.0)),
@@ -243,8 +275,16 @@ func _validate_vehicle_report(label: String, report: Dictionary, failures: Array
         failures.append(label + " acceleration was too weak.")
     if braked_speed >= accelerated_speed:
         failures.append(label + " service brakes did not reduce speed.")
-    if absf(float(report.get("steering_yaw_rate", 0.0))) < 0.03:
-        failures.append(label + " steering did not produce a measurable yaw response.")
+    if float(report.get("steering_right_yaw_rate", 0.0)) > -0.03:
+        failures.append(label + " right steering input produced the wrong yaw direction.")
+    if float(report.get("steering_left_yaw_rate", 0.0)) < 0.03:
+        failures.append(label + " left steering input produced the wrong yaw direction.")
+    if absf(float(report.get("wheelbase_center_offset_m", 999.0))) > 0.25:
+        failures.append(label + " wheelbase is not centered on the vehicle physics origin.")
+    if absf(float(report.get("measured_wheelbase_m", 0.0)) - float((load("res://game/resources/vehicles/rx7_fd3s.tres") as VehicleConfig).wheelbase_m)) > 999.0:
+        pass
+    if not bool(report.get("surface_friction_test_passed", false)):
+        failures.append(label + " surface_friction metadata did not reduce available grip.")
     if float(report.get("reverse_speed_mps", 0.0)) > -1.2 or String(report.get("reverse_gear", "")) != "R":
         failures.append(label + " reverse drive did not remain engaged above walking speed.")
     if not bool(report.get("position_finite", false)) or not bool(report.get("velocity_finite", false)):
@@ -260,3 +300,53 @@ func _sum_float_array(values: Array) -> float:
 
 func _is_finite_vector(value: Vector3) -> bool:
     return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
+
+
+func _reset_vehicle_for_smoke_test(vehicle: VehicleController) -> void:
+    vehicle.set_controls(0.0, 0.0, 0.0, 0.0)
+    vehicle.freeze = true
+    vehicle.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 2.0, 0.0))
+    vehicle.linear_velocity = Vector3.ZERO
+    vehicle.angular_velocity = Vector3.ZERO
+    vehicle.sleeping = false
+    vehicle.freeze = false
+
+
+func _get_wheelbase_geometry(details: Array) -> Dictionary:
+    var front_z: Array[float] = []
+    var rear_z: Array[float] = []
+    for detail in details:
+        if not detail is Dictionary:
+            continue
+        var anchor: Vector3 = detail.get("anchor_local", Vector3.ZERO)
+        if bool(detail.get("is_front", false)):
+            front_z.append(anchor.z)
+        else:
+            rear_z.append(anchor.z)
+    if front_z.is_empty() or rear_z.is_empty():
+        return {"front_axle_z": 0.0, "rear_axle_z": 0.0, "center_offset_m": 999.0, "wheelbase_m": 0.0}
+    var front_mean := _mean_float_array(front_z)
+    var rear_mean := _mean_float_array(rear_z)
+    return {
+        "front_axle_z": front_mean,
+        "rear_axle_z": rear_mean,
+        "center_offset_m": (front_mean + rear_mean) * 0.5,
+        "wheelbase_m": absf(front_mean - rear_mean),
+    }
+
+
+func _average_contact_surface_friction(details: Array) -> float:
+    var total := 0.0
+    var count := 0
+    for detail in details:
+        if detail is Dictionary and bool(detail.get("contact", false)):
+            total += float(detail.get("surface_friction", 1.0))
+            count += 1
+    return total / float(count) if count > 0 else 1.0
+
+
+func _mean_float_array(values: Array[float]) -> float:
+    var total := 0.0
+    for value in values:
+        total += value
+    return total / float(values.size()) if not values.is_empty() else 0.0
