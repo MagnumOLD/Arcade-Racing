@@ -420,6 +420,7 @@ def main():
     catseyes = np.asarray(catseye_positions, dtype=np.float64)
     cat_lo, cat_hi = catseyes.min(axis=0), catseyes.max(axis=0)
     inferred_source_position = ((cat_lo + cat_hi) * 0.5).tolist()
+    catseye_center_source = list(inferred_source_position)
     inferred_godot_position = [
         inferred_source_position[0],
         inferred_source_position[2],
@@ -620,7 +621,7 @@ def main():
         "catseye_bounds_source": {
             "min": cat_lo.tolist(),
             "max": cat_hi.tolist(),
-            "center": inferred_source_position,
+            "center": catseye_center_source,
             "dimensions": cat_dimensions,
         },
         "road_mesh_local_bounds": road,
