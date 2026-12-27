@@ -2,11 +2,13 @@ extends Node
 
 
 func _ready() -> void:
+    process_mode = Node.PROCESS_MODE_ALWAYS
     call_deferred("_run_test")
 
 
 func _run_test() -> void:
     var failures: Array[String] = []
+    _validate_input_actions(failures)
     var route_report: Dictionary = await _validate_route_surface()
     print("ARCADE_RACING_ROUTE_SURFACE=" + JSON.stringify(route_report))
     if int(route_report.get("hit_count", 0)) != int(route_report.get("marker_count", -1)):
@@ -128,6 +130,16 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
         String(vehicle_id) + "/VehicleAudio/ProceduralVehicleAudio"
     ) as AudioStreamPlayer3D
 
+    race.call("_pause_race")
+    var pause_layer := race.get_node_or_null("PauseOverlay") as CanvasLayer
+    var pause_tree_paused := get_tree().paused
+    var pause_resume_button := pause_layer != null and pause_layer.find_child("ResumeButton", true, false) != null
+    var pause_restart_button := pause_layer != null and pause_layer.find_child("RestartButton", true, false) != null
+    var pause_menu_button := pause_layer != null and pause_layer.find_child("MenuButton", true, false) != null
+    race.call("_resume_race")
+    await get_tree().process_frame
+    var pause_resumed := not get_tree().paused and race.get_node_or_null("PauseOverlay") == null
+
     if vehicle != null:
         vehicle.input_enabled = false
     for _frame in range(240):
@@ -166,6 +178,12 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
         "audio_player_created": audio_player != null,
         "audio_playing": audio_player.playing if audio_player != null else false,
         "audio_playback_created": audio_player.get_stream_playback() != null if audio_player != null else false,
+        "pause_overlay_created": pause_layer != null,
+        "pause_tree_paused": pause_tree_paused,
+        "pause_resume_button": pause_resume_button,
+        "pause_restart_button": pause_restart_button,
+        "pause_menu_button": pause_menu_button,
+        "pause_resumed": pause_resumed,
         "driving_speed_kmh": float(driving.get("speed_kmh", 0.0)),
         "finish_reached": finish_reached,
         "finish_input_locked": finish_input_locked,
@@ -204,8 +222,54 @@ func _validate_vehicle_case(report: Dictionary, failures: Array[String]) -> void
         failures.append(label + ": race HUD was not initialized.")
     if not bool(report["audio_player_created"]) or not bool(report["audio_playing"]) or not bool(report["audio_playback_created"]):
         failures.append(label + ": procedural vehicle audio did not start.")
+    if not bool(report["pause_overlay_created"]) or not bool(report["pause_tree_paused"]):
+        failures.append(label + ": pause overlay did not pause the race tree.")
+    if not bool(report["pause_resume_button"]) or not bool(report["pause_restart_button"]) or not bool(report["pause_menu_button"]):
+        failures.append(label + ": pause overlay is missing one or more actions.")
+    if not bool(report["pause_resumed"]):
+        failures.append(label + ": race did not resume cleanly after closing the pause overlay.")
     if float(report["driving_speed_kmh"]) < 5.0:
         failures.append(label + ": vehicle did not accelerate on the canyon route.")
     for key in ["finish_error", "finish_input_error", "finish_hud_error"]:
         if report.has(key):
             failures.append(label + ": " + String(report[key]))
+
+
+func _validate_input_actions(failures: Array[String]) -> void:
+    var required_actions := ["accelerate", "brake", "steer_left", "steer_right", "handbrake", "pause", "reset_vehicle"]
+    for action_name in required_actions:
+        if not InputMap.has_action(action_name):
+            failures.append("Missing input action: " + action_name)
+
+    var gamepad_checks := [
+        {"action": "accelerate", "axis": JOY_AXIS_TRIGGER_RIGHT, "value": 1.0},
+        {"action": "brake", "axis": JOY_AXIS_TRIGGER_LEFT, "value": 1.0},
+        {"action": "steer_left", "axis": JOY_AXIS_LEFT_X, "value": -1.0},
+        {"action": "steer_right", "axis": JOY_AXIS_LEFT_X, "value": 1.0},
+    ]
+    for check in gamepad_checks:
+        if not _has_joy_axis_mapping(StringName(check["action"]), int(check["axis"]), float(check["value"])):
+            failures.append("Missing gamepad axis mapping for " + String(check["action"]) + ".")
+
+    var button_checks := [
+        {"action": "handbrake", "button": JOY_BUTTON_A},
+        {"action": "pause", "button": JOY_BUTTON_START},
+        {"action": "reset_vehicle", "button": JOY_BUTTON_Y},
+    ]
+    for check in button_checks:
+        if not _has_joy_button_mapping(StringName(check["action"]), int(check["button"])):
+            failures.append("Missing gamepad button mapping for " + String(check["action"]) + ".")
+
+
+func _has_joy_axis_mapping(action_name: StringName, axis: int, axis_value: float) -> bool:
+    for event in InputMap.action_get_events(action_name):
+        if event is InputEventJoypadMotion and event.axis == axis and is_equal_approx(event.axis_value, axis_value):
+            return true
+    return false
+
+
+func _has_joy_button_mapping(action_name: StringName, button_index: int) -> bool:
+    for event in InputMap.action_get_events(action_name):
+        if event is InputEventJoypadButton and event.button_index == button_index and event.pressed:
+            return true
+    return false
