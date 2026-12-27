@@ -12,6 +12,8 @@ var _pause_layer: CanvasLayer
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
     _build_world()
+    # Let the newly instanced road StaticBody3D enter the physics space before vehicle spawn.
+    await get_tree().physics_frame
     _spawn_player_vehicle()
     _create_finish_trigger()
     _create_camera_and_hud()
