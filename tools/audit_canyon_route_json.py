@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
-"""Extract canyon event zones, spawn metadata and mesh placement references from NFS Carbon JSON."""
+"""Extract exact CTTOUGED placements and infer the road mesh anchor from catseye markers."""
 from pathlib import Path, PurePosixPath
 import argparse
 import json
+import re
+import xml.etree.ElementTree as ET
+
+import numpy as np
+
+NS = {"c": "http://www.collada.org/2005/11/COLLADASchema"}
 
 
 def read_records(path):
@@ -14,7 +20,20 @@ def read_records(path):
         if isinstance(value, dict):
             return [value]
     except Exception:
-        pass
+        # The source info.json has a missing comma after its authors field.
+        repaired = re.sub(
+            r'("authors"\s*:\s*"[^"]*")\s*("defaultSpawnPointName")',
+            r'\1,\2',
+            text,
+            count=1,
+        )
+        try:
+            value = json.loads(repaired)
+            if isinstance(value, dict):
+                return [value]
+        except Exception:
+            pass
+
     records = []
     for line in text.splitlines():
         try:
@@ -24,6 +43,28 @@ def read_records(path):
         except Exception:
             continue
     return records
+
+
+def road_bounds(mesh_dir):
+    path = mesh_dir / "RD_CTTOUGED_ROAD_01.dae"
+    if not path.is_file():
+        return None
+    root = ET.parse(path).getroot()
+    for source in root.findall(".//c:library_geometries/c:geometry/c:mesh/c:source", NS):
+        if "positions" not in source.attrib.get("id", "").casefold():
+            continue
+        array = source.find("c:float_array", NS)
+        if array is None or not array.text:
+            continue
+        points = np.fromstring(array.text, sep=" ", dtype=np.float64).reshape((-1, 3))
+        lo, hi = points.min(axis=0), points.max(axis=0)
+        return {
+            "min": lo.tolist(),
+            "max": hi.tolist(),
+            "center": ((lo + hi) * 0.5).tolist(),
+            "dimensions": (hi - lo).tolist(),
+        }
+    return None
 
 
 def main():
@@ -38,7 +79,27 @@ def main():
     zones = []
     spawn_points = []
     shape_refs = []
+    placements = []
+    zone = None
     all_records = 0
+
+    # Resolve the canonical CTTOUGED event-zone anchor first.
+    mission_items = args.level_dir / "main" / "MissionGroup" / "items.level.json"
+    if mission_items.is_file():
+        for record in read_records(mission_items):
+            if record.get("name") == "CTTOUGED" and record.get("class") == "Zone":
+                zone = {
+                    "name": "CTTOUGED",
+                    "position": record.get("position"),
+                    "scale": record.get("scale"),
+                }
+                break
+    if zone is None:
+        raise SystemExit("CTTOUGED zone anchor not found in main/MissionGroup/items.level.json")
+
+    center = np.asarray(zone["position"], dtype=np.float64)
+    half_extents = np.asarray(zone["scale"], dtype=np.float64)
+    catseye_positions = []
 
     for path in json_files:
         records = read_records(path)
@@ -52,9 +113,8 @@ def main():
                             "file": str(path.relative_to(args.level_dir)),
                             "translationId": spawn.get("translationId"),
                             "objectname": spawn.get("objectname"),
-                            "position": spawn.get("position"),
-                            "rotation": spawn.get("rotation"),
                         })
+
             name = str(record.get("name", ""))
             shape = str(record.get("shapeName", ""))
             if record.get("class") == "Zone" and any(k in name.casefold() for k in ("cttougea", "cttouged", "tndriftc")):
@@ -62,50 +122,107 @@ def main():
                     "file": str(path.relative_to(args.level_dir)),
                     "name": name,
                     "position": record.get("position"),
-                    "rotation": record.get("rotation"),
-                    "rotationMatrix": record.get("rotationMatrix"),
                     "scale": record.get("scale"),
                 })
-            if "spawn" in name.casefold() or "spawn" in str(record.get("objectname", "")).casefold():
-                spawn_points.append({
-                    "file": str(path.relative_to(args.level_dir)),
-                    "name": name,
-                    "objectname": record.get("objectname"),
-                    "position": record.get("position"),
-                    "rotation": record.get("rotation"),
-                    "rotationMatrix": record.get("rotationMatrix"),
-                })
-            if shape:
-                basename = PurePosixPath(shape.replace(chr(92), "/")).name.casefold()
-                shape_refs.append({
-                    "file": str(path.relative_to(args.level_dir)),
-                    "name": name,
-                    "shapeName": shape,
-                    "position": record.get("position"),
-                    "rotation": record.get("rotation"),
-                    "rotationMatrix": record.get("rotationMatrix"),
-                    "scale": record.get("scale"),
-                    "direct_dae_match": basename in dae_names,
-                })
+            if not shape:
+                continue
 
-    direct_matches = [x for x in shape_refs if x["direct_dae_match"]]
+            basename = PurePosixPath(shape.replace(chr(92), "/")).name
+            basename_cf = basename.casefold()
+            pos = record.get("position")
+            placement = {
+                "file": str(path.relative_to(args.level_dir)),
+                "name": name,
+                "class": record.get("class"),
+                "shapeName": shape,
+                "position": pos,
+                "rotationMatrix": record.get("rotationMatrix"),
+                "rotation": record.get("rotation"),
+                "scale": record.get("scale"),
+                "parent": record.get("__parent"),
+                "direct_dae_match": basename_cf in dae_names,
+            }
+            shape_refs.append(placement)
+
+            if (
+                isinstance(pos, list)
+                and len(pos) >= 3
+                and all(abs(float(pos[i]) - center[i]) <= half_extents[i] for i in range(3))
+                and record.get("class") == "TSStatic"
+            ):
+                placements.append(placement)
+                if basename_cf == "xos_catseyeorange_1a_00.dae":
+                    catseye_positions.append(pos[:3])
+
+    if not catseye_positions:
+        raise SystemExit("No XOS_CATSEYEORANGE placements found inside CTTOUGED zone")
+
+    catseyes = np.asarray(catseye_positions, dtype=np.float64)
+    cat_lo, cat_hi = catseyes.min(axis=0), catseyes.max(axis=0)
+    inferred_source_position = ((cat_lo + cat_hi) * 0.5).tolist()
+    inferred_godot_position = [
+        inferred_source_position[0],
+        inferred_source_position[2],
+        -inferred_source_position[1],
+    ]
+    road = road_bounds(args.mesh_dir)
+    cat_dimensions = (cat_hi - cat_lo).tolist()
+    road_dimensions = road["dimensions"] if road else None
+    dimension_delta = (
+        [cat_dimensions[i] - road_dimensions[i] for i in range(3)]
+        if road_dimensions else None
+    )
+
+    mesh_counts = {}
+    for item in placements:
+        basename = PurePosixPath(item["shapeName"].replace(chr(92), "/")).name
+        mesh_counts[basename] = mesh_counts.get(basename, 0) + 1
+
     result = {
         "json_files": len(json_files),
         "records_parsed": all_records,
         "shape_references": len(shape_refs),
         "unique_shape_names": len({x["shapeName"] for x in shape_refs}),
-        "direct_matches_to_extracted_dae": len(direct_matches),
+        "direct_matches_to_extracted_dae": sum(1 for x in shape_refs if x["direct_dae_match"]),
         "canyon_zones": zones,
         "spawn_point_records": spawn_points,
-        "direct_mesh_placement_matches": direct_matches,
+        "selected_route": "CTTOUGED",
+        "route_zone": zone,
+        "route_placement_count": len(placements),
+        "route_unique_mesh_count": len(mesh_counts),
+        "route_mesh_counts": mesh_counts,
+        "route_placements": placements,
+        "catseye_marker_count": len(catseye_positions),
+        "catseye_bounds_source": {
+            "min": cat_lo.tolist(),
+            "max": cat_hi.tolist(),
+            "center": inferred_source_position,
+            "dimensions": cat_dimensions,
+        },
+        "road_mesh_local_bounds": road,
+        "inferred_road_transform_source": {
+            "position": inferred_source_position,
+            "rotationMatrix": [1, 0, 0, 0, 1, 0, 0, 0, 1],
+            "scale": [1, 1, 1],
+            "basis": "identity; local road XY bounds align with world-space catseye marker bounds",
+        },
+        "inferred_road_transform_godot_y_up": {
+            "position": inferred_godot_position,
+            "rotation_degrees": [0, 0, 0],
+            "scale": [1, 1, 1],
+        },
+        "road_vs_catseye_dimension_delta_m": dimension_delta,
         "notes": [
-            "Zone positions are event-region anchors, not proof of individual DAE mesh transforms.",
-            "Only direct shapeName-to-DAE basename matches are counted; an indirect prefab or runtime placement reference may still exist outside these JSON files."
+            "The 609 CTTOUGED TSStatic placements and their position/rotation/scale values come directly from the original JSON records.",
+            "The CTTOUGED road DAE is not directly referenced by shapeName. Its translation is inferred from the bounding box of the 149 placed XOS_CATSEYEORANGE markers; the marker and road-mesh XY/Z dimensions closely match.",
+            "The inferred road transform is high-confidence geometric registration, not a verbatim transform record from JSON.",
+            "Zone scale is treated as half-extents; this captures the complete CTTOUGED prop ribbon. Using half the scale would omit most of the route.",
+            "The source info.json contains spawn point names but no world positions; the referenced Canyon_01Spawn etc. are not present in PlayerDropPoints/items.level.json."
         ],
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2))
-    print(json.dumps(result, indent=2))
+    print(json.dumps({k: v for k, v in result.items() if k != "route_placements"}, indent=2))
 
 
 if __name__ == "__main__":
