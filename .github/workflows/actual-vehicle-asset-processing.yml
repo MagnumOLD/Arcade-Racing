@@ -10,6 +10,7 @@ on:
       - 'tools/assign_challenger_materials.py'
       - 'tools/unwrap_rx7_blender.py'
       - 'tools/build_rx7_pivoted_gltf.py'
+      - 'tools/validate_vehicle_glbs.gd'
   workflow_dispatch:
 
 permissions:
@@ -135,6 +136,38 @@ jobs:
             --output assets/challenger/CHALLENGERN_maxdrop_diagnostic.glb \
             --report validation-logs/challenger-maxdrop-report.json \
             2>&1 | tee validation-logs/challenger-maxdrop.log
+
+      - name: Validate both vehicle GLBs in Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p vehicle-godot-validation/assets/rx7/vehicles/mazda_rx7
+          mkdir -p vehicle-godot-validation/assets/challenger validation-logs
+          cp assets/rx7/vehicles/mazda_rx7/RX7_uv_firstpass.glb vehicle-godot-validation/assets/rx7/vehicles/mazda_rx7/
+          cp assets/challenger/CHALLENGERN_maxdrop_diagnostic.glb vehicle-godot-validation/assets/challenger/
+          cp tools/validate_vehicle_glbs.gd vehicle-godot-validation/validate_vehicle_glbs.gd
+          cat > vehicle-godot-validation/project.godot <<'EOF'
+          config_version=5
+
+          [application]
+          config/name="Arcade Racing Vehicle GLB Validation"
+
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+          curl -fL --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip \
+            -o /tmp/godot-vehicle-validation.zip
+          mkdir -p /tmp/godot-vehicle-validation
+          unzip -q /tmp/godot-vehicle-validation.zip -d /tmp/godot-vehicle-validation
+          chmod +x /tmp/godot-vehicle-validation/Godot_v4.8-stable_linux.x86_64
+          /tmp/godot-vehicle-validation/Godot_v4.8-stable_linux.x86_64 \
+            --headless --editor --path vehicle-godot-validation --quit \
+            2>&1 | tee validation-logs/godot-vehicle-import.log
+          /tmp/godot-vehicle-validation/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path vehicle-godot-validation \
+            --script res://validate_vehicle_glbs.gd \
+            2>&1 | tee validation-logs/godot-vehicle-runtime.log
 
       - name: Validate actual model processing results
         shell: bash
