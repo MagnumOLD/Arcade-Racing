@@ -239,6 +239,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     var wheel_long_slips: Array[float] = []
     var wheel_long_forces: Array[float] = []
     var wheel_lateral_forces: Array[float] = []
+    var wheel_forward_alignments: Array[float] = []
     var contact_count: int = 0
     for index in range(_wheel_states.size()):
         var wheel: Dictionary = _wheel_states[index]
@@ -349,6 +350,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         wheel_long_slips.append(absf(long_slip))
         wheel_long_forces.append(longitudinal_force)
         wheel_lateral_forces.append(lateral_force)
+        wheel_forward_alignments.append(wheel_forward.dot(forward))
 
     _apply_anti_roll_forces(state, up)
     _apply_aerodynamics(state, forward, up, speed_mps)
@@ -373,6 +375,12 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "wheel_long_slip_ratios": wheel_long_slips,
         "wheel_longitudinal_forces_n": wheel_long_forces,
         "wheel_lateral_forces_n": wheel_lateral_forces,
+        "wheel_forward_alignments": wheel_forward_alignments,
+        "linear_velocity": state.linear_velocity,
+        "body_forward": forward,
+        "forward_speed_mps": speed_mps,
+        "linear_speed_mps": state.linear_velocity.length(),
+        "yaw_rate_rad_s": state.angular_velocity.dot(up),
         "drive_torque_nm": total_drive_torque,
         "average_driven_wheel_omega": average_driven_omega,
         "average_driven_slip_ratio": average_driven_slip,
