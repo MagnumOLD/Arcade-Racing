@@ -130,6 +130,32 @@ jobs:
             2>&1 | tee reports/gameplay-startup-test.log
           grep -q 'ARCADE_RACING_GAMEPLAY_STARTUP_PASS' reports/gameplay-startup-test.log
 
+      - name: Install Windows export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \\
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz \\
+            -o /tmp/godot-export-templates.tpz
+          mkdir -p /tmp/godot-export-templates "$HOME/.local/share/godot/export_templates/4.8.stable"
+          unzip -q /tmp/godot-export-templates.tpz -d /tmp/godot-export-templates
+          for template in windows_debug_x86_64.exe windows_release_x86_64.exe; do
+            source_path="$(find /tmp/godot-export-templates -type f -name "$template" -print -quit)"
+            test -n "$source_path"
+            cp "$source_path" "$HOME/.local/share/godot/export_templates/4.8.stable/$template"
+          done
+
+      - name: Export Windows x86_64 release build
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \\
+            --headless --path . --export-release "Windows Desktop" "build/Arcade Racing.exe" \\
+            2>&1 | tee reports/windows-export.log
+          test -s "build/Arcade Racing.exe"
+          file "build/Arcade Racing.exe"
+
       - name: Write assembled project README
         shell: bash
         run: |
@@ -140,13 +166,14 @@ jobs:
           - CTTOUGED canyon route with 609 original JSON prop placements, 137 point lights, 11 shared route-environment meshes, four inferred structures, and start/finish markers.
           - Mazda RX-7 FD3S model with generated UVs and preserved wheel pivots.
           - Dodge Challenger Concept model imported from the original MAX scene, with restored/baked texture maps and four wheel pivots.
-          - Custom RigidBody3D four-wheel vehicle controller, configurable vehicle profiles, third-person chase camera, procedural engine/tire/wind audio, menu and race HUD.
+          - Custom RigidBody3D four-wheel vehicle controller with traction control, configurable vehicle profiles, third-person chase camera, procedural engine/tire/wind audio, menu, race HUD and tested finish trigger.
+          - Windows x86_64 release build at `build/Arcade Racing.exe`.
 
           Open this folder in Godot 4.8. The project entry scene is `game/scenes/main_menu.tscn`.
 
           Controls: W/S accelerate and brake/reverse, A/D steer, Space handbrake, R reset, Escape return to menu.
 
-          RX-7 source image maps were not present in the supplied source package; its legacy diffuse colors, opacity, metallic and roughness values are restored from the MTL, and the GLB has a global UV atlas. The Challenger GLB contains 16 textured materials; the missing license plate and brake-pad maps remain placeholders.
+          RX-7 source image maps were not present in the supplied source package; its legacy diffuse colors, opacity, metallic and roughness values are restored from the MTL, and the GLB has a global UV atlas. The Challenger GLB contains 16 textured materials; the license plate maps are missing from the source pack and the brake-pad material uses a neutral fallback.
           EOF
 
       - name: Upload assembled Arcade Racing project
@@ -155,6 +182,8 @@ jobs:
           name: arcade-racing-godot48-project
           path: |
             project.godot
+            export_presets.cfg
+            build/
             game/
             assets/
             Meshes/
