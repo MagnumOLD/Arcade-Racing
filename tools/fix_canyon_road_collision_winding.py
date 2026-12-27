@@ -30,9 +30,9 @@ def main() -> int:
 
     shape_id = re.escape(shape_resource_id)
     resource_pattern = re.compile(
-        rf'(\\[sub_resource type="ConcavePolygonShape3D" id="{shape_id}"\\]\\s*\\n'
-        rf'(?:backface_collision\\s*=\\s*(?:true|false)\\s*\\n)?'
-        rf'data\\s*=\\s*PackedVector3Array\\()(.*?)(\\)\\s*\\n)',
+        rf'(\[sub_resource type="ConcavePolygonShape3D" id="{shape_id}"\]\s*\n'
+        rf'(?:backface_collision\s*=\s*(?:true|false)\s*\n)?'
+        rf'data\s*=\s*PackedVector3Array\()(.*?)(\)\s*\n)',
         re.S,
     )
     resource_match = resource_pattern.search(text)
