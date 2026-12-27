@@ -37,6 +37,8 @@ def snapshot(objects):
 
 def make_global_atlas(objects, angle_degrees, island_margin):
     duplicates = []
+    source_vertex_count = 0
+    welded_vertex_count = 0
     for object_index, source in enumerate(objects):
         duplicate = source.copy()
         duplicate.data = source.data.copy()
@@ -44,10 +46,26 @@ def make_global_atlas(objects, angle_degrees, island_margin):
         duplicate.data.name = duplicate.name + "_Mesh"
         bpy.context.scene.collection.objects.link(duplicate)
 
-        # The temporary atlas mesh must share one coordinate frame. The source
-        # objects themselves are never transformed or joined.
+        # The OBJ-derived RX-7 GLB has face-split vertices (three unique
+        # vertices per triangle). Weld coincident vertices within each source
+        # object on this temporary copy so Smart UV Project sees connected
+        # surfaces instead of tens of thousands of isolated triangles.
         duplicate.data.transform(source.matrix_world)
         duplicate.matrix_world = Matrix.Identity(4)
+        source_vertex_count += len(duplicate.data.vertices)
+        bpy.ops.object.select_all(action="DESELECT")
+        duplicate.select_set(True)
+        bpy.context.view_layer.objects.active = duplicate
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.merge_by_distance(distance=1e-6)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        if len(duplicate.data.loops) != len(source.data.loops):
+            raise RuntimeError(
+                f"Welding changed loop topology for {source.name}: "
+                f"{len(source.data.loops)} -> {len(duplicate.data.loops)}"
+            )
+        welded_vertex_count += len(duplicate.data.vertices)
 
         obj_attr = duplicate.data.attributes.new("uv_source_object", "INT", "FACE")
         face_attr = duplicate.data.attributes.new("uv_source_face", "INT", "FACE")
@@ -149,7 +167,9 @@ def main():
         raise RuntimeError("Input GLB contains no mesh objects")
 
     before = snapshot(mesh_objects)
-    make_global_atlas(mesh_objects, opts.angle_degrees, opts.island_margin)
+    _, source_vertex_count, welded_vertex_count = make_global_atlas(
+        mesh_objects, opts.angle_degrees, opts.island_margin
+    )
     after = snapshot(mesh_objects)
     if before.keys() != after.keys():
         raise RuntimeError("Mesh object names changed during UV unwrap")
@@ -220,6 +240,9 @@ def main():
         "total_polygons": sum(len(o.data.polygons) for o in mesh_objects),
         "objects_with_uv": sum(1 for o in mesh_objects if len(o.data.uv_layers) > 0),
         "total_uv_loops": len(uv_values),
+        "temporary_vertices_before_weld": source_vertex_count,
+        "temporary_vertices_after_weld": welded_vertex_count,
+        "temporary_vertices_welded": source_vertex_count - welded_vertex_count,
         "uv_triangle_count": len(uv_triangle_areas),
         "uv_triangle_area_sum": sum(uv_triangle_areas),
         "uv_degenerate_triangle_count": sum(1 for area in uv_triangle_areas if area < 1e-12),
