@@ -160,7 +160,7 @@ jobs:
           - 452 current JSON TSStatic placements, 157 original sign placements restored from the XSs/XSu COLLADA groups, and 137 PointLight placements.
           - RaceStart and RaceFinish markers use the reversed ordered catseye route chain.
           - Original Canyon_03 COLLADA scene groups restore the missing environment: TN terrain/structures (1,552 mesh nodes), XTu vegetation (1,839), XWs/XWu barriers (179 + 1,435), and RoadMarkings (19).
-          - The 11 large TN asset families are recovered from their original node geometry and per-node matrices (501 geometry chunks total): lookout, ramp, three rock groups, four stump groups, and two terrain groups. The full terrain heightfield file is still absent; only the two recovered terrain meshes are available.
+          - The 11 large TN asset families are recovered from their original node geometry and per-node matrices (501 geometry chunks total): lookout, ramp, three rock groups, four stump groups, and two terrain groups. The archive also contains the generic main-level `theTerrain.ter`, but its [-512, 512] XY footprint does not overlap the Canyon_03 route; only the two route-specific TN terrain meshes are available.
           - Original bridge, Tunnel A, Tunnel B and waterfall geometry replace the earlier marker-cluster approximations.
           - The selected legacy scene groups use a registered +148 m source-Z / +148 m Godot-Y offset. Registration is anchored to the corrected road centerline and the original 149 catseye nodes.
           - Three combined static concave collision shapes cover TN, XWs and XWu on scenery collision layer 2. The road Colmesh remains the sole drivable surface on layer 1. Vegetation and road markings are visual-only.
