@@ -250,6 +250,20 @@ func _run_canyon_spawn_test() -> Dictionary:
     wide_ray.hit_from_inside = true
     var wide_surface_hit := space.intersect_ray(wide_ray)
 
+    var road_collision_shape := track.get_node_or_null("CTTOUGED_Road/base00/start01/RoadSurface_StaticBody/CollisionShape") as CollisionShape3D
+    var backface_test_hit: Dictionary = {}
+    if road_collision_shape != null and road_collision_shape.shape is ConcavePolygonShape3D:
+        var road_concave := road_collision_shape.shape as ConcavePolygonShape3D
+        road_concave.backface_collision = true
+        await physics_frame
+        var backface_ray := PhysicsRayQueryParameters3D.create(
+            spawn_position + Vector3.UP * 30.0,
+            spawn_position - Vector3.UP * 30.0,
+            0xFFFFFFFF
+        )
+        backface_ray.hit_back_faces = true
+        backface_test_hit = _test_root.get_world_3d().direct_space_state.intersect_ray(backface_ray)
+
     var probe_body := StaticBody3D.new()
     probe_body.name = "TemporarySpawnRayProbe"
     probe_body.collision_layer = 1
@@ -300,6 +314,9 @@ func _run_canyon_spawn_test() -> Dictionary:
         "wide_ray_collider": String((wide_surface_hit.get("collider") as Node).get_path()) if not wide_surface_hit.is_empty() and wide_surface_hit.get("collider") is Node else "",
         "temporary_probe_hit": not probe_hit.is_empty(),
         "temporary_probe_collider": String((probe_hit.get("collider") as Node).get_path()) if not probe_hit.is_empty() and probe_hit.get("collider") is Node else "",
+        "backface_collision_test_hit": not backface_test_hit.is_empty(),
+        "backface_collision_test_collider": String((backface_test_hit.get("collider") as Node).get_path()) if not backface_test_hit.is_empty() and backface_test_hit.get("collider") is Node else "",
+        "road_backface_collision_enabled": road_collision_shape != null and road_collision_shape.shape is ConcavePolygonShape3D and (road_collision_shape.shape as ConcavePolygonShape3D).backface_collision,
         "road_collision_debug": road_collision_debug,
         "speed_kmh": float(driving.get("speed_kmh", 0.0)),
         "position": vehicle.global_position,
