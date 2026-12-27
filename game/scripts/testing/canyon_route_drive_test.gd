@@ -176,6 +176,8 @@ func _run_test() -> void:
         "final_speed_kmh": float(vehicle.get_telemetry().get("speed_kmh", 0.0)),
         "final_slip_angle_deg": float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)),
         "final_yaw_rate": float(vehicle.get_telemetry().get("yaw_rate", 0.0)),
+        "final_forward_direction": -vehicle.global_transform.basis.z,
+        "final_wheel_contact_details": vehicle.get_telemetry().get("wheel_contact_details", []),
         "stuck_frames": stuck_frames,
         "last_controls": last_control_report,
     }

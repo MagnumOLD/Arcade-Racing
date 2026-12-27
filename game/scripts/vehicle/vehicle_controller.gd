@@ -169,6 +169,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         wheel["slip_angle"] = 0.0
         wheel["contact_point"] = Vector3.ZERO
         wheel["contact_normal"] = up
+        wheel["collider"] = null
         var measured_long_slip: float = 0.0
 
         if hit.is_empty():
@@ -358,6 +359,20 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     _apply_aerodynamics(state, forward, up, speed_mps)
     _apply_yaw_assist(state, up, absolute_speed, body_slip_angle, yaw_rate)
 
+    var wheel_contact_details: Array[Dictionary] = []
+    for wheel in _wheel_states:
+        var collider := wheel.get("collider") as Node
+        wheel_contact_details.append({
+            "name": String(wheel["name"]),
+            "is_front": bool(wheel["is_front"]),
+            "contact": bool(wheel["contact"]),
+            "compression_m": float(wheel["compression"]),
+            "normal_load_n": float(wheel["normal_load"]),
+            "contact_point": wheel["contact_point"],
+            "contact_normal": wheel["contact_normal"],
+            "collider_name": collider.name if collider != null else "",
+        })
+
     telemetry = {
         "vehicle_id": String(config.vehicle_id),
         "speed_mps": speed_mps,
@@ -371,6 +386,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "slip_angle_deg": rad_to_deg(body_slip_angle),
         "yaw_rate": yaw_rate,
         "wheel_contacts": contact_count,
+        "wheel_contact_details": wheel_contact_details,
         "wheel_visuals_found": wheel_visuals_found,
         "wheel_loads": wheel_loads,
         "wheel_slip_angles_deg": wheel_slips.map(func(value): return rad_to_deg(value)),
