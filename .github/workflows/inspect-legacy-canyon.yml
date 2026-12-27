@@ -5,6 +5,8 @@ on:
     branches: [resource-preparation]
     paths:
       - ".github/workflows/inspect-legacy-canyon.yml"
+      - "tools/normalize_canyon03_dds.py"
+      - "tools/audit_canyon03_collada_manifest.py"
   workflow_dispatch:
 
 permissions:
@@ -54,11 +56,12 @@ jobs:
           printf '%s\n' "CanyonTest01.zip SHA256: 94339e654b3f31b97e39ea2ba0f4a3b6f1230073dd578b05ee88f32291a721dd" > Canyon03/source/source_archive_sha256.txt
           du -sh Canyon03
 
-      - name: Rebuild current CTTOUGED route audit
+      - name: Normalize legacy DDS and rebuild current CTTOUGED route audit
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check numpy
+          python -m pip install --disable-pip-version-check numpy pillow
+          python tools/normalize_canyon03_dds.py --source-dir Canyon03 --output docs/resources/canyon03_dds_normalization_report.json
           python tools/audit_canyon_route_json.py \
             --level-dir /tmp/canyon-route-source/JSON \
             --mesh-dir /tmp/canyon-route-source/Meshes \
@@ -82,7 +85,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Canyon03 docs/resources/canyon03_transform_manifest.csv docs/resources/canyon03_recovery_report.json reports/canyon-route-json-audit.json
+          git add Canyon03 docs/resources/canyon03_transform_manifest.csv docs/resources/canyon03_recovery_report.json docs/resources/canyon03_dds_normalization_report.json reports/canyon-route-json-audit.json
           if git diff --cached --quiet; then
             echo "No Canyon_03 source changes to commit."
           else
@@ -98,6 +101,7 @@ jobs:
             Canyon03/
             docs/resources/canyon03_transform_manifest.csv
             docs/resources/canyon03_recovery_report.json
+            docs/resources/canyon03_dds_normalization_report.json
             reports/canyon-route-json-audit.json
           if-no-files-found: error
           retention-days: 14
