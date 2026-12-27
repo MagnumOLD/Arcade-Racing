@@ -79,20 +79,8 @@ def validate_dds_mip_chain(path):
 
 def alignment(route_audit, old_points):
     audit = json.loads(Path(route_audit).read_text(encoding="utf-8"))
-    # Register the legacy environment against the original catseye placement
-    # origins, not the corrected road centerline. The road surface sits below
-    # the catseye origins by design; mixing those two height references would
-    # contaminate the independent environment registration.
-    marker_records = [
-        item for item in audit.get("route_placements", [])
-        if Path(item.get("shapeName", "").replace("\\\\", "/")).name.casefold()
-        == "xos_catseyeorange_1a_00.dae"
-    ]
-    current = [
-        tuple(float(value) for value in item.get("position", [])[:3])
-        for item in marker_records
-        if isinstance(item.get("position"), list) and len(item["position"]) >= 3
-    ]
+    g = audit.get("route_centerline_points_godot", [])
+    current = [(float(p[0]),-float(p[2]),float(p[1])) for p in g]
     if len(current) != 149 or len(old_points) != 149:
         raise ValueError(f"Expected 149 markers in both sources; got {len(current)} and {len(old_points)}")
     deltas=[]; xy=[]
