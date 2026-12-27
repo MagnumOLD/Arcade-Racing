@@ -226,6 +226,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     # Tyre forces, braking and wheel angular speed.
     var wheel_loads: Array[float] = []
     var wheel_slips: Array[float] = []
+    var wheel_long_slips: Array[float] = []
     var contact_count: int = 0
     for index in range(_wheel_states.size()):
         var wheel: Dictionary = _wheel_states[index]
@@ -333,6 +334,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         _wheel_states[index] = wheel
         wheel_loads.append(normal_load)
         wheel_slips.append(absf(slip_angle))
+        wheel_long_slips.append(absf(long_slip))
 
     _apply_anti_roll_forces(state, up)
     _apply_aerodynamics(state, forward, up, speed_mps)
@@ -354,6 +356,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "wheel_visuals_found": wheel_visuals_found,
         "wheel_loads": wheel_loads,
         "wheel_slip_angles_deg": wheel_slips.map(func(value): return rad_to_deg(value)),
+        "wheel_long_slip_ratios": wheel_long_slips,
+        "drive_torque_nm": total_drive_torque,
+        "average_driven_wheel_omega": average_driven_omega,
     }
     telemetry_updated.emit(telemetry)
 
