@@ -227,6 +227,17 @@ func _run_canyon_spawn_test() -> Dictionary:
     if start_marker == null:
         return {"error": "RaceStart marker missing"}
 
+    var spawn_position := start_marker.global_position
+    var space := track.get_world_3d().direct_space_state
+    var spawn_ray := PhysicsRayQueryParameters3D.create(
+        spawn_position + Vector3.UP * 30.0,
+        spawn_position - Vector3.UP * 30.0,
+        1
+    )
+    spawn_ray.hit_back_faces = true
+    var spawn_surface_hit := space.intersect_ray(spawn_ray)
+    var spawn_surface_position: Vector3 = spawn_surface_hit.get("position", Vector3.ZERO)
+    var spawn_surface_normal: Vector3 = spawn_surface_hit.get("normal", Vector3.ZERO)
     var config := load("res://game/resources/vehicles/rx7_fd3s.tres") as VehicleConfig
     var model := load("res://assets/vehicles/mazda_rx7/RX7.glb") as PackedScene
     var vehicle := VehicleController.new()
@@ -249,6 +260,12 @@ func _run_canyon_spawn_test() -> Dictionary:
         "wheel_contacts": int(settled.get("wheel_contacts", 0)),
         "wheel_visuals_found": int(settled.get("wheel_visuals_found", 0)),
         "settled_y": vehicle.global_position.y,
+        "race_start_position": spawn_position,
+        "spawn_surface_hit": not spawn_surface_hit.is_empty(),
+        "spawn_surface_position": spawn_surface_position,
+        "spawn_surface_normal": spawn_surface_normal,
+        "spawn_surface_height_delta_m": spawn_position.y - spawn_surface_position.y if not spawn_surface_hit.is_empty() else INF,
+        "spawn_surface_collider": String((spawn_surface_hit.get("collider") as Node).name) if not spawn_surface_hit.is_empty() and spawn_surface_hit.get("collider") is Node else "",
         "speed_kmh": float(driving.get("speed_kmh", 0.0)),
         "position": vehicle.global_position,
         "position_finite": _is_finite_vector(vehicle.global_position),
