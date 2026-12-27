@@ -321,6 +321,8 @@ def main():
         road_vertices_world = road_vertices_local + np.asarray(inferred_source_position, dtype=np.float64)
         start_index, start_next = marker_order[0], marker_order[1]
         finish_previous, finish_index = marker_order[-2], marker_order[-1]
+        ordered_catseyes = catseyes[marker_order]
+        ordered_spacing = np.linalg.norm(ordered_catseyes[1:] - ordered_catseyes[:-1], axis=1)
         route_spawn_points = {
             "start": route_marker_record(
                 "RaceStart",
@@ -336,8 +338,8 @@ def main():
             ),
             "catseye_path_order": marker_order,
             "catseye_path_spacing_m": {
-                "minimum": float(np.min(np.linalg.norm(catseyes[1:] - catseyes[:-1], axis=1))),
-                "maximum": float(np.max(np.linalg.norm(catseyes[1:] - catseyes[:-1], axis=1))),
+                "minimum": float(np.min(ordered_spacing)),
+                "maximum": float(np.max(ordered_spacing)),
             },
         }
 
