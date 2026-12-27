@@ -76,8 +76,8 @@ jobs:
           python3 tools/build_canyon03_procedural_ground.py \
             --x-tu-dae Canyon03/XTu/PalmontCity.dae \
             --output-dir Canyon03/ProceduralTerrain \
-            --max-edge 42 \
-            --max-grade 0.85 \
+            --max-edge 60 \
+            --max-grade 1.2 \
             --environment-y-offset 148
           test -s Canyon03/ProceduralTerrain/Canyon03_ProceduralGround.obj
           test -s Canyon03/ProceduralTerrain/procedural-ground-report.json
@@ -176,7 +176,7 @@ jobs:
           - RaceStart and RaceFinish markers use the reversed ordered catseye route chain.
           - Original Canyon_03 COLLADA scene groups restore the missing environment: TN terrain/structures (1,552 mesh nodes), XTu vegetation (1,839), XWs/XWu barriers (179 + 1,435), and RoadMarkings (19).
           - The 11 large TN asset families are recovered from their original node geometry and per-node matrices (501 geometry chunks total): lookout, ramp, three rock groups, four stump groups, and two terrain groups.
-          - Procedural ground patches are generated from all 1,839 original XTu COLLADA root pivots. A constrained Delaunay surface uses only measured elevations, limits triangle edges to 42 m and grade to 0.85, and leaves unsupported/ambiguous gaps open. The patches include visual terrain and static scenery collision on layer 2.
+          - Procedural ground patches are generated from all 1,839 original XTu COLLADA root pivots. A constrained Delaunay surface uses only measured elevations, limits triangle edges to 60 m and grade to 1.2, and leaves unsupported/ambiguous gaps open. The patches include visual terrain and static scenery collision on layer 2.
           - The generic main-level `theTerrain.ter` is not used: its [-512, 512] XY footprint does not overlap the Canyon_03 route.
           - Original bridge, Tunnel A, Tunnel B and waterfall geometry replace the earlier marker-cluster approximations.
           - The selected legacy scene groups use a registered +148 m source-Z / +148 m Godot-Y offset. Registration is anchored to the corrected road centerline and the original 149 catseye nodes.
