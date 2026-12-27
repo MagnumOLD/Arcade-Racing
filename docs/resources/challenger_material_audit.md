@@ -159,3 +159,24 @@ The source `Arcade-Racing-Challenger-MaxDrop-test-pack.zip` was materialized fro
 Important correction: the older `Arcade-Racing-prepared-vehicles-stage2.zip` still contains an outdated bundled converter and stale Challenger MTL with `d 0.000000`. Do not use that embedded converter/output. The corrected converter is the repository version `tools/3ds_to_obj.py`; a fresh corrected fallback OBJ/MTL was generated in the current work session. The standalone reconversion report is [challenger_3ds_reconversion_2026-12-27.md](challenger_3ds_reconversion_2026-12-27.md).
 
 The source `CHALLENGERN.max` has not yet been imported; the above is only a verified 3DS fallback reconversion, not completion of the canonical Challenger model.
+
+
+## Реальный импорт CHALLENGERN.max и восстановление материалов (2026-12-27)
+
+Файл CHALLENGERN.max импортирован через MaxDrop 1.3.0 в Blender 4.5.13 LTS. Результат экспортирован в GLB и проверен в Godot 4.8.
+
+- После удаления одного служебного LightFX marker осталось 48 реальных mesh objects; 16 135 vertices, 21 596 polygons; UV присутствуют на всех 48 объектах.
+- Восстановлены четыре отдельных колеса TireFR/TireFL/TireRR/TireRL, четыре rotor и четыре brake-pad объекта. Wheel nodes сохранены в GLB.
+- Размеры после axis/unit correction: примерно 2.214 × 5.033 × 2.040 м (ширина × длина × высота в Blender Z-up). Четыре identity-axis nodes Driver, Hood, Interior и USpoiler исправлены; исходные geometry nodes не заменялись 3DS fallback.
+- Для колёс назначены отдельные Tire и Rim материалы по радиусу в корректной локальной плоскости колеса: на каждом колесе 612 tire faces и 403 rim faces.
+- Создано 18 семантических материалов и 52 material slots на 48 mesh objects. Загружено 19 уникальных texture files; в GLB встроено 19 images/textures. Body paint atlas собран из SKIN + DECALS + BADGING; маски стекла, defrost, doorline и driver cutout запечены в RGBA PNG, чтобы glTF экспортировал их без потери compositing nodes.
+- В GLB семь материалов имеют BLEND: BacklightGlass, HeadlightGlass, Window, RearGlass, DoorLine, Driver и BrakeDisc. BodyPaint, Chrome, Tire и Rim остаются OPAQUE.
+- Godot 4.8 validation: PASS — 48 MeshInstance3D, 52 surfaces, 18 materials, 16 textured materials; все четыре wheel nodes найдены.
+
+### Разрешение расхождения по 56 материалам и отсутствующим картам
+
+Число 56 относится к generic Material#0…Material#55 в 3DS fallback export. Импорт canonical CHALLENGERN.max через MaxDrop показал 12 исходных semantic materials и 21 исходный slot, а не 56 именованных MAX slots. После ручного восстановления semantic maps результат содержит 18 материалов и 52 слота. Поэтому нельзя честно утверждать, что восстановлены 56 исходных MAX slots: в MAX source такого набора именованных slots не обнаружено.
+
+В исходном пакете отсутствуют LICENSE.tga и LICENSE MASK.tga; LicenseF/LicenseR используют нейтральный placeholder, без выдуманной текстуры. Также отсутствует CAMARO BRAKELIGHT.tga; для Challenger задних фонарей используются собственные CHALLENGERN BRAKELIGHT maps. Текстуры license plate остаются единственным заметным material gap.
+
+Готовый engine-validated output: `CHALLENGERN_maxdrop_diagnostic.glb` (textures embedded). Имя пока сохраняет суффикс diagnostic, поскольку отсутствующие license maps и расхождение 56 generic 3DS definitions / MAX semantic slots документированы отдельно.
