@@ -130,7 +130,7 @@ jobs:
             2>&1 | tee reports/gameplay-startup-test.log
           grep -q 'ARCADE_RACING_GAMEPLAY_STARTUP_PASS' reports/gameplay-startup-test.log
 
-      - name: Drive the complete canyon route with the RX-7
+      - name: Drive the complete canyon route with both vehicles
         shell: bash
         run: |
           set -euo pipefail
