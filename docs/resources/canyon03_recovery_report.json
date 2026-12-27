@@ -3,14 +3,14 @@
   "coordinate_conversion": "Source Z-up (x,y,z) to Godot Y-up (x,z,-y)",
   "alignment": {
     "source_offset": [
-      0.0,
-      0.0,
-      148.0
+      0,
+      0,
+      148
     ],
     "godot_offset": [
-      0.0,
-      148.0,
-      0.0
+      0,
+      148,
+      0
     ],
     "matched_markers": 149,
     "legacy_catseye_nodes": 149,
@@ -121,5 +121,55 @@
     "valid": 128,
     "invalid": 0
   },
-  "failures": []
+  "failures": [],
+  "terrain_source_coverage": {
+    "original_heightfield_found": false,
+    "dedicated_canyon03_terrain_meshes": [
+      "TN_CTTOUGED_TERRAIN_06",
+      "TN_CTTOUGED_TERRAIN_07"
+    ],
+    "dedicated_terrain_mesh_count": 2,
+    "original_tn_landscape_asset_chunks": 501,
+    "generic_main_level_terrain": "levels/nfsc/theTerrain.ter",
+    "generic_main_level_terrain_used": false,
+    "note": "The generic main-level heightfield does not overlap Canyon_03. The two dedicated terrain meshes are partial cliff/terrain fragments, not a complete route ground surface."
+  },
+  "terrain_reconstruction": {
+    "source": "Original XTu vegetation-root pivots and outer boundary vertices from original Roads COLLADA meshes",
+    "vegetation_root_nodes": 1839,
+    "unique_vegetation_root_points": 1803,
+    "original_roads_mesh_nodes": 78,
+    "road_boundary_edges": 2994,
+    "road_boundary_points": 2994,
+    "unique_combined_anchor_points": 4797,
+    "used_anchor_points": 4700,
+    "anchor_point_coverage_ratio": 0.9797790285595164,
+    "vertices": 4700,
+    "triangles": 7323,
+    "max_edge_m": 80,
+    "max_grade_rise_run": 1.5,
+    "road_edge_z_offset_m": 0.869822,
+    "surface_drop_m": 0.15,
+    "godot_y_offset_m": 148,
+    "method": "Constrained Delaunay triangulation of original vegetation root elevations and original road outer-boundary vertices; triangles exceeding edge-length or grade limits are omitted; unsupported areas are not extrapolated.",
+    "original_tn_geometry_preserved": true,
+    "vegetation_transforms_modified": false,
+    "original_heightfield_recovered": false,
+    "limitations": "This is a source-constrained ground reconstruction, not the original Canyon03 heightfield. Manual close-up inspection and a full-route drive are still required."
+  },
+  "candidate_validation": {
+    "godot_version": "4.8",
+    "import_success": true,
+    "scene_build_success": true,
+    "scene_validation_success": true,
+    "original_environment_mesh_instances": 5181,
+    "reconstructed_ground_triangles": 7323,
+    "collision_shapes": 308,
+    "route_marker_surface_hits": 149,
+    "route_marker_surface_expected": 149,
+    "missing_meshes": 0,
+    "automated_perspective_preview": true,
+    "automated_topdown_preview": true,
+    "manual_full_route_drive": false
+  }
 }
