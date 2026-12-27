@@ -98,6 +98,10 @@ func _physics_process(delta: float) -> void:
             steer_pivot.rotation.y = _last_steer_angle
         else:
             steer_pivot.rotation.y = 0.0
+        if bool(wheel["contact"]):
+            steer_pivot.global_position = wheel["visual_center_world"]
+        else:
+            steer_pivot.global_position = to_global(wheel["anchor_local"])
         wheel["spin_angle"] = float(wheel["spin_angle"]) + float(wheel["omega"]) * delta
         spin_pivot.rotation.x = float(wheel["spin_angle"])
 
@@ -146,9 +150,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     for index in range(_wheel_states.size()):
         var wheel: Dictionary = _wheel_states[index]
         var anchor_local: Vector3 = wheel["anchor_local"]
-        var anchor_world: Vector3 = state.transform * anchor_local
-        var ray_origin: Vector3 = anchor_world + up * config.suspension_rest_length
-        var ray_end: Vector3 = anchor_world - up * (config.suspension_travel + config.wheel_radius)
+        var mount_local: Vector3 = anchor_local + Vector3.UP * config.suspension_rest_length
+        var mount_world: Vector3 = state.transform * mount_local
+        var ray_origin: Vector3 = mount_world
+        var ray_end: Vector3 = mount_world - up * (config.suspension_rest_length + config.suspension_travel + config.wheel_radius)
         var query: PhysicsRayQueryParameters3D = _wheel_queries[index]
         query.from = ray_origin
         query.to = ray_end
@@ -175,9 +180,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         var ray_distance: float = ray_origin.distance_to(contact_point)
         var suspension_length: float = ray_distance - config.wheel_radius
         var compression: float = clampf(config.suspension_rest_length - suspension_length, 0.0, config.suspension_travel)
-        var anchor_offset: Vector3 = anchor_world - state.transform.origin
-        var anchor_velocity: Vector3 = state.linear_velocity + state.angular_velocity.cross(anchor_offset)
-        var suspension_velocity: float = anchor_velocity.dot(up)
+        var mount_offset: Vector3 = mount_world - state.transform.origin
+        var mount_velocity: Vector3 = state.linear_velocity + state.angular_velocity.cross(mount_offset)
+        var suspension_velocity: float = mount_velocity.dot(up)
         var damper: float = config.damper_compression_n_s_m if suspension_velocity > 0.0 else config.damper_rebound_n_s_m
         var spring_force: float = config.spring_stiffness_n_m * compression - damper * suspension_velocity
         spring_force = clampf(spring_force, 0.0, config.mass_kg * 9.81 * 2.5)
@@ -185,7 +190,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         var normal_load: float = spring_force * config.suspension_alignment_factor * alignment
 
         if spring_force > 0.0:
-            state.apply_force(up * spring_force, anchor_offset)
+            state.apply_force(up * spring_force, mount_offset)
 
         var wheel_forward: Vector3 = forward
         if bool(wheel["is_front"]):
@@ -199,6 +204,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
         wheel["contact_point"] = contact_point
         wheel["contact_normal"] = contact_normal
+        wheel["visual_center_world"] = contact_point + contact_normal * config.wheel_radius
         wheel["collider"] = hit.get("collider", null)
         wheel["normal_load"] = normal_load
         wheel["compression"] = compression
@@ -438,6 +444,7 @@ func _append_wheel_state(
         "slip_angle": 0.0,
         "contact_point": Vector3.ZERO,
         "contact_normal": Vector3.UP,
+        "visual_center_world": to_global(anchor_local),
         "contact_offset": Vector3.ZERO,
         "wheel_forward": Vector3.FORWARD,
         "wheel_right": Vector3.RIGHT,
