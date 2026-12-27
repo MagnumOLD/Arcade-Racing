@@ -230,13 +230,15 @@ def apply_challenger_materials(mesh_objects, texture_dir):
         "BrakeDisc": _make_material(loader, "Challenger_BrakeDisc", "BRAKDISC.tga",
                                     metallic=0.68, roughness=0.46, use_base_alpha=True),
         "BrakePad": _make_material(loader, "Challenger_BrakePad",
+                                   "challenger_brakepad.png",
                                    base_color=(0.12, 0.12, 0.12, 1.0),
-                                   metallic=0.28, roughness=0.72),
+                                   metallic=0.18, roughness=0.82),
         "Bottom": _make_material(loader, "Challenger_Bottom", "BOTTOM.tga",
                                  metallic=0.08, roughness=0.78),
         "License": _make_material(loader, "Challenger_License",
-                                  base_color=(0.72, 0.72, 0.68, 1.0),
-                                  metallic=0.0, roughness=0.65),
+                                  "challenger_license.png",
+                                  base_color=(0.82, 0.82, 0.78, 1.0),
+                                  metallic=0.0, roughness=0.58),
     }
 
     assignment = {
@@ -321,9 +323,10 @@ def apply_challenger_materials(mesh_objects, texture_dir):
             for polygon in obj.data.polygons:
                 polygon.material_index = 0
 
-    # The source pack has no LICENSE.tga or LICENSE MASK.tga. Keep the plate
-    # geometry visible with a neutral material and report the missing maps.
-    loader.missing.update({"LICENSE.tga", "LICENSE MASK.tga"})
+    # The source pack has no LICENSE.tga, LICENSE MASK.tga, or brake-pad map.
+    # Procedural replacements are baked into the texture folder before this
+    # material assignment step; retain the source gaps explicitly in the report.
+    missing_source_textures = ["LICENSE.tga", "LICENSE MASK.tga", "BRAKEPAD.tga"]
     final_object_materials = {
         obj.name: [slot.material.name if slot.material else None for slot in obj.material_slots]
         for obj in mesh_objects
@@ -336,13 +339,18 @@ def apply_challenger_materials(mesh_objects, texture_dir):
         "textures_loaded": sorted(loader.used),
         "textures_loaded_count": len(loader.used),
         "missing_textures": sorted(loader.missing),
+        "missing_source_textures": missing_source_textures,
+        "procedural_replacements": {
+            "challenger_license.png": "Neutral blank plate texture; no invented registration text.",
+            "challenger_brakepad.png": "Dark friction-material texture for all four brake pads.",
+        },
         "texture_directory": str(Path(texture_dir).resolve()),
         "legacy_3ds_material_definitions": 56,
         "maxdrop_semantic_materials_before_rebuild": 12,
         "notes": [
             "MAX scene imported only 12 semantic materials across 21 slots; the 56 generic 3DS material definitions are not present as 56 named MAX slots.",
             "Textures were assigned by semantic material/object names from the supplied asset pack because MaxDrop could not resolve the MAX bitmap file references.",
-            "License plate textures are missing from the source pack; neutral placeholder material retained.",
+            "Original license-plate and brake-pad maps are absent; procedural non-branded replacements are applied to the corresponding materials.",
             "Wheel tire/rim faces are split by local radial distance (0.23 m) using the supplied tire and rim atlases.",
         ],
     }
