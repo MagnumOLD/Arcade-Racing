@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Audit the recovered NFSC Canyon_03 COLLADA scene and register it to CTTOUGED."""
-import argparse, csv, json, statistics, sys, xml.etree.ElementTree as ET
+import argparse, csv, json, math, statistics, struct, sys, xml.etree.ElementTree as ET
 from pathlib import Path
 
 NS = {"c": "http://www.collada.org/2005/11/COLLADASchema"}
@@ -57,6 +57,26 @@ def percentile(values, p):
     lo = int(pos); hi = min(lo+1,len(values)-1); f = pos-lo
     return values[lo]*(1-f)+values[hi]*f
 
+def validate_dds_mip_chain(path):
+    data = path.read_bytes()
+    if len(data) < 128 or data[:4] != b"DDS ":
+        return "Invalid DDS header: " + str(path)
+    height, width = struct.unpack_from("<II", data, 12)
+    mip_count = struct.unpack_from("<I", data, 28)[0]
+    fourcc = data[84:88]
+    block_bytes = {b"DXT1": 8, b"DXT3": 16, b"DXT5": 16}.get(fourcc)
+    if block_bytes is None:
+        return "Unsupported DDS compression " + repr(fourcc) + ": " + str(path)
+    required_mips = int(math.floor(math.log2(max(width, height)))) + 1
+    expected_size = 128
+    for level in range(required_mips):
+        w, h = max(1, width >> level), max(1, height >> level)
+        expected_size += max(1, (w + 3) // 4) * max(1, (h + 3) // 4) * block_bytes
+    if mip_count != required_mips or len(data) != expected_size:
+        return f"Incomplete DDS mip chain: {path} declares {mip_count}/{required_mips} levels and has {len(data)}/{expected_size} bytes"
+    return None
+
+
 def alignment(route_audit, old_points):
     audit = json.loads(Path(route_audit).read_text(encoding="utf-8"))
     g = audit.get("route_centerline_points_godot", [])
@@ -91,6 +111,9 @@ def main():
         groups[group]={"nodes":len(rows),"geometry_instances":sum(bool(x["geometry_ref"]) for x in rows)}
         if len(rows)!=EXPECTED[group]: failures.append(f"{group}: expected {EXPECTED[group]} nodes, found {len(rows)}")
     if missing: failures.extend("Missing texture: "+x for x in missing)
+    dds_files=sorted(src.rglob("*.dds"))
+    invalid_dds=[error for path in dds_files if (error := validate_dds_mip_chain(path))]
+    if invalid_dds: failures.extend(invalid_dds)
     targets={}
     for target in TARGETS:
         hits=[r for r in records if target.lower() in r["node_name"].lower() or target.lower() in r["geometry_ref"].lower()]
@@ -105,7 +128,7 @@ def main():
     fields=["group","node_name","geometry_ref","matrix_row_major","source_x","source_y","source_z","materials"]
     with manifest.open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(records)
-    summary={"source":"BeamNG NFSC Canyon_03 COLLADA scene export","coordinate_conversion":"Source Z-up (x,y,z) to Godot Y-up (x,z,-y)","alignment":align,"groups":groups,"total_scene_nodes":len(records),"target_environment_assets":targets,"missing_texture_references":missing,"failures":failures}
+    summary={"source":"BeamNG NFSC Canyon_03 COLLADA scene export","coordinate_conversion":"Source Z-up (x,y,z) to Godot Y-up (x,z,-y)","alignment":align,"groups":groups,"total_scene_nodes":len(records),"target_environment_assets":targets,"missing_texture_references":missing,"dds_mipmap_validation":{"files":len(dds_files),"valid":len(dds_files)-len(invalid_dds),"invalid":len(invalid_dds)},"failures":failures}
     (out/"canyon03_recovery_report.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
     print("CANYON03_AUDIT_SUMMARY="+json.dumps(summary))
     print("CANYON03_AUDIT_MANIFEST="+str(manifest))
