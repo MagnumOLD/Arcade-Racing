@@ -70,12 +70,20 @@ func _run_test() -> void:
         var position := vehicle.global_position
         var horizontal_position := Vector2(position.x, position.z)
 
+        var previous_waypoint_index := waypoint_index
         while waypoint_index < route_points.size() - 1:
             var waypoint_position := route_points[waypoint_index]
             var waypoint_horizontal := Vector2(waypoint_position.x, waypoint_position.z)
             if horizontal_position.distance_to(waypoint_horizontal) > WAYPOINT_REACH_DISTANCE_M:
                 break
             waypoint_index += 1
+        if waypoint_index != previous_waypoint_index:
+            print("ARCADE_RACING_ROUTE_PROGRESS=" + JSON.stringify({
+                "waypoint": waypoint_index,
+                "position": position,
+                "speed_kmh": float(vehicle.get_telemetry().get("speed_kmh", 0.0)),
+                "distance_to_next_m": horizontal_position.distance_to(Vector2(route_points[mini(waypoint_index + 1, route_points.size() - 1)].x, route_points[mini(waypoint_index + 1, route_points.size() - 1)].z)),
+            }))
 
         var target_index := mini(waypoint_index + 1, route_points.size() - 1)
         var target := route_points[target_index]
@@ -105,6 +113,7 @@ func _run_test() -> void:
         var telemetry := vehicle.get_telemetry()
         minimum_wheel_contacts = mini(minimum_wheel_contacts, int(telemetry.get("wheel_contacts", 0)))
         if position.y < -20.0:
+            push_warning("Route drive left the canyon collision surface at " + str(position))
             break
         if race.call("is_race_finished"):
             reached_finish = true
