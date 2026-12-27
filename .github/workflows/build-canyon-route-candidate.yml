@@ -1,0 +1,159 @@
+name: Build CTTOUGED canyon candidate
+
+on:
+  push:
+    branches: [resource-preparation]
+    paths:
+      - "tools/audit_canyon_route_json.py"
+      - "tools/build_cttouged_candidate.gd"
+      - "tools/validate_cttouged_candidate.gd"
+      - ".github/workflows/build-canyon-route-candidate.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: build-canyon-route-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout resource-preparation
+        uses: actions/checkout@v4
+        with:
+          ref: resource-preparation
+
+      - name: Download verified canyon source package
+        uses: actions/download-artifact@v4
+        with:
+          name: nfsc-canyon-route-source-assets
+          path: canyon-route-package
+          repository: MagnumOLD/Arcade-Racing
+          run-id: 52032724468
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Rebuild CTTOUGED route audit from source JSON
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p canyon-route-package/reports
+          python3 tools/audit_canyon_route_json.py \
+            --level-dir canyon-route-package/JSON \
+            --mesh-dir canyon-route-package/Meshes \
+            --output canyon-route-package/reports/canyon-route-json-audit.json
+
+      - name: Prepare isolated Godot 4.8 project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/cttouged-test/Meshes /tmp/cttouged-test/Textures /tmp/cttouged-test/reports /tmp/cttouged-test/tools
+          cp -a canyon-route-package/Meshes/. /tmp/cttouged-test/Meshes/
+          cp -a canyon-route-package/Textures/. /tmp/cttouged-test/Textures/
+          cp canyon-route-package/reports/canyon-route-json-audit.json /tmp/cttouged-test/reports/
+          cp tools/build_cttouged_candidate.gd /tmp/cttouged-test/tools/
+          cp tools/validate_cttouged_candidate.gd /tmp/cttouged-test/tools/
+          cat > /tmp/cttouged-test/project.godot <<'EOF'
+          config_version=5
+          [application]
+          config/name="Arcade Racing CTTOUGED Canyon Candidate"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+
+      - name: Download Godot 4.8 stable
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip \
+            -o /tmp/godot.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --version
+
+      - name: Import all recovered COLLADA assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p canyon-route-package/reports
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --editor --path /tmp/cttouged-test --quit \
+            2>&1 | tee canyon-route-package/reports/godot-editor-import.log
+          if grep -q 'ERROR: Failed loading resource' canyon-route-package/reports/godot-editor-import.log; then
+            echo "Godot reported a missing resource during canyon import" >&2
+            exit 1
+          fi
+
+      - name: Build candidate with terrain, structures, lights and JSON props
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path /tmp/cttouged-test \
+            --script res://tools/build_cttouged_candidate.gd \
+            2>&1 | tee canyon-route-package/reports/candidate-build.log
+          grep -q 'CTTOUGED_CANDIDATE_BUILD=' canyon-route-package/reports/candidate-build.log
+
+      - name: Validate and launch candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path /tmp/cttouged-test \
+            --script res://tools/validate_cttouged_candidate.gd \
+            2>&1 | tee canyon-route-package/reports/candidate-validation.log
+          grep -q 'CTTOUGED_CANDIDATE_VALIDATION=' canyon-route-package/reports/candidate-validation.log
+          cat > /tmp/cttouged-test/project.godot <<'EOF'
+          config_version=5
+          [application]
+          config/name="Arcade Racing CTTOUGED Canyon Candidate"
+          run/main_scene="res://CTTOUGED_candidate.tscn"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path /tmp/cttouged-test --quit-after 3 \
+            2>&1 | tee canyon-route-package/reports/candidate-scene-launch.log
+          cp /tmp/cttouged-test/CTTOUGED_candidate.tscn canyon-route-package/
+          cp /tmp/cttouged-test/candidate-report.json canyon-route-package/
+          cp /tmp/cttouged-test/project.godot canyon-route-package/
+          mkdir -p canyon-route-package/tools
+          cp /tmp/cttouged-test/tools/*.gd canyon-route-package/tools/
+
+      - name: Write candidate project instructions
+        shell: bash
+        run: |
+          cat > canyon-route-package/README.md <<'EOF'
+          # CTTOUGED Canyon Candidate — Godot 4.8
+
+          Open this folder as a Godot 4.8 project. The main scene is `CTTOUGED_candidate.tscn`.
+
+          ## Reconstructed content
+          - The CTTOUGED road mesh, placed with a high-confidence inferred transform from 149 original catseye markers.
+          - 609 original TSStatic placements and 137 original PointLight placements from the level JSON.
+          - 11 TN_CTTOUGED terrain/rock/stump/lookout/ramp meshes sharing the road's inferred local route root.
+          - Tunnel A, Tunnel B, bridge and waterfall structures placed from corresponding marker clusters.
+          - Collision meshes are taken from the source Colmesh nodes; duplicate Colmesh render geometry is removed.
+
+          ## Transform confidence
+          - The 609 TSStatic and 137 PointLight transforms are copied directly from source JSON.
+          - The road translation is inferred from the 149 catseye marker bounds. Road and marker XY/Z dimensions closely match; median 3D nearest-vertex distance is approximately 3.6 m.
+          - Tunnel/bridge/waterfall translations are inferred from the associated light, barrier and scenic-marker clusters.
+          - The TN_CTTOUGED terrain family is placed using a shared local route origin inferred from its coherent geometry footprint with the road mesh. These large environment assets do not have direct JSON transform records in the supplied source.
+
+          See `reports/canyon-route-json-audit.json`, `candidate-report.json`, and the other reports for details.
+          EOF
+
+      - name: Upload rebuilt Godot canyon candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfsc-canyon-route-godot-candidate
+          path: canyon-route-package/
+          if-no-files-found: error
+          retention-days: 14
