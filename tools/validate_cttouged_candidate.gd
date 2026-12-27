@@ -37,6 +37,7 @@ func _validate() -> void:
     var props := scene.get_node_or_null("JSON_Placed_Props")
     var road := scene.get_node_or_null("CTTOUGED_Road")
     var structures := scene.get_node_or_null("Inferred_Bridge_And_Tunnels")
+    var lights := scene.get_node_or_null("Original_Point_Lights")
     var camera := scene.get_node_or_null("Preview_Camera")
     var counts := {"meshes": 0, "collisions": 0, "bodies": 0}
     _count_nodes(scene, counts)
@@ -46,6 +47,9 @@ func _validate() -> void:
     var structures_expected := int(report.get("inferred_structures_expected", 0))
     var structures_instantiated := int(report.get("inferred_structures_instantiated", 0))
     var structures_count := structures.get_child_count() if structures != null else 0
+    var lights_expected := int(report.get("route_lights_expected", 0))
+    var lights_instantiated := int(report.get("route_lights_instantiated", 0))
+    var lights_count := lights.get_child_count() if lights != null else 0
     var prop_count := props.get_child_count() if props != null else 0
     var failures: Array[String] = []
 
@@ -57,6 +61,10 @@ func _validate() -> void:
         failures.append("Expected " + str(structures_expected) + " inferred structures, found " + str(structures_count))
     if structures_instantiated != structures_expected:
         failures.append("Builder instantiated " + str(structures_instantiated) + " of " + str(structures_expected) + " inferred structures")
+    if lights == null or lights_count != lights_expected:
+        failures.append("Expected " + str(lights_expected) + " original point lights, found " + str(lights_count))
+    if lights_instantiated != lights_expected:
+        failures.append("Builder instantiated " + str(lights_instantiated) + " of " + str(lights_expected) + " original point lights")
     if camera == null:
         failures.append("Preview camera missing")
     if instantiated != expected:
@@ -79,6 +87,8 @@ func _validate() -> void:
         "road_node_present": road != null,
         "inferred_structures_expected": structures_expected,
         "inferred_structures_in_scene": structures_count,
+        "original_point_lights_expected": lights_expected,
+        "original_point_lights_in_scene": lights_count,
         "preview_camera_present": camera != null,
         "failures": failures,
     }
