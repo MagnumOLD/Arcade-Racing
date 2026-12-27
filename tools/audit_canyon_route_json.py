@@ -46,8 +46,8 @@ def read_records(path):
     return records
 
 
-def road_bounds(mesh_dir):
-    path = mesh_dir / "RD_CTTOUGED_ROAD_01.dae"
+def mesh_bounds(mesh_dir, filename):
+    path = mesh_dir / filename
     if not path.is_file():
         return None
     root = ET.parse(path).getroot()
@@ -166,13 +166,70 @@ def main():
         inferred_source_position[2],
         -inferred_source_position[1],
     ]
-    road = road_bounds(args.mesh_dir)
+    road = mesh_bounds(args.mesh_dir, "RD_CTTOUGED_ROAD_01.dae")
     cat_dimensions = (cat_hi - cat_lo).tolist()
     road_dimensions = road["dimensions"] if road else None
     dimension_delta = (
         [cat_dimensions[i] - road_dimensions[i] for i in range(3)]
         if road_dimensions else None
     )
+
+    def infer_structure(dae_name, marker_names, confidence):
+        marker_points = []
+        for marker_name in marker_names:
+            marker_points.extend(by_mesh.get(marker_name, []))
+        if not marker_points:
+            return None
+        points = np.asarray(marker_points, dtype=np.float64)
+        lo, hi = points.min(axis=0), points.max(axis=0)
+        position = ((lo + hi) * 0.5).tolist()
+        return {
+            "dae": dae_name,
+            "anchor_markers": marker_names,
+            "marker_count": int(len(points)),
+            "marker_bounds_source": {
+                "min": lo.tolist(),
+                "max": hi.tolist(),
+                "center": position,
+                "dimensions": (hi - lo).tolist(),
+            },
+            "mesh_local_bounds": mesh_bounds(args.mesh_dir, dae_name),
+            "inferred_transform_source": {
+                "position": position,
+                "rotationMatrix": [1, 0, 0, 0, 1, 0, 0, 0, 1],
+                "scale": [1, 1, 1],
+            },
+            "inferred_transform_godot_y_up": {
+                "position": [position[0], position[2], -position[1]],
+                "rotation_degrees": [0, 0, 0],
+                "scale": [1, 1, 1],
+            },
+            "confidence": confidence,
+        }
+
+    by_mesh = {}
+    for item in placements:
+        basename = PurePosixPath(item["shapeName"].replace(chr(92), "/")).name
+        by_mesh.setdefault(basename, []).append(item.get("position", [0, 0, 0]))
+    inferred_structures = [
+        item for item in [
+            infer_structure(
+                "TRN_CTTOUGED_TUNNELA_01.dae",
+                ["XOU_TUNNELLIGHTA_1B_00.dae", "XOU_TUNNELLIGHTA_2B_00.dae"],
+                "high; marker footprint closely matches tunnel footprint and sits on the road",
+            ),
+            infer_structure(
+                "TRN_CTTOUGED_TUNNELB_01.dae",
+                ["XOU_TUNNELLIGHTB_2B_00.dae"],
+                "high; marker footprint closely matches tunnel footprint and sits on the road",
+            ),
+            infer_structure(
+                "TRN_CTTOUGED_BRIDGEA_01.dae",
+                ["XOS_BARRELYELLOW_1B_00.dae"],
+                "medium; bridge geometry aligns with a yellow-barrier cluster on the road",
+            ),
+        ] if item is not None
+    ]
 
     mesh_counts = {}
     for item in placements:
@@ -213,11 +270,13 @@ def main():
             "scale": [1, 1, 1],
         },
         "road_vs_catseye_dimension_delta_m": dimension_delta,
+        "inferred_structures": inferred_structures,
         "notes": [
             "The 609 CTTOUGED TSStatic placements and their position/rotation/scale values come directly from the original JSON records.",
             "The CTTOUGED road DAE is not directly referenced by shapeName. Its translation is inferred from the bounding box of the 149 placed XOS_CATSEYEORANGE markers; the marker and road-mesh XY/Z dimensions closely match.",
             "The inferred road transform is high-confidence geometric registration, not a verbatim transform record from JSON.",
-            "Zone scale is treated as half-extents; this captures the complete CTTOUGED prop ribbon. Using half the scale would omit most of the route.",
+            "Tunnel A/B and bridge transforms are inferred from the bounding boxes of their corresponding placed light/barrier markers; these are not direct JSON transforms.",
+            "Zone scale is treated as the source zone's spatial scale; all 609 CTTOUGED placements are inside the resulting route bounds.",
             "The source info.json contains spawn point names but no world positions; the referenced Canyon_01Spawn etc. are not present in PlayerDropPoints/items.level.json."
         ],
     }
