@@ -33,23 +33,21 @@ func _run_test() -> void:
         get_tree().quit(1)
         return
 
+    var centerline_points: Array = audit.get("route_centerline_points_godot", [])
+    if centerline_points.size() != path_order.size():
+        push_error("Road-mesh centerline does not contain one waypoint for every catseye marker.")
+        get_tree().quit(1)
+        return
     var route_points: Array[Vector3] = []
-    for marker_index_value in path_order:
-        var marker_index := int(marker_index_value)
-        if marker_index < 0 or marker_index >= markers.size():
-            push_error("Catseye route contains an invalid marker index.")
-            get_tree().quit(1)
-            return
-        var marker: Dictionary = markers[marker_index]
-        var source_position: Array = marker.get("position", [])
-        if source_position.size() != 3:
-            push_error("Catseye route contains a marker without a valid position.")
+    for centerline_point in centerline_points:
+        if not centerline_point is Array or centerline_point.size() != 3:
+            push_error("Road-mesh centerline contains an invalid Godot waypoint.")
             get_tree().quit(1)
             return
         route_points.append(Vector3(
-            float(source_position[0]),
-            float(source_position[2]),
-            -float(source_position[1])
+            float(centerline_point[0]),
+            float(centerline_point[1]),
+            float(centerline_point[2])
         ))
 
     var vehicle_cases: Array[Dictionary] = [
@@ -263,7 +261,8 @@ func _run_vehicle_route_test(
     var report := {
         "vehicle": label,
         "success": success,
-        "route_marker_count": route_points.size(),
+        "route_marker_count": markers.size(),
+        "route_centerline_waypoint_count": route_points.size(),
         "waypoints_reached": waypoint_index,
         "frames_used": frames_used,
         "simulated_seconds": float(frames_used) / float(Engine.physics_ticks_per_second),
