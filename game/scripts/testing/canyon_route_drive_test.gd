@@ -108,7 +108,7 @@ func _run_test() -> void:
             throttle = 0.58
         if speed_kmh > 145.0:
             throttle = minf(throttle, 0.35)
-        vehicle.set_controls(throttle, steering, brake, 0.0)
+        vehicle.set_controls(throttle, brake, steering, 0.0)
 
         var telemetry := vehicle.get_telemetry()
         minimum_wheel_contacts = mini(minimum_wheel_contacts, int(telemetry.get("wheel_contacts", 0)))
@@ -133,7 +133,7 @@ func _run_test() -> void:
         "route_marker_count": route_points.size(),
         "waypoints_reached": waypoint_index,
         "frames_used": frames_used,
-        "simulated_seconds": float(frames_used) / 120.0,
+        "simulated_seconds": float(frames_used) / float(Engine.physics_ticks_per_second),
         "maximum_speed_kmh": maximum_speed_kmh,
         "minimum_wheel_contacts": minimum_wheel_contacts,
         "finish_triggered": reached_finish,
