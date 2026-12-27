@@ -23,6 +23,9 @@ var stats := {
     "original_environment_offset_godot_y_up": [0.0, 148.0, 0.0],
     "environment_group_mesh_counts": {},
     "vegetation_mesh_instances": 0,
+    "procedural_ground_mesh_instances": 0,
+    "procedural_ground_triangles": 0,
+    "procedural_ground_collision_shapes": 0,
     "barrier_mesh_instances": 0,
     "road_marking_mesh_instances": 0,
     "route_lights_expected": 0,
@@ -162,6 +165,39 @@ func _build() -> void:
     if terrain_group == null:
         _fail("Original TN terrain/structure group was not instantiated")
         return
+
+    # The source heightfield is for the main NFSC world and does not overlap
+    # Canyon_03. Use conservative patches inferred from original XTu root elevations.
+    var procedural_ground_path := "res://Canyon03/ProceduralTerrain/Canyon03_ProceduralGround.obj"
+    var procedural_ground_mesh := load(procedural_ground_path) as Mesh
+    if procedural_ground_mesh == null or procedural_ground_mesh.get_surface_count() == 0:
+        _fail("Procedural Canyon_03 ground mesh is missing or empty: " + procedural_ground_path)
+        return
+    var procedural_ground := MeshInstance3D.new()
+    procedural_ground.name = "Canyon03_Procedural_Ground_Patches"
+    procedural_ground.mesh = procedural_ground_mesh
+    procedural_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    root.add_child(procedural_ground)
+    stats["procedural_ground_mesh_instances"] = 1
+    var procedural_surface_arrays: Array = procedural_ground_mesh.surface_get_arrays(0)
+    var procedural_indices: PackedInt32Array = procedural_surface_arrays[Mesh.ARRAY_INDEX]
+    var procedural_vertices: PackedVector3Array = procedural_surface_arrays[Mesh.ARRAY_VERTEX]
+    stats["procedural_ground_triangles"] = int(procedural_indices.size() / 3) if not procedural_indices.is_empty() else int(procedural_vertices.size() / 3)
+    var procedural_ground_body := StaticBody3D.new()
+    procedural_ground_body.name = "Canyon03_ProceduralGround_StaticBody"
+    procedural_ground_body.collision_layer = 2
+    procedural_ground_body.collision_mask = 0
+    var procedural_ground_collision := CollisionShape3D.new()
+    procedural_ground_collision.name = "CollisionShape"
+    procedural_ground_collision.shape = procedural_ground_mesh.create_trimesh_shape()
+    if procedural_ground_collision.shape == null:
+        _fail("Could not create procedural ground collision")
+        return
+    procedural_ground_body.add_child(procedural_ground_collision)
+    root.add_child(procedural_ground_body)
+    stats["procedural_ground_collision_shapes"] = 1
+    stats["collision_shapes"] += 1
+    stats["static_bodies"] += 1
 
     var recovered_asset_names: Array[String] = [
         "lookout_01", "ramp_01", "rock_01", "rock_02", "rock_03",
@@ -334,6 +370,9 @@ func _build() -> void:
         "original_environment_collision_triangles": stats["original_environment_collision_triangles"],
         "original_environment_offset_godot_y_up": stats["original_environment_offset_godot_y_up"],
         "vegetation_mesh_instances": stats["vegetation_mesh_instances"],
+        "procedural_ground_mesh_instances": stats["procedural_ground_mesh_instances"],
+        "procedural_ground_triangles": stats["procedural_ground_triangles"],
+        "procedural_ground_collision_shapes": stats["procedural_ground_collision_shapes"],
         "barrier_mesh_instances": stats["barrier_mesh_instances"],
         "road_marking_mesh_instances": stats["road_marking_mesh_instances"],
         "original_environment_alignment": environment_audit.get("alignment", {}),
@@ -370,6 +409,8 @@ func _build() -> void:
     if stats["shared_environment_instantiated"] != stats["shared_environment_expected"]:
         failed = true
     if stats["shared_environment_excluded"] != 0:
+        failed = true
+    if stats["procedural_ground_mesh_instances"] != 1 or stats["procedural_ground_triangles"] <= 0 or stats["procedural_ground_collision_shapes"] != 1:
         failed = true
     if stats["original_environment_collision_bodies"] != 3:
         failed = true
