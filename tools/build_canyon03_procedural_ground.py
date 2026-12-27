@@ -37,8 +37,8 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--x-tu-dae",required=True)
     parser.add_argument("--output-dir",required=True)
-    parser.add_argument("--max-edge",type=float,default=42.0)
-    parser.add_argument("--max-grade",type=float,default=0.85)
+    parser.add_argument("--max-edge",type=float,default=60.0)
+    parser.add_argument("--max-grade",type=float,default=1.2)
     parser.add_argument("--environment-y-offset",type=float,default=148.0)
     args=parser.parse_args()
     output=Path(args.output_dir)
@@ -94,6 +94,8 @@ def main():
         "source":"Canyon03/XTu/PalmontCity.dae original COLLADA node matrices",
         "root_nodes_with_matrix":int(root_count),
         "unique_xy_roots":int(len(points)),
+        "used_root_points":int(len(used)),
+        "root_point_coverage_ratio":float(len(used)/len(points)),
         "vertices":int(len(vertices)),
         "triangles":int(len(faces)),
         "max_edge_m":args.max_edge,
