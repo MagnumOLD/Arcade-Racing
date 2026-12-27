@@ -1,0 +1,240 @@
+extends SceneTree
+
+const INPUT_REPORT := "res://reports/canyon-route-json-audit.json"
+const OUTPUT_SCENE := "res://CTTOUGED_candidate.tscn"
+const ROAD_SCENE := "res://Meshes/RD_CTTOUGED_ROAD_01.dae"
+
+var stats := {
+    "placements_expected": 0,
+    "placements_instantiated": 0,
+    "visual_mesh_instances": 0,
+    "collision_shapes": 0,
+    "static_bodies": 0,
+    "missing_meshes": [],
+    "errors": []
+}
+
+
+func _initialize() -> void:
+    call_deferred("_build")
+
+
+func _build() -> void:
+    if not FileAccess.file_exists(INPUT_REPORT):
+        _fail("Missing route JSON audit: " + INPUT_REPORT)
+        return
+
+    var parsed = JSON.parse_string(FileAccess.get_file_as_string(INPUT_REPORT))
+    if not parsed is Dictionary:
+        _fail("Route JSON audit is not a Dictionary")
+        return
+
+    var placements: Array = parsed.get("route_placements", [])
+    stats["placements_expected"] = placements.size()
+    if placements.is_empty():
+        _fail("No CTTOUGED placements in route JSON audit")
+        return
+
+    var root := Node3D.new()
+    root.name = "CTTOUGED_Canyon"
+
+    var road_data: Dictionary = parsed.get("inferred_road_transform_godot_y_up", {})
+    var road_position_array: Array = road_data.get("position", [])
+    if road_position_array.size() != 3:
+        _fail("Missing inferred road translation")
+        return
+    var road_position := Vector3(
+        float(road_position_array[0]),
+        float(road_position_array[1]),
+        float(road_position_array[2])
+    )
+
+    var road_instance := _instantiate_dae(ROAD_SCENE)
+    if road_instance == null:
+        _fail("Could not instantiate CTTOUGED road DAE")
+        return
+    road_instance.name = "CTTOUGED_Road"
+    road_instance.position = road_position
+    _process_collision_meshes(road_instance, true)
+    root.add_child(road_instance)
+
+    var props_root := Node3D.new()
+    props_root.name = "JSON_Placed_Props"
+    root.add_child(props_root)
+
+    for placement in placements:
+        if not placement is Dictionary:
+            continue
+        var shape_path := String(placement.get("shapeName", "")).get_file()
+        if shape_path.is_empty():
+            continue
+        var resource_path := "res://Meshes/" + shape_path
+        var instance := _instantiate_dae(resource_path)
+        if instance == null:
+            stats["missing_meshes"].append(resource_path)
+            continue
+
+        instance.name = String(placement.get("name", shape_path))
+        instance.transform = _placement_transform(placement)
+        _process_collision_meshes(instance, false)
+        props_root.add_child(instance)
+        stats["placements_instantiated"] += 1
+
+    var light := DirectionalLight3D.new()
+    light.name = "Preview_Sun"
+    light.rotation_degrees = Vector3(-48.0, 28.0, 0.0)
+    light.light_energy = 1.25
+    root.add_child(light)
+
+    var environment := WorldEnvironment.new()
+    environment.name = "Preview_Environment"
+    var env := Environment.new()
+    env.background_mode = Environment.BG_COLOR
+    env.background_color = Color(0.48, 0.62, 0.72)
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color(0.62, 0.66, 0.70)
+    env.ambient_light_energy = 0.55
+    environment.environment = env
+    root.add_child(environment)
+
+    var camera := Camera3D.new()
+    camera.name = "Preview_Camera"
+    camera.position = road_position + Vector3(0.0, 1500.0, 1900.0)
+    camera.look_at(road_position, Vector3.UP)
+    camera.far = 12000.0
+    camera.make_current()
+    root.add_child(camera)
+
+    _count_visual_meshes(root)
+
+    var packed := PackedScene.new()
+    var pack_error := packed.pack(root)
+    if pack_error != OK:
+        _fail("PackedScene.pack failed: " + error_string(pack_error))
+        return
+    var save_error := ResourceSaver.save(packed, OUTPUT_SCENE)
+    if save_error != OK:
+        _fail("ResourceSaver.save failed: " + error_string(save_error))
+        return
+
+    var report := {
+        "scene": OUTPUT_SCENE,
+        "road_mesh": ROAD_SCENE,
+        "road_translation_godot_y_up": road_position_array,
+        "placements_expected": stats["placements_expected"],
+        "placements_instantiated": stats["placements_instantiated"],
+        "visual_mesh_instances": stats["visual_mesh_instances"],
+        "collision_shapes": stats["collision_shapes"],
+        "static_bodies": stats["static_bodies"],
+        "missing_meshes": stats["missing_meshes"],
+        "errors": stats["errors"],
+        "rotation_matrix_source": "Torque3D row-major 3x3; converted from Z-up to Godot Y-up",
+        "collision_policy": "Colmesh duplicates are removed from rendering; meshes >= 0.75m max dimension become static concave collision shapes. Road collision is always enabled.",
+    }
+    var file := FileAccess.open("res://candidate-report.json", FileAccess.WRITE)
+    if file:
+        file.store_string(JSON.stringify(report, "\t"))
+        file.close()
+
+    print("CTTOUGED_CANDIDATE_BUILD=" + JSON.stringify(report))
+    var failed := not stats["missing_meshes"].is_empty() or stats["placements_instantiated"] != stats["placements_expected"]
+    root.queue_free()
+    quit(1 if failed else 0)
+
+
+func _instantiate_dae(path: String) -> Node3D:
+    var packed := load(path) as PackedScene
+    if packed == null:
+        return null
+    var instance := packed.instantiate()
+    if instance is Node3D:
+        return instance as Node3D
+    var wrapper := Node3D.new()
+    wrapper.add_child(instance)
+    return wrapper
+
+
+func _placement_transform(placement: Dictionary) -> Transform3D:
+    var position_array: Array = placement.get("position", [0.0, 0.0, 0.0])
+    var source_position := Vector3(
+        float(position_array[0]),
+        float(position_array[1]),
+        float(position_array[2])
+    )
+    var godot_position := Vector3(source_position.x, source_position.z, -source_position.y)
+
+    var source_basis := Basis.IDENTITY
+    var rotation_values: Array = placement.get("rotationMatrix", [])
+    if rotation_values.size() == 9:
+        # Torque3D serializes MatrixF values row-major. Basis takes column vectors.
+        source_basis = Basis(
+            Vector3(float(rotation_values[0]), float(rotation_values[3]), float(rotation_values[6])),
+            Vector3(float(rotation_values[1]), float(rotation_values[4]), float(rotation_values[7])),
+            Vector3(float(rotation_values[2]), float(rotation_values[5]), float(rotation_values[8]))
+        )
+
+    # Source Z-up -> Godot Y-up: (x, y, z) -> (x, z, -y).
+    var conversion := Basis(
+        Vector3(1.0, 0.0, 0.0),
+        Vector3(0.0, 0.0, -1.0),
+        Vector3(0.0, 1.0, 0.0)
+    )
+    var godot_basis := conversion * source_basis * conversion.inverse()
+
+    var scale_array: Array = placement.get("scale", [])
+    if scale_array.size() == 3:
+        godot_basis = godot_basis.scaled(Vector3(
+            float(scale_array[0]),
+            float(scale_array[1]),
+            float(scale_array[2])
+        ))
+
+    return Transform3D(godot_basis, godot_position)
+
+
+func _process_collision_meshes(instance: Node3D, force_collision: bool) -> void:
+    var mesh_nodes := instance.find_children("*", "MeshInstance3D", true, false)
+    for value in mesh_nodes:
+        var mesh_instance := value as MeshInstance3D
+        if mesh_instance == null:
+            continue
+        var node_name := mesh_instance.name.to_lower()
+        if not node_name.contains("colmesh") and not node_name.contains("collision"):
+            continue
+
+        var mesh := mesh_instance.mesh
+        if mesh != null and (force_collision or _mesh_max_dimension(mesh) >= 0.75):
+            var shape := mesh.create_trimesh_shape()
+            if shape != null:
+                var body := StaticBody3D.new()
+                body.name = mesh_instance.name + "_StaticBody"
+                body.transform = mesh_instance.transform
+                var collision := CollisionShape3D.new()
+                collision.name = "CollisionShape"
+                collision.shape = shape
+                body.add_child(collision)
+                mesh_instance.get_parent().add_child(body)
+                stats["collision_shapes"] += 1
+                stats["static_bodies"] += 1
+
+        mesh_instance.get_parent().remove_child(mesh_instance)
+        mesh_instance.free()
+
+
+func _mesh_max_dimension(mesh: Mesh) -> float:
+    var size := mesh.get_aabb().size
+    return maxf(size.x, maxf(size.y, size.z))
+
+
+func _count_visual_meshes(node: Node) -> void:
+    if node is MeshInstance3D:
+        stats["visual_mesh_instances"] += 1
+    for child in node.get_children():
+        _count_visual_meshes(child)
+
+
+func _fail(message: String) -> void:
+    stats["errors"].append(message)
+    push_error(message)
+    print("CTTOUGED_CANDIDATE_BUILD=FAILED " + message)
+    quit(1)
