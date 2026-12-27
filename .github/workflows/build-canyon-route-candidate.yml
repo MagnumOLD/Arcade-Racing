@@ -156,21 +156,21 @@ jobs:
           Open this folder as a Godot 4.8 project. The main scene is CTTOUGED_candidate.tscn.
 
           ## Recovered content
-          - Current CTTOUGED road mesh and original Colmesh collision, positioned from the 149 current route markers.
+          - Current CTTOUGED road mesh and original Colmesh collision, with a +0.870 m vertical correction registered against all 149 original Canyon_03 catseye nodes.
           - 452 current JSON TSStatic placements, 157 original sign placements restored from the XSs/XSu COLLADA groups, and 137 PointLight placements.
           - RaceStart and RaceFinish markers use the reversed ordered catseye route chain.
           - Original Canyon_03 COLLADA scene groups restore the missing environment: TN terrain/structures (1,552 mesh nodes), XTu vegetation (1,839), XWs/XWu barriers (179 + 1,435), and RoadMarkings (19).
-          - The 11 large TN asset families are recovered from their original node geometry and per-node matrices (501 geometry chunks total): lookout, ramp, three rock groups, four stump groups, and two terrain groups.
+          - The 11 large TN asset families are recovered from their original node geometry and per-node matrices (501 geometry chunks total): lookout, ramp, three rock groups, four stump groups, and two terrain groups. The full terrain heightfield file is still absent; only the two recovered terrain meshes are available.
           - Original bridge, Tunnel A, Tunnel B and waterfall geometry replace the earlier marker-cluster approximations.
           - The selected legacy scene groups use a registered +148 m source-Z / +148 m Godot-Y offset. Registration is anchored to the corrected road centerline and the original 149 catseye nodes.
           - Three combined static concave collision shapes cover TN, XWs and XWu on scenery collision layer 2. The road Colmesh remains the sole drivable surface on layer 1. Vegetation and road markings are visual-only.
-          - Legacy XSs/XSu groups replace the 157 JSON sign placements because their original COLLADA pivots and ground positions align with the road. Legacy XOs/XOu remain source/reference; the current JSON placements supply their visual meshes and collision data.
+          - Legacy XSs/XSu groups replace the 157 JSON sign placements because their original COLLADA pivots and ground positions align with the road. Legacy XOs/XOu remain source/reference; the 452 non-sign JSON placements supply the remaining visual meshes and collision data.
 
           ## Source and validation
           - Canyon03 contains the original Canyon_03 COLLADA groups, their DDS dependencies, and the source group placement metadata.
           - reports/canyon03_recovery_report.json and reports/canyon03_transform_manifest.csv contain the node counts, all source matrices, texture-reference checks and coordinate-registration evidence.
           - candidate-report.json records the imported group counts, collision geometry and current route coverage.
-          - No automated full-route drive test is run; full-route driving remains a manual verification step.
+          - Vegetation is imported at its original per-node transforms, but automatic ground snapping is deliberately not applied: the source heightfield is missing and the two available terrain meshes do not cover the full vegetation distribution. Full-route driving remains a manual verification step.
 
           This is the recovered CTTOUGED environment candidate, pending final Windows runtime and manual visual/driving verification.
           EOF
