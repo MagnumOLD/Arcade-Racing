@@ -517,25 +517,61 @@ def main():
         inv_denom = np.zeros_like(denominator)
         inv_denom[valid_denom] = 1.0 / denominator[valid_denom]
         tri_z = triangle_vertices[:, :, 2]
+        # The current JSON catseye TSStatic origins are consistently about
+        # 2 m above the original scene's catseye origins. Use the original
+        # Canyon_03 XOs DAE markers, which also anchor the legacy environment,
+        # so road and scenery share the same source-space registration.
+        legacy_marker_path = Path("Canyon03/XOs/PalmontCity.dae")
+        if not legacy_marker_path.is_file():
+            raise SystemExit(f"Missing legacy catseye registration source: {legacy_marker_path}")
+        legacy_root = ET.parse(legacy_marker_path).getroot()
+        legacy_catseyes = []
+        for node in legacy_root.findall(".//c:library_visual_scenes/c:visual_scene/c:node", NS):
+            node_name = node.attrib.get("name") or node.attrib.get("id") or ""
+            if "CatsEyeOrange" not in node_name:
+                continue
+            matrix_node = node.find("c:matrix", NS)
+            if matrix_node is not None and matrix_node.text:
+                matrix_values = np.fromstring(matrix_node.text, sep=" ", dtype=np.float64)
+                if matrix_values.size == 16:
+                    legacy_catseyes.append(np.asarray(
+                        [matrix_values[3], matrix_values[7], matrix_values[11]],
+                        dtype=np.float64,
+                    ))
+                    continue
+            translate_node = node.find("c:translate", NS)
+            if translate_node is not None and translate_node.text:
+                translation = np.fromstring(translate_node.text, sep=" ", dtype=np.float64)
+                if translation.size >= 3:
+                    legacy_catseyes.append(translation[:3])
+        if len(legacy_catseyes) != 149:
+            raise SystemExit(
+                f"Expected 149 legacy catseye markers in {legacy_marker_path}, found {len(legacy_catseyes)}"
+            )
+
         marker_height_deltas = []
-        for marker in catseyes:
+        for marker in legacy_catseyes:
             local_height = road_surface_height_query(
                 marker[:2] - road_origin_source[:2],
                 tri_a, edge_ab, edge_ac, inv_denom, valid_denom, tri_z,
             )
             if local_height is not None:
-                marker_height_deltas.append(float(marker[2] - (local_height + road_origin_source[2])))
-        if len(marker_height_deltas) < int(len(catseyes) * 0.95):
+                marker_height_deltas.append(
+                    float(marker[2] + 148.0 - (local_height + road_origin_source[2]))
+                )
+        if len(marker_height_deltas) < int(len(legacy_catseyes) * 0.95):
             raise SystemExit(
-                f"Road vertical registration only matched {len(marker_height_deltas)} of {len(catseyes)} catseye markers"
+                f"Road vertical registration only matched {len(marker_height_deltas)} of {len(legacy_catseyes)} legacy catseye markers"
             )
         road_z_correction = float(np.median(marker_height_deltas))
         residuals = np.asarray(marker_height_deltas, dtype=np.float64) - road_z_correction
         road_vertical_registration = {
             "status": "registered",
-            "method": "median vertical delta from catseye placement origins to road surface at matching XY",
+            "method": "median vertical delta from original Canyon_03 XOs catseye markers (registered at +148m) to road surface at matching XY",
+            "anchor_source": str(legacy_marker_path),
+            "legacy_marker_offset_z_m": 148.0,
             "markers_matched": len(marker_height_deltas),
-            "markers_expected": len(catseyes),
+            "markers_expected": len(legacy_catseyes),
             "translation_z_correction_m": road_z_correction,
             "residual_median_abs_m": float(np.median(np.abs(residuals))),
             "residual_p95_abs_m": float(np.percentile(np.abs(residuals), 95)),
