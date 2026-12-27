@@ -182,6 +182,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p canyon-route-recovery/reports
+          python3 -m pip install --disable-pip-version-check numpy
           python3 tools/normalize_canyon_textures.py \
             --mesh-dir canyon-route-recovery/Meshes \
             --texture-dir canyon-route-recovery/Textures \
