@@ -64,7 +64,7 @@ func _build() -> void:
         return
     road_instance.name = "CTTOUGED_Road"
     road_instance.position = road_position
-    _process_collision_meshes(road_instance, true, 1)
+    _process_collision_meshes(road_instance, true, 1, 1.0)
     root.add_child(road_instance)
 
     var shared_environment_root := Node3D.new()
@@ -92,7 +92,7 @@ func _build() -> void:
             float(asset_position[1]),
             float(asset_position[2])
         )
-        _process_collision_meshes(asset_instance, false, 1)
+        _process_collision_meshes(asset_instance, false, 1, 0.72)
         shared_environment_root.add_child(asset_instance)
         stats["shared_environment_instantiated"] += 1
 
@@ -121,7 +121,7 @@ func _build() -> void:
             float(position_array[1]),
             float(position_array[2])
         )
-        _process_collision_meshes(structure_instance, true, 1)
+        _process_collision_meshes(structure_instance, true, 1, 0.92)
         structures_root.add_child(structure_instance)
         stats["inferred_structures_instantiated"] += 1
 
@@ -199,7 +199,7 @@ func _build() -> void:
 
         instance.name = String(placement.get("name", shape_path))
         instance.transform = _placement_transform(placement)
-        _process_collision_meshes(instance, false, 2)
+        _process_collision_meshes(instance, false, 2, 0.85)
         props_root.add_child(instance)
         stats["placements_instantiated"] += 1
 
@@ -341,7 +341,7 @@ func _placement_transform(placement: Dictionary) -> Transform3D:
     return Transform3D(godot_basis, godot_position)
 
 
-func _process_collision_meshes(instance: Node3D, force_collision: bool, collision_layer: int) -> void:
+func _process_collision_meshes(instance: Node3D, force_collision: bool, collision_layer: int, surface_friction: float) -> void:
     var mesh_nodes := instance.find_children("*", "MeshInstance3D", true, false)
     for value in mesh_nodes:
         var mesh_instance := value as MeshInstance3D
@@ -360,6 +360,7 @@ func _process_collision_meshes(instance: Node3D, force_collision: bool, collisio
                 body.transform = mesh_instance.transform
                 body.collision_layer = collision_layer
                 body.collision_mask = 0
+                body.set_meta("surface_friction", surface_friction)
                 var collision := CollisionShape3D.new()
                 collision.name = "CollisionShape"
                 collision.shape = shape
