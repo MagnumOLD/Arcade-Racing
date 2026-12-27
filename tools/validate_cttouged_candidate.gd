@@ -281,7 +281,7 @@ func _validate_route_surface_coverage(scene: Node3D) -> Dictionary:
                 var vertical_offset := point.y - hit_position.y
                 offsets.append(vertical_offset)
                 max_abs_vertical_offset_m = maxf(max_abs_vertical_offset_m, absf(vertical_offset))
-                if absf(vertical_offset) <= 8.0:
+                if absf(vertical_offset) <= 1.0:
                     found_drivable_surface = true
                 break
             exclusions.append(collider.get_rid())
