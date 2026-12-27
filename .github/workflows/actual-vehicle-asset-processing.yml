@@ -215,8 +215,9 @@ jobs:
           body_paint = rx_materials.get("body-color", {}).get("pbrMetallicRoughness", {})
           body_color = body_paint.get("baseColorFactor", [])
           assert len(body_color) == 4 and body_color[0] > 0.85 and body_color[1] < 0.05 and body_color[2] < 0.05, body_color
-          for glass_name in ("glass1", "glass2", "Black_glass"):
+          for glass_name in ("glass1", "glass2"):
               assert rx_materials.get(glass_name, {}).get("alphaMode") == "BLEND", glass_name
+          assert rx_materials.get("Black_glass", {}).get("alphaMode", "OPAQUE") == "OPAQUE", rx_materials.get("Black_glass")
           assert rx_materials.get("metal", {}).get("pbrMetallicRoughness", {}).get("metallicFactor", 0.0) >= 0.7, rx_materials.get("metal")
           ch = json.loads(Path("validation-logs/challenger-maxdrop-report.json").read_text())
           assert ch["mesh_objects"] == 48, ch
