@@ -223,6 +223,9 @@ jobs:
           assert ch["material_slot_count"] >= 50, ch
           assert ch["texture_assignment_report"]["unmapped_objects"] == [], ch
           assert len(ch["texture_assignment_report"]["textures_loaded"]) >= 20, ch
+          wheel_faces = ch["texture_assignment_report"]["wheel_face_material_counts"]
+          assert set(wheel_faces) == {"TireFR", "TireFL", "TireRR", "TireRL"}, ch
+          assert all(v["tire_faces"] > v["rim_faces"] for v in wheel_faces.values()), ch
           assert "LICENSE.tga" in ch["texture_assignment_report"]["missing_textures"], ch
           print("RX7_ACTUAL_UV=PASS", rx["mesh_objects"], rx["total_vertices"], rx["total_polygons"])
           print("CHALLENGER_ACTUAL_MAXDROP=PASS", ch["mesh_objects"], ch["total_vertices"], ch["total_polygons"], ch["world_bounds_m"]["dimensions"], "materials", ch["material_count"], "images", ch["images_loaded_count"])
