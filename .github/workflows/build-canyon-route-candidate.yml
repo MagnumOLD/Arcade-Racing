@@ -7,6 +7,7 @@ on:
     paths:
       - "tools/audit_canyon_route_json.py"
       - "tools/build_cttouged_candidate.gd"
+      - "tools/build_canyon03_procedural_ground.py"
       - "tools/validate_cttouged_candidate.gd"
       - "tools/audit_canyon03_collada_manifest.py"
       - "Canyon03/**"
@@ -47,7 +48,7 @@ jobs:
 
       - name: Install audit dependency
         shell: bash
-        run: python -m pip install --disable-pip-version-check numpy
+        run: python -m pip install --disable-pip-version-check numpy scipy
 
       - name: Rebuild CTTOUGED route audit from source JSON
         shell: bash
@@ -67,6 +68,19 @@ jobs:
             --source-dir Canyon03 \
             --route-audit canyon-route-package/reports/canyon-route-json-audit.json \
             --output-dir canyon-route-package/reports
+
+      - name: Generate constrained Canyon_03 ground patches from original root elevations
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/build_canyon03_procedural_ground.py \
+            --x-tu-dae Canyon03/XTu/PalmontCity.dae \
+            --output-dir Canyon03/ProceduralTerrain \
+            --max-edge 42 \
+            --max-grade 0.85 \
+            --environment-y-offset 148
+          test -s Canyon03/ProceduralTerrain/Canyon03_ProceduralGround.obj
+          test -s Canyon03/ProceduralTerrain/procedural-ground-report.json
 
       - name: Prepare isolated Godot 4.8 project
         shell: bash
@@ -146,6 +160,7 @@ jobs:
           cp -a Canyon03 canyon-route-package/Canyon03
           mkdir -p canyon-route-package/tools
           cp /tmp/cttouged-test/tools/*.gd canyon-route-package/tools/
+          cp tools/build_canyon03_procedural_ground.py canyon-route-package/tools/
 
       - name: Write candidate project instructions
         shell: bash
@@ -160,7 +175,9 @@ jobs:
           - 452 current JSON TSStatic placements, 157 original sign placements restored from the XSs/XSu COLLADA groups, and 137 PointLight placements.
           - RaceStart and RaceFinish markers use the reversed ordered catseye route chain.
           - Original Canyon_03 COLLADA scene groups restore the missing environment: TN terrain/structures (1,552 mesh nodes), XTu vegetation (1,839), XWs/XWu barriers (179 + 1,435), and RoadMarkings (19).
-          - The 11 large TN asset families are recovered from their original node geometry and per-node matrices (501 geometry chunks total): lookout, ramp, three rock groups, four stump groups, and two terrain groups. The archive also contains the generic main-level `theTerrain.ter`, but its [-512, 512] XY footprint does not overlap the Canyon_03 route; only the two route-specific TN terrain meshes are available.
+          - The 11 large TN asset families are recovered from their original node geometry and per-node matrices (501 geometry chunks total): lookout, ramp, three rock groups, four stump groups, and two terrain groups.
+          - Procedural ground patches are generated from all 1,839 original XTu COLLADA root pivots. A constrained Delaunay surface uses only measured elevations, limits triangle edges to 42 m and grade to 0.85, and leaves unsupported/ambiguous gaps open. The patches include visual terrain and static scenery collision on layer 2.
+          - The generic main-level `theTerrain.ter` is not used: its [-512, 512] XY footprint does not overlap the Canyon_03 route.
           - Original bridge, Tunnel A, Tunnel B and waterfall geometry replace the earlier marker-cluster approximations.
           - The selected legacy scene groups use a registered +148 m source-Z / +148 m Godot-Y offset. Registration is anchored to the corrected road centerline and the original 149 catseye nodes.
           - Three combined static concave collision shapes cover TN, XWs and XWu on scenery collision layer 2. The road Colmesh remains the sole drivable surface on layer 1. Vegetation and road markings are visual-only.
@@ -170,7 +187,7 @@ jobs:
           - Canyon03 contains the original Canyon_03 COLLADA groups, their DDS dependencies, and the source group placement metadata.
           - reports/canyon03_recovery_report.json and reports/canyon03_transform_manifest.csv contain the node counts, all source matrices, texture-reference checks and coordinate-registration evidence.
           - candidate-report.json records the imported group counts, collision geometry and current route coverage.
-          - Vegetation is imported at its original per-node transforms, but automatic ground snapping is deliberately not applied: no Canyon_03-specific heightfield was recovered, and the generic main-level heightfield is outside the route's world-space bounds. The two available route-specific terrain meshes do not cover the full vegetation distribution. Full-route driving remains a manual verification step.
+          - Vegetation keeps its original per-node transforms. The procedural ground is inferred from those authored root elevations rather than a recovered original heightmap; steep/ambiguous gaps remain unfilled and need visual review. Full-route driving remains a manual verification step.
 
           This is the recovered CTTOUGED environment candidate, pending final Windows runtime and manual visual/driving verification.
           EOF
