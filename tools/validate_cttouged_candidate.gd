@@ -39,6 +39,7 @@ func _validate() -> void:
     var structures := scene.get_node_or_null("Inferred_Bridge_And_Tunnels")
     var shared_environment := scene.get_node_or_null("Shared_Route_Environment")
     var lights := scene.get_node_or_null("Original_Point_Lights")
+    var route_markers := scene.get_node_or_null("Route_Markers")
     var camera := scene.get_node_or_null("Preview_Camera")
     var counts := {"meshes": 0, "collisions": 0, "bodies": 0}
     _count_nodes(scene, counts)
@@ -54,6 +55,9 @@ func _validate() -> void:
     var lights_expected := int(report.get("route_lights_expected", 0))
     var lights_instantiated := int(report.get("route_lights_instantiated", 0))
     var lights_count := lights.get_child_count() if lights != null else 0
+    var route_markers_expected := int(report.get("route_markers_expected", 0))
+    var route_markers_instantiated := int(report.get("route_markers_instantiated", 0))
+    var route_markers_count := route_markers.get_child_count() if route_markers != null else 0
     var prop_count := props.get_child_count() if props != null else 0
     var failures: Array[String] = []
 
@@ -73,6 +77,12 @@ func _validate() -> void:
         failures.append("Expected " + str(lights_expected) + " original point lights, found " + str(lights_count))
     if lights_instantiated != lights_expected:
         failures.append("Builder instantiated " + str(lights_instantiated) + " of " + str(lights_expected) + " original point lights")
+    if route_markers == null or route_markers_count != route_markers_expected:
+        failures.append("Expected " + str(route_markers_expected) + " route markers, found " + str(route_markers_count))
+    if route_markers_instantiated != route_markers_expected:
+        failures.append("Builder instantiated " + str(route_markers_instantiated) + " of " + str(route_markers_expected) + " route markers")
+    if scene.get_node_or_null("Route_Markers/RaceStart") == null or scene.get_node_or_null("Route_Markers/RaceFinish") == null:
+        failures.append("RaceStart or RaceFinish marker missing")
     if camera == null:
         failures.append("Preview camera missing")
     if instantiated != expected:
@@ -99,6 +109,8 @@ func _validate() -> void:
         "shared_environment_in_scene": shared_environment_count,
         "original_point_lights_expected": lights_expected,
         "original_point_lights_in_scene": lights_count,
+        "route_markers_expected": route_markers_expected,
+        "route_markers_in_scene": route_markers_count,
         "preview_camera_present": camera != null,
         "failures": failures,
     }
