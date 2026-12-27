@@ -451,7 +451,7 @@ func _process_collision_meshes(instance: Node3D, force_collision: bool, collisio
             if shape != null:
                 var body := StaticBody3D.new()
                 body.name = mesh_instance.name + "_StaticBody"
-                body.transform = mesh_instance.transform
+                body.transform = _get_transform_relative_to_root(mesh_instance, instance)
                 body.collision_layer = collision_layer
                 body.collision_mask = 0
                 body.set_meta("surface_friction", surface_friction)
@@ -459,26 +459,24 @@ func _process_collision_meshes(instance: Node3D, force_collision: bool, collisio
                 collision.name = "CollisionShape"
                 collision.shape = shape
                 body.add_child(collision)
-                mesh_instance.get_parent().add_child(body)
+                instance.add_child(body)
                 body.owner = owner_root
                 collision.owner = owner_root
                 stats["collision_shapes"] += 1
                 stats["static_bodies"] += 1
 
-        mesh_instance.get_parent().remove_child(mesh_instance)
-        mesh_instance.free()
+        mesh_instance.visible = false
 
 
 func _create_combined_group_collision(group_instance: Node3D, body_name: String, collision_layer: int, owner_root: Node) -> int:
     var faces := PackedVector3Array()
-    var group_inverse := group_instance.global_transform.affine_inverse()
     var mesh_nodes := group_instance.find_children("*", "MeshInstance3D", true, false)
     for value in mesh_nodes:
         var mesh_instance := value as MeshInstance3D
         if mesh_instance == null or mesh_instance.mesh == null:
             continue
         var mesh := mesh_instance.mesh
-        var local_transform: Transform3D = group_inverse * mesh_instance.global_transform
+        var local_transform: Transform3D = _get_transform_relative_to_root(mesh_instance, group_instance)
         for surface_index in range(mesh.get_surface_count()):
             var arrays := mesh.surface_get_arrays(surface_index)
             var vertices = arrays[Mesh.ARRAY_VERTEX]
@@ -521,6 +519,16 @@ func _create_combined_group_collision(group_instance: Node3D, body_name: String,
     return int(faces.size() / 3)
 
 
+func _get_transform_relative_to_root(node: Node3D, root_node: Node3D) -> Transform3D:
+    var result := Transform3D.IDENTITY
+    var current: Node = node
+    while current != null and current != root_node:
+        if current is Node3D:
+            result = (current as Node3D).transform * result
+        current = current.get_parent()
+    return result
+
+
 func _append_collision_triangle(faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3) -> void:
     if (b - a).cross(c - a).length_squared() <= 0.000001:
         return
@@ -552,7 +560,7 @@ func _set_owner_recursive(node: Node, owner_root: Node) -> void:
 
 
 func _count_visual_meshes(node: Node) -> void:
-    if node is MeshInstance3D:
+    if node is MeshInstance3D and node.visible:
         stats["visual_mesh_instances"] += 1
     for child in node.get_children():
         _count_visual_meshes(child)
