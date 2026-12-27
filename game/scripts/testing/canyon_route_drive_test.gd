@@ -103,6 +103,8 @@ func _run_vehicle_route_test(
     var recovery_attempts := 0
     var previous_position := vehicle.global_position
     var initial_forward_direction := -vehicle.global_transform.basis.z
+    var initial_route_direction := (route_points[1] - route_points[0]).normalized()
+    var initial_heading_alignment := initial_forward_direction.normalized().dot(initial_route_direction)
     var maximum_speed_kmh := 0.0
     var maximum_lateral_error_m := 0.0
     var minimum_wheel_contacts := 4
@@ -256,6 +258,7 @@ func _run_vehicle_route_test(
         and contact_ratio >= 1.0 - MAX_ALLOWED_LOW_CONTACT_RATIO
         and maximum_consecutive_low_contact_frames <= MAX_CONSECUTIVE_LOW_CONTACT_FRAMES
         and maximum_lateral_error_m <= MAX_LATERAL_ERROR_M
+        and initial_heading_alignment >= 0.8
         and not left_collision_surface
     )
     var report := {
@@ -278,6 +281,8 @@ func _run_vehicle_route_test(
         "final_slip_angle_deg": float(final_telemetry.get("slip_angle_deg", 0.0)),
         "final_yaw_rate": float(final_telemetry.get("yaw_rate", 0.0)),
         "initial_forward_direction": initial_forward_direction,
+        "initial_route_direction": initial_route_direction,
+        "initial_heading_alignment": initial_heading_alignment,
         "final_forward_direction": -vehicle.global_transform.basis.z,
         "final_gear": final_telemetry.get("gear", ""),
         "final_drive_torque_nm": float(final_telemetry.get("drive_torque_nm", 0.0)),
