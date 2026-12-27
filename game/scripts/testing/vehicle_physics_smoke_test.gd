@@ -45,6 +45,8 @@ func _run_test() -> void:
         failures.append("RX-7 failed to accelerate on the canyon road.")
     if not bool(canyon_report.get("position_finite", false)):
         failures.append("Canyon vehicle transform became non-finite.")
+    if not bool(canyon_report.get("finish_marker_present", false)):
+        failures.append("RaceFinish marker is missing from the canyon scene.")
 
     if not failures.is_empty():
         for failure in failures:
@@ -110,6 +112,7 @@ func _run_flat_vehicle_test(
 
     var report := {
         "settled_contacts": int(settled.get("wheel_contacts", 0)),
+        "wheel_visuals_found": int(settled.get("wheel_visuals_found", 0)),
         "settled_y": vehicle.global_position.y,
         "acceleration_speed_kmh": accelerated_speed,
         "braking_speed_kmh": braked_speed,
@@ -161,6 +164,7 @@ func _run_canyon_spawn_test() -> Dictionary:
 
     var report := {
         "wheel_contacts": int(settled.get("wheel_contacts", 0)),
+        "wheel_visuals_found": int(settled.get("wheel_visuals_found", 0)),
         "settled_y": vehicle.global_position.y,
         "speed_kmh": float(driving.get("speed_kmh", 0.0)),
         "position": vehicle.global_position,
@@ -179,6 +183,8 @@ func _validate_vehicle_report(label: String, report: Dictionary, failures: Array
         return
     if int(report.get("settled_contacts", 0)) < 3:
         failures.append(label + " did not settle on at least three wheels.")
+    if int(report.get("wheel_visuals_found", 0)) != 4:
+        failures.append(label + " did not bind all four original wheel pivots.")
     if float(report.get("settled_y", 0.0)) < 0.35 or float(report.get("settled_y", 0.0)) > 1.0:
         failures.append(label + " static ride height is outside the expected range.")
     var accelerated_speed: float = float(report.get("acceleration_speed_kmh", 0.0))
