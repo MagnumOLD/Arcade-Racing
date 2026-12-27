@@ -31,7 +31,7 @@ def main() -> int:
     transform_match = re.search(r"(?m)^transform\s*=\s*(Transform3D\([^\n]+\))", road_block)
     road_transform = transform_match.group(1) if transform_match else "Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)"
 
-    body_match, body_block, _ = node_block(
+    body_match, body_block, body_block_end = node_block(
         text, r'(?m)^\[node name="RoadSurface_StaticBody" type="StaticBody3D" parent="CTTOUGED_Road/base00/start01"[^\]]*\]'
     )
     body_header = body_match.group(0).replace('parent="CTTOUGED_Road/base00/start01"', 'parent="."')
@@ -47,8 +47,7 @@ def main() -> int:
     else:
         body_block = re.sub(r"(?m)^transform\s*=.*$", "transform = " + road_transform, body_block)
 
-    old_body_block = body_match.group(0) + text[body_match.end():body_match.end() + len(body_block) - len(body_match.group(0))]
-    text = text.replace(old_body_block, body_block, 1)
+    text = text[:body_match.start()] + body_block + text[body_block_end:]
 
     collision_parent = 'parent="CTTOUGED_Road/base00/start01/RoadSurface_StaticBody"'
     if collision_parent not in text:
