@@ -131,6 +131,7 @@ func _run_flat_vehicle_test(
         await physics_frame
     var steering := vehicle.get_telemetry()
 
+    vehicle.set_controls(0.0, 0.0, 0.0, 0.0)
     vehicle.freeze = true
     vehicle.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 2.0, 0.0))
     vehicle.linear_velocity = Vector3.ZERO
@@ -143,6 +144,7 @@ func _run_flat_vehicle_test(
     for _frame in range(360):
         await physics_frame
     var reverse := vehicle.get_telemetry()
+    vehicle.set_controls(0.0, 0.0, 0.0, 0.0)
 
     var report := {
         "settled_contacts": int(settled.get("wheel_contacts", 0)),
