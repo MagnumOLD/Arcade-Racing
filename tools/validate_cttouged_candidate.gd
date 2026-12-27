@@ -37,11 +37,6 @@ func _validate() -> void:
     var props := scene.get_node_or_null("JSON_Placed_Props")
     var road := scene.get_node_or_null("CTTOUGED_Road")
     var camera := scene.get_node_or_null("Preview_Camera")
-    var mesh_count := 0
-    var collision_count := 0
-    var body_count := 0
-    _count_nodes(scene, {"meshes": 0, "collisions": 0, "bodies": 0})
-
     var counts := {"meshes": 0, "collisions": 0, "bodies": 0}
     _count_nodes(scene, counts)
 
@@ -58,7 +53,8 @@ func _validate() -> void:
         failures.append("Preview camera missing")
     if instantiated != expected:
         failures.append("Builder instantiated " + str(instantiated) + " of " + str(expected) + " placements")
-    if not (report.get("missing_meshes", []) as Array).is_empty():
+    var missing_meshes: Array = report.get("missing_meshes", [])
+    if not missing_meshes.is_empty():
         failures.append("Builder reported missing DAE meshes")
     if counts["meshes"] < expected:
         failures.append("Too few visual MeshInstance3D nodes: " + str(counts["meshes"]))
