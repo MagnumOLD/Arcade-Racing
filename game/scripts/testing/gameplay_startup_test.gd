@@ -62,6 +62,7 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
 
     var finish_marker := track.get_node_or_null("Route_Markers/RaceFinish") as Marker3D if track != null else null
     if vehicle != null and finish_marker != null:
+        vehicle.input_enabled = true
         vehicle.linear_velocity = Vector3.ZERO
         vehicle.angular_velocity = Vector3.ZERO
         vehicle.global_position = finish_marker.global_position
