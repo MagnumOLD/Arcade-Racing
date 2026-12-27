@@ -49,6 +49,7 @@ shift_down_rpm = 3000.0
 shift_time_s = 0.32
 final_drive_ratio = 3.06
 drivetrain_efficiency = 0.88
+engine_torque_multiplier = 1.15
 reverse_gear_ratio = 2.9
 engine_braking_nm = 95.0
 engine_rpm_response = 6.5
