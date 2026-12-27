@@ -87,12 +87,24 @@ func _run_test() -> void:
                 break
             waypoint_index += 1
 
-        var speed_kmh := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
+        var current_telemetry := vehicle.get_telemetry()
+        var speed_kmh := float(current_telemetry.get("speed_kmh", 0.0))
+        var speed_mps := absf(float(current_telemetry.get("speed_mps", 0.0)))
         var lookahead_distance := clampf(30.0 + speed_kmh / 3.6 * 0.4, 30.0, 45.0)
         var target := _get_lookahead_point(route_points, waypoint_index, position, lookahead_distance)
         var target_index := waypoint_index
-        var local_target: Vector3 = vehicle.global_transform.basis.orthonormalized().inverse() * (target - position)
+        var vehicle_basis := vehicle.global_transform.basis.orthonormalized()
+        var local_target: Vector3 = vehicle_basis.inverse() * (target - position)
         var alpha := atan2(local_target.x, -local_target.z)
+        var pure_pursuit_angle := atan2(
+            2.0 * vehicle.config.wheelbase_m * sin(alpha),
+            lookahead_distance
+        )
+        var nearest_route_point := _get_nearest_route_point(route_points, waypoint_index, position)
+        var local_path_offset := vehicle_basis.inverse() * (nearest_route_point - position)
+        var cross_track_error_m := local_path_offset.x
+        maximum_lateral_error_m = maxf(maximum_lateral_error_m, absf(cross_track_error_m))
+        var cross_track_correction := atan2(cross_track_error_m * 0.15, speed_mps + 8.0)
         maximum_speed_kmh = maxf(maximum_speed_kmh, speed_kmh)
 
         var target_speed_kmh := _get_route_speed_limit(route_points, waypoint_index)
@@ -101,10 +113,7 @@ func _run_test() -> void:
             vehicle.config.max_steer_angle_rad * vehicle.config.high_speed_steer_factor,
             clampf(speed_kmh / 270.0, 0.0, 1.0)
         )
-        var desired_steer_angle := atan2(
-            2.0 * vehicle.config.wheelbase_m * sin(alpha),
-            lookahead_distance
-        )
+        var desired_steer_angle := pure_pursuit_angle + cross_track_correction
         var steering := clampf(desired_steer_angle / maxf(effective_steer_limit, 0.05), -1.0, 1.0)
 
         var speed_error := target_speed_kmh - speed_kmh
