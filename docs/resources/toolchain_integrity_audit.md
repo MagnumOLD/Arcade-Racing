@@ -122,3 +122,25 @@ The package was then downloaded through the Box connector into the working sessi
 - Package SHA-256: `bac1509a875bebf29cf4a5e2890cdcc4a0f4e64be787c464895f164f3a11e47d`.
 
 A dedicated GitHub Actions workflow was added on `resource-preparation` to test runner-side retrieval. The first run (52015957914) failed because Box's static download URL returned HTTP 403. A second attempt (52016018473) tested alternate routes: the static URL still returned 403, the shared page returned HTTP 200 but not a ZIP payload, and the Box content API returned HTTP 401 without OAuth credentials. Thus Box-to-session transfer and package integrity are verified, but anonymous Box-to-GitHub-runner transfer is not. Keep actual vehicle import/unwrap jobs blocked until a supported authenticated transfer route is configured; do not treat the CI download as complete.
+
+
+## Authenticated Box transfer and actual vehicle processing (2026-12-27)
+
+Предыдущее ограничение передачи бинарных файлов в GitHub Actions снято. После настройки временного Box Developer Token в repository secret BOX_ACCESS_TOKEN workflow run 52019830997 успешно скачал unified package из Box через authenticated API, проверил ZIP и SHA256 всех пяти исходных файлов и сохранил package как GitHub Actions artifact. Токен хранится только в GitHub secret; в репозиторий и чат он не записывался.
+
+Затем выполнен реальный processing job 52030123872 на пользовательских исходниках:
+- RX-7: реальная UV-развёртка 164 mesh objects; geometry/transforms/pivots сохранены; UV без degenerate triangles; GLB прошёл Godot 4.8 import/runtime validation.
+- Challenger: реальный CHALLENGERN.max импортирован через MaxDrop 1.3.0; 48 mesh objects, все UV, четыре колеса и тормозные элементы; вручную восстановлены 18 semantic materials и 52 slots, 19 texture images встроены в GLB; GLB прошёл Godot 4.8 validation.
+- Godot 4.8 подтвердил RX-7: 164 MeshInstance3D / 164 surfaces / 164 materials; Challenger: 48 MeshInstance3D / 52 surfaces / 18 materials / 16 textured materials; wheel nodes присутствуют на обеих моделях.
+
+Artifacts run 52030123872:
+- artifact ID: 17944610051;
+- name: arcade-racing-vehicle-models-godot-validated;
+- ZIP size: 5,461,706 bytes;
+- SHA-256: `29b8be012e1334f001b42c25c776f392feeee8ae8a7264e373f8bb1c903e66ca`.
+
+Внутри находятся RX7_pivoted_rebuilt.glb, RX7_uv_firstpass.glb, CHALLENGERN_maxdrop_diagnostic.glb и validation logs. Этот artifact заменяет прежние заметки о том, что фактические модели не были переданы CI runner. Source archives в Box не изменялись. Все проектные изменения остаются в resource-preparation; main branch восстановлена к исходному HEAD `dbcd5c87092028cfdc23b04b2e9398242cccd9e2`.
+
+## Canyon route recovery — следующий отдельный gate
+
+Новый workflow восстанавливает 40 кандидатных canyon/touge DAE meshes, все связанные DDS references и JSON из полного NFSC archive. Первые extraction steps успешно извлекли 40 DAE и нормализовали 113 DDS references; structural audit потребовал установки NumPy на runner, это исправлено. До завершения audit и проверки исходных transforms нельзя считать canyon route восстановленным. Зоны CTTOUGEA/CTTOUGED/TNDRIFTC в JSON дают event anchors, но сами по себе не доказывают transforms каждого DAE asset.
