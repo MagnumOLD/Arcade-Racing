@@ -124,6 +124,9 @@ func _run_test() -> void:
         last_control_report = {
             "waypoint": waypoint_index,
             "yaw_rate": float(vehicle.get_telemetry().get("yaw_rate", 0.0)),
+            "body_slip_angle_deg": float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)),
+            "average_driven_slip_ratio": float(vehicle.get_telemetry().get("average_driven_slip_ratio", 0.0)),
+            "traction_control_scale": float(vehicle.get_telemetry().get("traction_control_scale", 1.0)),
             "signed_speed_mps": float(vehicle.get_telemetry().get("speed_mps", 0.0)),
             "recovery_active": recovery_active,
             "recovery_attempts": recovery_attempts,
