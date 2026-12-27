@@ -109,6 +109,15 @@ jobs:
             2>&1 | tee reports/vehicle-physics-smoke-test.log
           grep -q 'VEHICLE_PHYSICS_SMOKE_TEST_PASS' reports/vehicle-physics-smoke-test.log
 
+      - name: Launch complete race scene and validate camera, HUD and audio
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path . --script res://game/scripts/testing/gameplay_startup_test.gd \
+            2>&1 | tee reports/gameplay-startup-test.log
+          grep -q 'ARCADE_RACING_GAMEPLAY_STARTUP_PASS' reports/gameplay-startup-test.log
+
       - name: Write assembled project README
         shell: bash
         run: |
