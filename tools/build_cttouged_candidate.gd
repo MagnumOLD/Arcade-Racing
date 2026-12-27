@@ -171,12 +171,15 @@ func _build() -> void:
         file.close()
 
     print("CTTOUGED_CANDIDATE_BUILD=" + JSON.stringify(report))
-    var failed := (
-        not stats["missing_meshes"].is_empty()
-        or not stats["errors"].is_empty()
-        or stats["placements_instantiated"] != stats["placements_expected"]
-        or stats["inferred_structures_instantiated"] != stats["inferred_structures_expected"]
-    )
+    var failed: bool = false
+    if not stats["missing_meshes"].is_empty():
+        failed = true
+    if not stats["errors"].is_empty():
+        failed = true
+    if stats["placements_instantiated"] != stats["placements_expected"]:
+        failed = true
+    if stats["inferred_structures_instantiated"] != stats["inferred_structures_expected"]:
+        failed = true
     root.queue_free()
     await process_frame
     quit(1 if failed else 0)
