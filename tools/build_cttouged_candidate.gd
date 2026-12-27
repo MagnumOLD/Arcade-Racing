@@ -380,6 +380,8 @@ func _build() -> void:
         "vegetation_double_sided_surfaces": stats.get("vegetation_double_sided_surfaces", 0),
         "vegetation_material_overrides": stats.get("vegetation_material_overrides", 0),
         "vegetation_unmatched_material_rules": stats.get("vegetation_unmatched_material_rules", []),
+        "vegetation_inferred_alpha_materials": stats.get("vegetation_inferred_alpha_materials", 0),
+        "vegetation_alpha_textures_detected": stats.get("vegetation_alpha_textures_detected", 0),
         "procedural_ground_mesh_instances": stats["procedural_ground_mesh_instances"],
         "procedural_ground_triangles": stats["procedural_ground_triangles"],
         "procedural_ground_collision_shapes": stats["procedural_ground_collision_shapes"],
@@ -589,6 +591,8 @@ func _apply_source_x_tu_material_flags(group_root: Node) -> Dictionary:
     var result := {
         "vegetation_source_material_rules": 0,
         "vegetation_source_material_rules_matched": 0,
+        "vegetation_inferred_alpha_materials": 0,
+        "vegetation_alpha_textures_detected": 0,
         "vegetation_alpha_scissor_surfaces": 0,
         "vegetation_double_sided_surfaces": 0,
         "vegetation_material_overrides": 0,
@@ -625,7 +629,10 @@ func _apply_source_x_tu_material_flags(group_root: Node) -> Dictionary:
         return result
 
     var material_cache: Dictionary = {}
+    var texture_alpha_cache: Dictionary = {}
     var matched_rules: Dictionary = {}
+    var inferred_rules: Dictionary = {}
+    var alpha_textures: Dictionary = {}
     var mesh_nodes := group_root.find_children("*", "MeshInstance3D", true, false)
     for mesh_node in mesh_nodes:
         var mesh_instance := mesh_node as MeshInstance3D
@@ -633,21 +640,47 @@ func _apply_source_x_tu_material_flags(group_root: Node) -> Dictionary:
             continue
         for surface_index in range(mesh_instance.mesh.get_surface_count()):
             var source_material := mesh_instance.get_active_material(surface_index)
-            if source_material == null:
+            if source_material == null or not source_material is StandardMaterial3D:
                 continue
+
+            var standard_material := source_material as StandardMaterial3D
+            var source_texture := standard_material.albedo_texture
             var search_text := (source_material.resource_name + " " + source_material.resource_path).to_lower()
-            if source_material is StandardMaterial3D:
-                var source_texture := (source_material as StandardMaterial3D).albedo_texture
-                if source_texture != null:
-                    search_text += " " + source_texture.resource_name.to_lower() + " " + source_texture.resource_path.to_lower()
+            if source_texture != null:
+                search_text += " " + source_texture.resource_name.to_lower() + " " + source_texture.resource_path.to_lower()
+
             var matched_token := ""
+            var applied_rule: Dictionary = {}
             for token in rules.keys():
                 if search_text.contains(String(token)):
                     matched_token = String(token)
+                    applied_rule = rules[token]
                     break
+
+            # Some source foliage DDS textures carry alpha but their shared
+            # material flags are absent from this group's JSON. Detect the
+            # actual texture alpha and restore the same source-style cutout.
+            if matched_token.is_empty() and source_texture != null:
+                var texture_id := source_texture.get_instance_id()
+                var has_alpha := false
+                if texture_alpha_cache.has(texture_id):
+                    has_alpha = bool(texture_alpha_cache[texture_id])
+                else:
+                    var texture_image := source_texture.get_image()
+                    if texture_image != null:
+                        has_alpha = texture_image.detect_alpha() != Image.ALPHA_NONE
+                    texture_alpha_cache[texture_id] = has_alpha
+                if has_alpha:
+                    matched_token = "inferred:" + str(texture_id)
+                    applied_rule = {
+                        "alpha_test": true,
+                        "alpha_ref": 55,
+                        "double_sided": true
+                    }
+                    inferred_rules[matched_token] = true
+                    alpha_textures[texture_id] = true
+
             if matched_token.is_empty():
-                continue
-            if not source_material is StandardMaterial3D:
                 continue
 
             var material_id := source_material.get_instance_id()
@@ -655,25 +688,26 @@ func _apply_source_x_tu_material_flags(group_root: Node) -> Dictionary:
             if material_cache.has(material_id):
                 fixed_material = material_cache[material_id] as StandardMaterial3D
             else:
-                fixed_material = (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
-                var rule: Dictionary = rules[matched_token]
-                if bool(rule.get("double_sided", false)):
+                fixed_material = standard_material.duplicate() as StandardMaterial3D
+                if bool(applied_rule.get("double_sided", false)):
                     fixed_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-                if bool(rule.get("alpha_test", false)):
+                if bool(applied_rule.get("alpha_test", false)):
                     fixed_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-                    fixed_material.alpha_scissor_threshold = clampf(float(rule.get("alpha_ref", 55)) / 255.0, 0.0, 1.0)
+                    fixed_material.alpha_scissor_threshold = clampf(float(applied_rule.get("alpha_ref", 55)) / 255.0, 0.0, 1.0)
                 material_cache[material_id] = fixed_material
-                matched_rules[matched_token] = true
 
             mesh_instance.set_surface_override_material(surface_index, fixed_material)
             result["vegetation_material_overrides"] += 1
-            var applied_rule: Dictionary = rules[matched_token]
             if bool(applied_rule.get("alpha_test", false)):
                 result["vegetation_alpha_scissor_surfaces"] += 1
             if bool(applied_rule.get("double_sided", false)):
                 result["vegetation_double_sided_surfaces"] += 1
+            if rules.has(matched_token):
+                matched_rules[matched_token] = true
 
     result["vegetation_source_material_rules_matched"] = matched_rules.size()
+    result["vegetation_inferred_alpha_materials"] = inferred_rules.size()
+    result["vegetation_alpha_textures_detected"] = alpha_textures.size()
     for token in rules.keys():
         if not matched_rules.has(token):
             result["vegetation_unmatched_material_rules"].append(token)
