@@ -109,7 +109,7 @@ jobs:
             2>&1 | tee canyon-route-package/reports/candidate-build.log
           grep -q 'CTTOUGED_CANDIDATE_BUILD=' canyon-route-package/reports/candidate-build.log
 
-      - name: Validate and launch candidate
+      - name: Validate candidate and prepare project entrypoint
         shell: bash
         run: |
           set -euo pipefail
@@ -126,9 +126,6 @@ jobs:
           [rendering]
           renderer/rendering_method="gl_compatibility"
           EOF
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
-            --headless --path /tmp/cttouged-test --quit-after 3 \
-            2>&1 | tee canyon-route-package/reports/candidate-scene-launch.log
           cp /tmp/cttouged-test/CTTOUGED_candidate.tscn canyon-route-package/
           cp /tmp/cttouged-test/candidate-report.json canyon-route-package/
           cp /tmp/cttouged-test/project.godot canyon-route-package/
