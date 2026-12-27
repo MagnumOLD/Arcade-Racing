@@ -9,6 +9,8 @@ var stats := {
     "placements_instantiated": 0,
     "inferred_structures_expected": 0,
     "inferred_structures_instantiated": 0,
+    "route_lights_expected": 0,
+    "route_lights_instantiated": 0,
     "visual_mesh_instances": 0,
     "collision_shapes": 0,
     "static_bodies": 0,
@@ -90,6 +92,38 @@ func _build() -> void:
         structures_root.add_child(structure_instance)
         stats["inferred_structures_instantiated"] += 1
 
+    var lights_root := Node3D.new()
+    lights_root.name = "Original_Point_Lights"
+    root.add_child(lights_root)
+    var route_lights: Array = parsed.get("route_lights", [])
+    stats["route_lights_expected"] = route_lights.size()
+    for light_data in route_lights:
+        if not light_data is Dictionary:
+            continue
+        var position_array: Array = light_data.get("position", [0.0, 0.0, 0.0])
+        var source_position := Vector3(
+            float(position_array[0]),
+            float(position_array[1]),
+            float(position_array[2])
+        )
+        var light := OmniLight3D.new()
+        light.name = String(light_data.get("name", "PointLight"))
+        light.position = Vector3(source_position.x, source_position.z, -source_position.y)
+        var color_array: Array = light_data.get("color", [1.0, 1.0, 1.0, 1.0])
+        if color_array.size() >= 3:
+            light.light_color = Color(
+                float(color_array[0]),
+                float(color_array[1]),
+                float(color_array[2]),
+                float(color_array[3]) if color_array.size() > 3 else 1.0
+            )
+        light.omni_range = float(light_data.get("radius", 10.0))
+        light.light_energy = float(light_data.get("brightness", 1.0))
+        light.shadow_enabled = bool(light_data.get("castShadows", false))
+        light.visible = not bool(light_data.get("hidden", false))
+        lights_root.add_child(light)
+        stats["route_lights_instantiated"] += 1
+
     var props_root := Node3D.new()
     props_root.name = "JSON_Placed_Props"
     root.add_child(props_root)
@@ -157,6 +191,8 @@ func _build() -> void:
         "placements_instantiated": stats["placements_instantiated"],
         "inferred_structures_expected": stats["inferred_structures_expected"],
         "inferred_structures_instantiated": stats["inferred_structures_instantiated"],
+        "route_lights_expected": stats["route_lights_expected"],
+        "route_lights_instantiated": stats["route_lights_instantiated"],
         "visual_mesh_instances": stats["visual_mesh_instances"],
         "collision_shapes": stats["collision_shapes"],
         "static_bodies": stats["static_bodies"],
@@ -179,6 +215,8 @@ func _build() -> void:
     if stats["placements_instantiated"] != stats["placements_expected"]:
         failed = true
     if stats["inferred_structures_instantiated"] != stats["inferred_structures_expected"]:
+        failed = true
+    if stats["route_lights_instantiated"] != stats["route_lights_expected"]:
         failed = true
     root.queue_free()
     await process_frame
