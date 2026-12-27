@@ -207,14 +207,14 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
     await get_tree().process_frame
     var finish_time_after_wait_seconds := float(race.call("get_elapsed_race_seconds"))
     var finish_timer_stopped := is_equal_approx(finish_time_seconds, finish_time_after_wait_seconds)
-    race.call("_reset_vehicle")
-    var timer_reset_seconds := float(race.call("get_elapsed_race_seconds"))
-    var timer_restarted := bool(race.get("_race_timer_running"))
     var finish_input_locked := vehicle != null and not vehicle.input_enabled
     var finish_hud_visible := false
     if hud != null:
         var finish_label := hud.find_child("FinishLabel", true, false) as Label
         finish_hud_visible = finish_label != null and finish_label.visible
+    race.call("_reset_vehicle")
+    var timer_reset_seconds := float(race.call("get_elapsed_race_seconds"))
+    var timer_restarted := bool(race.get("_race_timer_running"))
 
     var report := {
         "vehicle": label,
