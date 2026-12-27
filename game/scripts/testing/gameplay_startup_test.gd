@@ -217,6 +217,8 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
         "settled_vertical_speed_mps": settled_vertical_speed,
         "camera_created": camera != null,
         "camera_current": camera.current if camera != null else false,
+        "camera_fov": camera.fov if camera != null else 0.0,
+        "camera_distance_m": camera.global_position.distance_to(vehicle.global_position) if camera != null and vehicle != null else INF,
         "hud_created": hud != null,
         "audio_player_created": audio_player != null,
         "audio_playing": audio_player.playing if audio_player != null else false,
@@ -265,6 +267,10 @@ func _validate_vehicle_case(report: Dictionary, failures: Array[String]) -> void
         failures.append(label + ": not all four original wheel pivots were bound.")
     if not bool(report["camera_created"]) or not bool(report["camera_current"]):
         failures.append(label + ": third-person chase camera was not initialized.")
+    if float(report["camera_fov"]) > 77.0:
+        failures.append(label + ": chase camera FOV expands beyond the intended NFS Carbon-style limit.")
+    if float(report["camera_distance_m"]) > 8.5:
+        failures.append(label + ": chase camera remains too far from the vehicle.")
     if not bool(report["hud_created"]):
         failures.append(label + ": race HUD was not initialized.")
     if not bool(report["audio_player_created"]) or not bool(report["audio_playing"]) or not bool(report["audio_playback_created"]):
