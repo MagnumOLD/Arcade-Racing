@@ -7,16 +7,13 @@ const CAR_PRESETS: Array[Dictionary] = [
 ]
 
 const GRAVITY := 24.0
-const TRACK_WIDTH := 19.0
+const TRACK_WIDTH := 13.5
 const FINISH_PROGRESS := 0.985
 
-var route_points: Array[Vector3] = [
-	Vector3(0, 0, 12), Vector3(0, 0, -32), Vector3(5, 0, -65),
-	Vector3(20, 0, -92), Vector3(42, 0, -112), Vector3(48, 0, -145),
-	Vector3(35, 0, -174), Vector3(8, 0, -196), Vector3(-18, 0, -220),
-	Vector3(-28, 0, -252), Vector3(-12, 0, -282), Vector3(16, 0, -306),
-	Vector3(34, 0, -338), Vector3(28, 0, -370), Vector3(0, 0, -396)
-]
+var route_points: Array[Vector3] = []
+var spawn_position := Vector3.ZERO
+var spawn_yaw := 0.0
+var canyon_instance: Node3D
 
 var route_lengths: Array[float] = []
 var route_total_length := 0.0
@@ -57,9 +54,12 @@ var menu_dim: ColorRect
 
 func _ready() -> void:
 	_setup_input()
+	if not _load_canyon_route():
+		push_error("Canyon03 route data is missing or invalid.")
+		return
 	_build_route_lengths()
 	_create_world()
-	_create_track()
+	_create_canyon()
 	_create_car()
 	_create_camera()
 	_create_audio()
@@ -79,10 +79,12 @@ func _physics_process(delta: float) -> void:
 		headless_test_time += delta
 		if not headless_movement_verified and headless_test_time >= 1.4:
 			headless_movement_verified = true
-			if car.global_position.z > -2.0:
-				push_error("Arcade driving smoke test failed: the car did not move forward.")
+			var forward := Vector3(sin(yaw), 0.0, -cos(yaw))
+			var displacement := Vector3(car.global_position.x - spawn_position.x, 0.0, car.global_position.z - spawn_position.z).dot(forward)
+			if displacement < 1.0:
+				push_error("Arcade driving smoke test failed: the car did not move forward on Canyon03.")
 			else:
-				print("ARCADE_DRIVE_SMOKE_TEST_OK: car moved forward in Godot 4.8.")
+				print("ARCADE_DRIVE_SMOKE_TEST_OK: car moved forward on Canyon03.")
 	_drive(delta)
 	_update_camera(delta)
 	_update_race(delta)
@@ -107,6 +109,24 @@ func _add_key_action(action: String, keycode: Key) -> void:
 	var event := InputEventKey.new()
 	event.physical_keycode = keycode
 	InputMap.action_add_event(action, event)
+
+
+func _load_canyon_route() -> bool:
+	var route_path := "res://Canyon03RouteData.json"
+	if not FileAccess.file_exists(route_path):
+		return false
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(route_path))
+	if not parsed is Dictionary:
+		return false
+	var points = parsed.get("route_centerline_points_godot", [])
+	if not points is Array or points.size() < 2:
+		return false
+	route_points.clear()
+	for point in points:
+		if not point is Array or point.size() != 3:
+			return false
+		route_points.append(Vector3(float(point[0]), float(point[1]), float(point[2])))
+	return route_points.size() >= 2
 
 func _build_route_lengths() -> void:
 	route_lengths.clear()
@@ -142,6 +162,31 @@ func _create_world() -> void:
 	sun.light_energy = 1.25
 	sun.shadow_enabled = true
 	add_child(sun)
+
+
+func _create_canyon() -> void:
+	var packed := load("res://CTTOUGED_candidate.tscn") as PackedScene
+	if packed == null:
+		push_error("Could not load recovered Canyon03 scene.")
+		return
+	canyon_instance = packed.instantiate() as Node3D
+	if canyon_instance == null:
+		push_error("Recovered Canyon03 scene root is not Node3D.")
+		return
+	for preview_name in ["Preview_Camera", "Preview_Sun", "Preview_Environment"]:
+		var preview_node := canyon_instance.get_node_or_null(preview_name)
+		if preview_node != null:
+			preview_node.free()
+	add_child(canyon_instance)
+	var start_marker := canyon_instance.get_node_or_null("Route_Markers/RaceStart") as Marker3D
+	if start_marker == null:
+		push_error("Recovered Canyon03 scene has no RaceStart marker.")
+		return
+	var forward := -start_marker.global_basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	spawn_yaw = atan2(forward.x, -forward.z)
+	spawn_position = start_marker.global_position - forward * 5.0 + Vector3.UP * 0.04
 
 func _create_track() -> void:
 	var road_material := _material(Color(0.105, 0.11, 0.12), 0.96)
@@ -224,8 +269,10 @@ func _add_visual_box(size: Vector3, pos: Vector3, rot: Vector3, material: Materi
 func _create_car() -> void:
 	car = CharacterBody3D.new()
 	car.name = "PlayerCar"
-	car.position = Vector3(0, 0.12, 5)
-	car.floor_snap_length = 0.35
+	car.position = spawn_position
+	car.collision_layer = 1
+	car.collision_mask = 3
+	car.floor_snap_length = 0.45
 	car.floor_max_angle = deg_to_rad(48.0)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -398,7 +445,7 @@ func _drive(delta: float) -> void:
 		var actual_side := Vector2(car.velocity.x, car.velocity.z).dot(Vector2(right.x, right.z))
 		forward_speed = actual_forward
 		side_speed = actual_side
-	if car.global_position.y < -18.0:
+	if car.global_position.y < _get_nearest_route_height(car.global_position) - 25.0:
 		_reset_car()
 
 	car.rotation.y = yaw
@@ -449,6 +496,17 @@ func _update_race(delta: float) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 
+
+func _get_nearest_route_height(position: Vector3) -> float:
+	var nearest_height := route_points[0].y
+	var best_distance := INF
+	for point in route_points:
+		var distance := Vector2(position.x - point.x, position.z - point.z).length_squared()
+		if distance < best_distance:
+			best_distance = distance
+			nearest_height = point.y
+	return nearest_height
+
 func _format_time(seconds: float) -> String:
 	var minutes := int(seconds / 60.0)
 	var whole_seconds := int(seconds) % 60
@@ -456,9 +514,9 @@ func _format_time(seconds: float) -> String:
 	return "%02d:%02d.%02d" % [minutes, whole_seconds, centiseconds]
 
 func _reset_car() -> void:
-	car.global_position = Vector3(0, 0.12, 5)
+	car.global_position = spawn_position
 	car.velocity = Vector3.ZERO
-	yaw = 0.0
+	yaw = spawn_yaw
 	car.rotation = Vector3.ZERO
 	forward_speed = 0.0
 	side_speed = 0.0
