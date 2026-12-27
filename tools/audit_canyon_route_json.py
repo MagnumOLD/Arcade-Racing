@@ -81,6 +81,7 @@ def main():
     spawn_points = []
     shape_refs = []
     placements = []
+    route_lights = []
     zone = None
     all_records = 0
 
@@ -125,6 +126,22 @@ def main():
                     "position": record.get("position"),
                     "scale": record.get("scale"),
                 })
+            pos = record.get("position")
+            in_route_bounds = (
+                isinstance(pos, list)
+                and len(pos) >= 3
+                and all(abs(float(pos[i]) - center[i]) <= half_extents[i] for i in range(3))
+            )
+            if record.get("class") == "PointLight" and in_route_bounds:
+                route_lights.append({
+                    "name": name,
+                    "position": pos,
+                    "color": record.get("color", [1.0, 1.0, 1.0, 1.0]),
+                    "radius": record.get("radius", 10.0),
+                    "hidden": record.get("hidden", False),
+                    "castShadows": record.get("castShadows", False),
+                    "brightness": record.get("brightness", 1.0),
+                })
             if not shape:
                 continue
 
@@ -146,9 +163,7 @@ def main():
             shape_refs.append(placement)
 
             if (
-                isinstance(pos, list)
-                and len(pos) >= 3
-                and all(abs(float(pos[i]) - center[i]) <= half_extents[i] for i in range(3))
+                in_route_bounds
                 and record.get("class") == "TSStatic"
             ):
                 placements.append(placement)
@@ -248,6 +263,8 @@ def main():
         "route_zone": zone,
         "route_placement_count": len(placements),
         "route_unique_mesh_count": len(mesh_counts),
+        "route_light_count": len(route_lights),
+        "route_lights": route_lights,
         "route_mesh_counts": mesh_counts,
         "route_placements": placements,
         "catseye_marker_count": len(catseye_positions),
