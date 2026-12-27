@@ -94,10 +94,10 @@ func _validate() -> void:
     if counts["meshes"] < expected:
         failures.append("Too few visual MeshInstance3D nodes: " + str(counts["meshes"]))
     var road_collision_count := int(report.get("road_surface_collision_shapes", 0))
-    if road_collision_count < 1:
-        failures.append("A collision mesh generated from the actual road surface is missing")
-    if road == null or road.find_child("*RoadSurfaceCollision", true, false) == null:
-        failures.append("Road surface StaticBody3D is not present in the candidate scene")
+    if road_collision_count != 1:
+        failures.append("Expected exactly one drivable road collision shape, found " + str(road_collision_count))
+    if road == null or _find_drivable_road_body(road) == null:
+        failures.append("Original road Colmesh StaticBody3D is not marked as the drivable surface")
     if counts["collisions"] < 1 or counts["bodies"] < 1:
         failures.append("Road/prop collision shapes were not generated")
 
@@ -132,6 +132,14 @@ func _validate() -> void:
     await process_frame
     quit(exit_code)
 
+
+func _find_drivable_road_body(road: Node) -> StaticBody3D:
+    var bodies := road.find_children("*_StaticBody", "StaticBody3D", true, false)
+    for value in bodies:
+        var body := value as StaticBody3D
+        if body != null and body.has_meta("is_drivable_surface") and bool(body.get_meta("is_drivable_surface")):
+            return body
+    return null
 
 func _count_nodes(node: Node, counts: Dictionary) -> void:
     if node is MeshInstance3D:
