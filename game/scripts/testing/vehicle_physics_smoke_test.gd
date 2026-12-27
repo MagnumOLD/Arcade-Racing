@@ -240,6 +240,16 @@ func _run_canyon_spawn_test() -> Dictionary:
     var spawn_surface_hit := space.intersect_ray(spawn_ray)
     var spawn_surface_position: Vector3 = spawn_surface_hit.get("position", Vector3.ZERO)
     var spawn_surface_normal: Vector3 = spawn_surface_hit.get("normal", Vector3.ZERO)
+
+    var wide_ray := PhysicsRayQueryParameters3D.create(
+        spawn_position + Vector3.UP * 1000.0,
+        spawn_position - Vector3.UP * 1000.0,
+        0xFFFFFFFF
+    )
+    wide_ray.hit_back_faces = true
+    wide_ray.hit_from_inside = true
+    var wide_surface_hit := space.intersect_ray(wide_ray)
+    var road_collision_debug := _collect_collision_debug(track)
     var config := load("res://game/resources/vehicles/rx7_fd3s.tres") as VehicleConfig
     var model := load("res://assets/vehicles/mazda_rx7/RX7.glb") as PackedScene
     var vehicle := VehicleController.new()
@@ -268,6 +278,9 @@ func _run_canyon_spawn_test() -> Dictionary:
         "spawn_surface_normal": spawn_surface_normal,
         "spawn_surface_height_delta_m": spawn_position.y - spawn_surface_position.y if not spawn_surface_hit.is_empty() else INF,
         "spawn_surface_collider": String((spawn_surface_hit.get("collider") as Node).name) if not spawn_surface_hit.is_empty() and spawn_surface_hit.get("collider") is Node else "",
+        "wide_ray_hit": not wide_surface_hit.is_empty(),
+        "wide_ray_collider": String((wide_surface_hit.get("collider") as Node).get_path()) if not wide_surface_hit.is_empty() and wide_surface_hit.get("collider") is Node else "",
+        "road_collision_debug": road_collision_debug,
         "speed_kmh": float(driving.get("speed_kmh", 0.0)),
         "position": vehicle.global_position,
         "position_finite": _is_finite_vector(vehicle.global_position),
@@ -278,6 +291,38 @@ func _run_canyon_spawn_test() -> Dictionary:
     await process_frame
     return report
 
+
+
+func _collect_collision_debug(root_node: Node) -> Array[Dictionary]:
+    var result: Array[Dictionary] = []
+    for body_node in root_node.find_children("*", "StaticBody3D", true, false):
+        var body := body_node as StaticBody3D
+        var shapes: Array[Dictionary] = []
+        for child in body.get_children():
+            if child is CollisionShape3D:
+                var collision_shape := child as CollisionShape3D
+                var shape_info := {
+                    "path": String(collision_shape.get_path()),
+                    "disabled": collision_shape.disabled,
+                    "shape_type": collision_shape.shape.get_class() if collision_shape.shape != null else "null",
+                    "global_position": collision_shape.global_position,
+                    "global_transform": collision_shape.global_transform,
+                }
+                if collision_shape.shape is ConcavePolygonShape3D:
+                    shape_info["face_vertex_count"] = (collision_shape.shape as ConcavePolygonShape3D).get_faces().size()
+                shapes.append(shape_info)
+        result.append({
+            "path": String(body.get_path()),
+            "collision_layer": body.collision_layer,
+            "collision_mask": body.collision_mask,
+            "global_position": body.global_position,
+            "global_transform": body.global_transform,
+            "inside_tree": body.is_inside_tree(),
+            "space_rid_valid": PhysicsServer3D.body_get_space(body.get_rid()).is_valid(),
+            "server_shape_count": PhysicsServer3D.body_get_shape_count(body.get_rid()),
+            "shapes": shapes,
+        })
+    return result
 
 func _validate_vehicle_report(label: String, report: Dictionary, failures: Array[String]) -> void:
     if report.has("error"):
