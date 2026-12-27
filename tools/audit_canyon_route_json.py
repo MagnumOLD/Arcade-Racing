@@ -499,9 +499,50 @@ def main():
     route_spawn_points = {}
     route_centerline_records = []
     route_centerline_points_godot = []
+    road_vertical_registration = {"status": "not_checked"}
     if road_vertices_local is not None and road_triangles is not None:
         marker_order = ordered_marker_path(catseyes, radius=45.0)[::-1].copy()
         road_origin_source = np.asarray(inferred_source_position, dtype=np.float64)
+
+        # The catseye placements are the strongest available world-space road-height
+        # anchors. Register the road mesh vertically against all 149 markers instead
+        # of assuming that the marker bounding-box center is also the road's Z origin.
+        triangle_vertices = road_vertices_local[road_triangles]
+        tri_a = triangle_vertices[:, 0, :2]
+        edge_ab = triangle_vertices[:, 1, :2] - tri_a
+        edge_ac = triangle_vertices[:, 2, :2] - tri_a
+        denominator = edge_ab[:, 0] * edge_ac[:, 1] - edge_ac[:, 0] * edge_ab[:, 1]
+        valid_denom = np.abs(denominator) > 1e-10
+        inv_denom = np.zeros_like(denominator)
+        inv_denom[valid_denom] = 1.0 / denominator[valid_denom]
+        tri_z = triangle_vertices[:, :, 2]
+        marker_height_deltas = []
+        for marker in catseyes:
+            local_height = road_surface_height_query(
+                marker[:2] - road_origin_source[:2],
+                tri_a, edge_ab, edge_ac, inv_denom, valid_denom, tri_z,
+            )
+            if local_height is not None:
+                marker_height_deltas.append(float(marker[2] - (local_height + road_origin_source[2])))
+        if len(marker_height_deltas) < int(len(catseyes) * 0.95):
+            raise SystemExit(
+                f"Road vertical registration only matched {len(marker_height_deltas)} of {len(catseyes)} catseye markers"
+            )
+        road_z_correction = float(np.median(marker_height_deltas))
+        residuals = np.asarray(marker_height_deltas, dtype=np.float64) - road_z_correction
+        road_vertical_registration = {
+            "status": "registered",
+            "method": "median vertical delta from catseye placement origins to road surface at matching XY",
+            "markers_matched": len(marker_height_deltas),
+            "markers_expected": len(catseyes),
+            "translation_z_correction_m": road_z_correction,
+            "residual_median_abs_m": float(np.median(np.abs(residuals))),
+            "residual_p95_abs_m": float(np.percentile(np.abs(residuals), 95)),
+            "residual_max_abs_m": float(np.max(np.abs(residuals))),
+        }
+        road_origin_source[2] += road_z_correction
+        inferred_source_position[2] += road_z_correction
+        inferred_godot_position[1] += road_z_correction
         road_vertices_world = road_vertices_local + road_origin_source
         centerline_records, centerline_world = build_route_centerline(
             catseyes,
@@ -595,6 +636,7 @@ def main():
             "scale": [1, 1, 1],
         },
         "road_vs_catseye_dimension_delta_m": dimension_delta,
+        "road_vertical_registration": road_vertical_registration,
         "inferred_structures": inferred_structures,
         "shared_route_environment_assets": shared_route_environment_assets,
         "route_spawn_points": route_spawn_points,
@@ -603,8 +645,8 @@ def main():
         "notes": [
             "The 609 CTTOUGED TSStatic placements and their position/rotation/scale values come directly from the original JSON records.",
             "RaceStart and RaceFinish are inferred from the two endpoints of the 149-marker catseye chain in reversed order; RaceStart is the former finish endpoint and the nearest road vertex is used as the ground anchor.",
-            "The CTTOUGED road DAE is not directly referenced by shapeName. Its translation is inferred from the bounding box of the 149 placed XOS_CATSEYEORANGE markers; the marker and road-mesh XY/Z dimensions closely match.",
-            "The inferred road transform is high-confidence geometric registration, not a verbatim transform record from JSON.",
+            "The CTTOUGED road DAE is not directly referenced by shapeName. Its XY translation is inferred from the 149 placed XOS_CATSEYEORANGE markers; its vertical translation is corrected by the median catseye-to-road-surface height delta across the route.",
+            "The inferred road transform is high-confidence geometric registration, not a verbatim transform record from JSON. The vertical registration report includes matched-marker count and residual percentiles.",
             "Tunnel A/B, bridge and waterfall transforms are inferred from the bounding boxes of their corresponding placed light/barrier/scenic markers; these are not direct JSON transforms.",
             "The 11 TN_CTTOUGED terrain, rock, stump, lookout and ramp meshes have no verified individual transforms and are excluded from the Godot candidate until their original placements are recovered.",
             "The 149 catseye objects are not consistently centered across the road. Route test waypoints are derived from the road mesh cross-section centerline, not the raw catseye placement line.",
