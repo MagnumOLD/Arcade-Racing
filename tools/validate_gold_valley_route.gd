@@ -181,8 +181,8 @@ func _run() -> void:
     while scan_offset <= baked_length:
         var scan_position := path.to_global(path.curve.sample_baked(scan_offset))
         var scan_query := PhysicsRayQueryParameters3D.create(
-            scan_position + Vector3.UP * 15.0,
-            scan_position - Vector3.UP * 15.0,
+            scan_position + Vector3.UP * 3.0,
+            scan_position - Vector3.UP * 3.0,
             1
         )
         var scan_hit := space.intersect_ray(scan_query)
