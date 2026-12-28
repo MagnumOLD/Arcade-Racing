@@ -69,6 +69,16 @@ jobs:
           cp /tmp/vehicle-package/validation-logs/challenger-texture-bake-report.json reports/
           du -sh Meshes Textures assets
 
+      - name: Verify processed vehicle models are staged
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s assets/vehicles/mazda_rx7/RX7.glb
+          test -s assets/vehicles/dodge_challenger/Challenger.glb
+          test "$(stat -c%s assets/vehicles/mazda_rx7/RX7.glb)" -gt 1000000
+          test "$(stat -c%s assets/vehicles/dodge_challenger/Challenger.glb)" -gt 1000000
+          sha256sum assets/vehicles/mazda_rx7/RX7.glb assets/vehicles/dodge_challenger/Challenger.glb
+
       - name: Correct canyon road collision triangle winding
         shell: bash
         run: |
@@ -260,7 +270,11 @@ jobs:
           $runtimeStdout = "reports/windows-exported-runtime.stdout.log"
           $runtimeStderr = "reports/windows-exported-runtime.stderr.log"
           $runtimeLogPath = "reports/windows-exported-runtime.log"
-          $runtimeProcess = Start-Process -FilePath (Resolve-Path "build/Arcade Racing.exe") -ArgumentList @("--headless", "--", "--arcade-self-test") -WorkingDirectory (Get-Location).Path -Wait -PassThru -NoNewWindow -RedirectStandardOutput $runtimeStdout -RedirectStandardError $runtimeStderr
+          $runtimeProcess = Start-Process -FilePath (Resolve-Path "build/Arcade Racing.exe") -ArgumentList @("--headless", "--", "--arcade-self-test") -WorkingDirectory (Get-Location).Path -PassThru -NoNewWindow -RedirectStandardOutput $runtimeStdout -RedirectStandardError $runtimeStderr
+          if (-not $runtimeProcess.WaitForExit(300000)) {
+            $runtimeProcess.Kill()
+            throw "Exported Windows runtime self-test timed out after five minutes."
+          }
           $runtimeLog = (Get-Content $runtimeStdout -Raw) + "`n" + (Get-Content $runtimeStderr -Raw)
           Set-Content -Path $runtimeLogPath -Value $runtimeLog -NoNewline
           if ($runtimeProcess.ExitCode -ne 0) {
