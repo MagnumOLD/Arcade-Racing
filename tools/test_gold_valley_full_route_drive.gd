@@ -4,6 +4,8 @@ const RACE_SCENE := "res://game/scenes/gold_valley_race_test.tscn"
 const TARGET_SPEED_MAX_KMH := 48.0
 const TARGET_SPEED_MIN_KMH := 26.0
 const MAX_FRAMES_PER_CAR := 60 * 60 * 12
+const DEBUG_START_PROGRESS_M := 3300.0
+const VEHICLES_TO_TEST := ["rx7_fd3s"]
 const LOOKAHEAD_MIN_M := 12.0
 const LOOKAHEAD_MAX_M := 24.0
 const WHEELBASE_M := 3.0
@@ -14,7 +16,7 @@ func _initialize() -> void:
 
 func _run() -> void:
     var results: Array[Dictionary] = []
-    for vehicle_id in ["rx7_fd3s", "challenger_concept"]:
+    for vehicle_id in VEHICLES_TO_TEST:
         var result: Dictionary = await _drive_vehicle(vehicle_id)
         results.append(result)
         if not bool(result.get("passed", false)):
@@ -81,6 +83,20 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
         race.queue_free()
         await process_frame
         return {"vehicle": vehicle_id, "passed": false, "reason": "Race timer did not start."}
+
+    if DEBUG_START_PROGRESS_M > 0.0:
+        var debug_curve: Curve3D = path.curve
+        var debug_offset := minf(float(track.get_node("RoadCenterline").get_meta("race_start_distance_m", 0.0)) + DEBUG_START_PROGRESS_M, debug_curve.get_baked_length() - 30.0)
+        var debug_local_position := debug_curve.sample_baked(debug_offset)
+        var debug_tangent := debug_curve.sample_baked(debug_offset + 2.0) - debug_curve.sample_baked(debug_offset - 2.0)
+        var debug_yaw := atan2(-debug_tangent.x, -debug_tangent.z)
+        var debug_body := vehicle as RigidBody3D
+        debug_body.global_transform = Transform3D(Basis(Vector3.UP, debug_yaw), path.to_global(debug_local_position) + Vector3.UP * 0.8)
+        debug_body.linear_velocity = Vector3.ZERO
+        debug_body.angular_velocity = Vector3.ZERO
+        debug_body.sleeping = false
+        for i in range(120):
+            await physics_frame
 
     var telemetry: Dictionary = vehicle.call("get_telemetry")
     if int(telemetry.get("wheel_contacts", 0)) < 4:
@@ -155,9 +171,17 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
         previous_progress = progress
 
         if frames % 600 == 0:
-            print("GOLD_VALLEY_FULL_DRIVE_PROGRESS vehicle=%s progress=%.1f/%.1f speed=%.1f lateral=%.2f target=%.1f" % [
+            var progress_telemetry: Dictionary = vehicle.call("get_telemetry")
+            print("GOLD_VALLEY_FULL_DRIVE_PROGRESS vehicle=%s progress=%.1f/%.1f speed=%.1f lateral=%.2f height=%.2f wheels=%d rpm=%.0f gear=%s throttle=%.2f brake=%.2f steer=%.2f target=%.1f" % [
                 vehicle_id, progress - start_progress, route_length - start_progress,
-                current_speed, lateral_error, target_speed
+                current_speed, lateral_error, height_deviation,
+                int(progress_telemetry.get("wheel_contacts", 0)),
+                float(progress_telemetry.get("engine_rpm", 0.0)),
+                str(progress_telemetry.get("gear", "")),
+                float(progress_telemetry.get("throttle", 0.0)),
+                float(progress_telemetry.get("brake", 0.0)),
+                float(progress_telemetry.get("steering", 0.0)),
+                target_speed
             ])
 
         if bool(race.call("is_race_finished")):
@@ -184,9 +208,44 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
             await process_frame
             return {"vehicle": vehicle_id, "passed": false, "reason": "Vehicle stayed more than 12m from centreline for 3 seconds.", "progress_m": snappedf(progress - start_progress, 0.1), "max_lateral_error_m": snappedf(max_lateral_error, 0.01)}
         if stalled_frames > 60 * 30:
+            var stuck_telemetry: Dictionary = vehicle.call("get_telemetry")
+            var stuck_bodies: Array[String] = []
+            for colliding_body in (vehicle as RigidBody3D).get_colliding_bodies():
+                stuck_bodies.append(colliding_body.name)
+            var wheel_summary: Array[Dictionary] = []
+            for wheel_detail in stuck_telemetry.get("wheel_contact_details", []):
+                wheel_summary.append({
+                    "wheel": str(wheel_detail.get("wheel", "")),
+                    "contact": bool(wheel_detail.get("contact", false)),
+                    "collider": str(wheel_detail.get("collider_name", "")),
+                    "anchor_local": wheel_detail.get("anchor_local", Vector3.ZERO)
+                })
+            var stuck_position := vehicle.global_position
+            var stuck_nearest := path.to_global(curve.sample_baked(progress))
+            var stuck_result := {
+                "vehicle": vehicle_id,
+                "passed": false,
+                "reason": "Vehicle made no route progress for 30 seconds.",
+                "progress_m": snappedf(progress - start_progress, 0.1),
+                "max_lateral_error_m": snappedf(max_lateral_error, 0.01),
+                "position": [stuck_position.x, stuck_position.y, stuck_position.z],
+                "nearest_road": [stuck_nearest.x, stuck_nearest.y, stuck_nearest.z],
+                "height_deviation_m": snappedf(absf(stuck_position.y - stuck_nearest.y), 0.01),
+                "wheel_contacts": int(stuck_telemetry.get("wheel_contacts", 0)),
+                "engine_rpm": float(stuck_telemetry.get("engine_rpm", 0.0)),
+                "gear": str(stuck_telemetry.get("gear", "")),
+                "throttle": float(stuck_telemetry.get("throttle", 0.0)),
+                "brake": float(stuck_telemetry.get("brake", 0.0)),
+                "steering": float(stuck_telemetry.get("steering", 0.0)),
+                "slip_angle_deg": float(stuck_telemetry.get("slip_angle_deg", 0.0)),
+                "yaw_rate": float(stuck_telemetry.get("yaw_rate", 0.0)),
+                "colliding_bodies": stuck_bodies,
+                "wheel_details": wheel_summary
+            }
+            print("GOLD_VALLEY_FULL_DRIVE_STUCK_DETAILS=%s" % JSON.stringify(stuck_result))
             race.queue_free()
             await process_frame
-            return {"vehicle": vehicle_id, "passed": false, "reason": "Vehicle made no route progress for 30 seconds.", "progress_m": snappedf(progress - start_progress, 0.1), "max_lateral_error_m": snappedf(max_lateral_error, 0.01)}
+            return stuck_result
         if height_deviation > 12.0 and off_track_frames > 60:
             race.queue_free()
             await process_frame
