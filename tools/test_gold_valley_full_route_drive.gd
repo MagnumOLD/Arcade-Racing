@@ -223,6 +223,7 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
                 })
             var stuck_position := vehicle.global_position
             var stuck_nearest := path.to_global(curve.sample_baked(progress))
+            var body_forward := -vehicle.global_transform.basis.z.normalized()
             var front_ray_hits: Array[Dictionary] = []
             var physics_world := vehicle.get_world_3d()
             if physics_world != null:
@@ -266,9 +267,9 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
                 "average_driven_slip_ratio": float(stuck_telemetry.get("average_driven_slip_ratio", 0.0)),
                 "traction_control_scale": float(stuck_telemetry.get("traction_control_scale", 0.0)),
                 "body_forward": [
-                    vehicle.global_transform.basis.xform(Vector3.FORWARD).x,
-                    vehicle.global_transform.basis.xform(Vector3.FORWARD).y,
-                    vehicle.global_transform.basis.xform(Vector3.FORWARD).z
+                    body_forward.x,
+                    body_forward.y,
+                    body_forward.z
                 ],
                 "colliding_bodies": stuck_bodies,
                 "front_ray_hits": front_ray_hits,
