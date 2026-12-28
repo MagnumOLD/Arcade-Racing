@@ -65,7 +65,7 @@ def visible_download_controls(page) -> list:
         page.locator("button:visible").filter(has_text=re.compile(r"download|скачать", re.I)),
         page.locator("a:visible").filter(has_text=re.compile(r"download|скачать", re.I)),
         page.locator('[role="button"]:visible').filter(has_text=re.compile(r"download|скачать", re.I)),
-        page.get_by_text(re.compile(r"^\\s*(download|скачать)\\s*$", re.I)),
+        page.get_by_text(re.compile(r"^\s*(download|скачать)\s*$", re.I)),
     ]
     result, seen = [], set()
     for locator in candidates:
@@ -130,7 +130,7 @@ def main() -> None:
             controls = visible_download_controls(page)
             if not controls:
                 title = (page.title() or "").strip()
-                body = re.sub(r"\\s+", " ", page.locator("body").inner_text()[:700]).strip()
+                body = re.sub(r"\s+", " ", page.locator("body").inner_text()[:700]).strip()
                 fail(f"No download control found. Title={title!r}; page={body!r}")
 
             downloaded, last_error = None, None
