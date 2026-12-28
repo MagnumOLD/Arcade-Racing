@@ -68,6 +68,8 @@ func _run_exported_game_self_test() -> void:
         var hud := race.get_node_or_null("RaceHUD") as CanvasLayer if race != null else null
         var camera_target_bound: bool = camera_rig != null and camera_rig.get("target") == vehicle
         var hud_bound: bool = hud != null and hud.get("_vehicle") == vehicle
+        var vehicle_model_exists: bool = vehicle != null and vehicle.get_node_or_null("VehicleModel") != null
+        var wheel_visuals_found: int = int(vehicle.wheel_visuals_found) if vehicle != null else 0
 
         var telemetry: Dictionary = vehicle.call("get_telemetry") if vehicle != null else {}
         var velocity: Vector3 = telemetry.get("linear_velocity", Vector3.ZERO)
@@ -96,6 +98,8 @@ func _run_exported_game_self_test() -> void:
             "race_scene": race.scene_file_path if race != null else "",
             "track_loaded": track != null,
             "vehicle_spawned": vehicle != null,
+            "vehicle_model_exists": vehicle_model_exists,
+            "wheel_visuals_found": wheel_visuals_found,
             "camera_exists": chase_camera != null,
             "camera_current": chase_camera != null and chase_camera.current,
             "camera_target_bound": camera_target_bound,
@@ -117,6 +121,8 @@ func _run_exported_game_self_test() -> void:
 
         if vehicle == null or track == null or start_marker == null:
             failures.append(String(vehicle_case["name"]) + " failed to load the actual race scene, track, vehicle, or start marker.")
+        if not vehicle_model_exists or wheel_visuals_found != 4:
+            failures.append(String(vehicle_case["name"]) + " failed to load its vehicle model or all four named wheel pivots.")
         if chase_camera == null or not chase_camera.current or not camera_target_bound:
             failures.append(String(vehicle_case["name"]) + " failed to create and activate the chase camera bound to the vehicle.")
         if hud == null or not hud_bound:
