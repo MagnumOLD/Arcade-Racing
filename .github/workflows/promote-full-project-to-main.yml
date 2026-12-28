@@ -42,24 +42,43 @@ jobs:
         run: |
           set -euo pipefail
           outer=$(find downloaded-artifact -maxdepth 1 -type f -name '*.zip' -print -quit)
-          test -n "$outer"
+          if [ -z "$outer" ]; then echo "Outer artifact ZIP not found"; exit 1; fi
           mkdir outer-unpacked
           unzip -q "$outer" -d outer-unpacked
           inner=$(find outer-unpacked -type f -name 'Arcade-Racing-Godot-Project.zip' -print -quit)
-          test -n "$inner"
+          if [ -z "$inner" ]; then echo "Inner project ZIP not found"; find outer-unpacked -maxdepth 3 -type f; exit 1; fi
           mkdir project-unpacked
           unzip -q "$inner" -d project-unpacked
-          test -f project-unpacked/project.godot
-          test -f project-unpacked/GoldValleyRun/GoldValleyRaceTrack.tscn
-          test -f project-unpacked/game/scenes/main_menu.tscn
-          test -f project-unpacked/assets/vehicles/mazda_rx7/RX7.glb
-          test -f project-unpacked/assets/vehicles/dodge_challenger/Challenger.glb
-          test -d project-unpacked/Canyon03
-          count=$(find project-unpacked -type f | wc -l)
-          echo "Verified project files: $count"
-          test "$count" -gt 800
-          find project-unpacked -type d \( -name .godot -o -name __pycache__ \) -prune -exec rm -rf {} +
-          find project-unpacked -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          root = Path("project-unpacked")
+          required = [
+              "project.godot",
+              "GoldValleyRun/GoldValleyRaceTrack.tscn",
+              "game/scenes/main_menu.tscn",
+              "assets/vehicles/mazda_rx7/RX7.glb",
+              "assets/vehicles/dodge_challenger/Challenger.glb",
+          ]
+          for rel in required:
+              p = root / rel
+              print(f"CHECK {rel}: {p.is_file()}", flush=True)
+              if not p.is_file():
+                  raise SystemExit(f"Missing required file: {rel}")
+          canyon = root / "Canyon03"
+          if not canyon.is_dir():
+              raise SystemExit("Canyon03 directory is missing")
+          count = sum(1 for p in root.rglob("*") if p.is_file())
+          print(f"Verified project files: {count}", flush=True)
+          if count < 800:
+              raise SystemExit(f"Unexpectedly low file count: {count}")
+          for p in list(root.rglob(".godot")) + list(root.rglob("__pycache__")):
+              if p.is_dir():
+                  shutil.rmtree(p)
+          for pattern in ("*.pyc", "*.pyo"):
+              for p in root.rglob(pattern):
+                  p.unlink()
+          PY
 
       - name: Replace main contents with complete project
         shell: bash
