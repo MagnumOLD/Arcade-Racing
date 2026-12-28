@@ -146,11 +146,11 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
             var result := {
                 "vehicle": vehicle_id,
                 "passed": true,
-                "progress_m": round(progress - start_progress, 1),
-                "route_m": round(route_length - start_progress, 1),
-                "max_speed_kmh": round(max_speed, 1),
-                "max_lateral_error_m": round(max_lateral_error, 2),
-                "max_height_deviation_m": round(max_height_deviation, 2),
+                "progress_m": snappedf(progress - start_progress, 0.1),
+                "route_m": snappedf(route_length - start_progress, 0.1),
+                "max_speed_kmh": snappedf(max_speed, 0.1),
+                "max_lateral_error_m": snappedf(max_lateral_error, 0.01),
+                "max_height_deviation_m": snappedf(max_height_deviation, 0.01),
                 "finish_time_s": float(race.call("get_race_time")),
                 "finish_triggered": true,
                 "wheel_contacts_at_finish": int(final_telemetry.get("wheel_contacts", 0))
@@ -163,22 +163,22 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
         if off_track_frames > 180:
             race.queue_free()
             await process_frame
-            return {"vehicle": vehicle_id, "passed": false, "reason": "Vehicle stayed more than 12m from centreline for 3 seconds.", "progress_m": round(progress - start_progress, 1), "max_lateral_error_m": round(max_lateral_error, 2)}
+            return {"vehicle": vehicle_id, "passed": false, "reason": "Vehicle stayed more than 12m from centreline for 3 seconds.", "progress_m": snappedf(progress - start_progress, 0.1), "max_lateral_error_m": snappedf(max_lateral_error, 0.01)}
         if stalled_frames > 60 * 30:
             race.queue_free()
             await process_frame
-            return {"vehicle": vehicle_id, "passed": false, "reason": "Vehicle made no route progress for 30 seconds.", "progress_m": round(progress - start_progress, 1), "max_lateral_error_m": round(max_lateral_error, 2)}
+            return {"vehicle": vehicle_id, "passed": false, "reason": "Vehicle made no route progress for 30 seconds.", "progress_m": snappedf(progress - start_progress, 0.1), "max_lateral_error_m": snappedf(max_lateral_error, 0.01)}
         if height_deviation > 12.0 and off_track_frames > 60:
             race.queue_free()
             await process_frame
-            return {"vehicle": vehicle_id, "passed": false, "reason": "Vehicle left the road and fell away from the route.", "progress_m": round(progress - start_progress, 1), "max_height_deviation_m": round(max_height_deviation, 2)}
+            return {"vehicle": vehicle_id, "passed": false, "reason": "Vehicle left the road and fell away from the route.", "progress_m": snappedf(progress - start_progress, 0.1), "max_height_deviation_m": snappedf(max_height_deviation, 0.01)}
 
         frames += 1
         await physics_frame
 
     race.queue_free()
     await process_frame
-    return {"vehicle": vehicle_id, "passed": false, "reason": "Full-route drive timed out.", "progress_m": round(progress - start_progress, 1), "max_lateral_error_m": round(max_lateral_error, 2)}
+    return {"vehicle": vehicle_id, "passed": false, "reason": "Full-route drive timed out.", "progress_m": snappedf(progress - start_progress, 0.1), "max_lateral_error_m": snappedf(max_lateral_error, 0.01)}
 
 func _fail(message: String) -> void:
     push_error(message)
