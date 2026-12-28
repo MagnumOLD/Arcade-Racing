@@ -83,6 +83,32 @@ func _run() -> void:
         track.queue_free()
         return
     var space := world.direct_space_state
+    var start_query := PhysicsRayQueryParameters3D.create(start.global_position + Vector3.UP * 15.0, start.global_position - Vector3.UP * 15.0, 1)
+    var start_hit := space.intersect_ray(start_query)
+    if start_hit.is_empty():
+        _fail("RaceStart marker is not over road collision.")
+        track.queue_free()
+        return
+    var start_height_error := absf(float(start_hit["position"].y) - start.global_position.y)
+    if start_height_error > 1.5:
+        _fail("RaceStart collision height mismatch %.2fm." % start_height_error)
+        track.queue_free()
+        return
+    print("GOLD_VALLEY_RACE_START_COLLISION_ERROR_M=%.3f" % start_height_error)
+
+    var finish_query := PhysicsRayQueryParameters3D.create(finish.global_position + Vector3.UP * 15.0, finish.global_position - Vector3.UP * 15.0, 1)
+    var finish_hit := space.intersect_ray(finish_query)
+    if finish_hit.is_empty():
+        _fail("RaceFinish marker is not over road collision.")
+        track.queue_free()
+        return
+    var finish_height_error := absf(float(finish_hit["position"].y) - finish.global_position.y)
+    if finish_height_error > 1.5:
+        _fail("RaceFinish collision height mismatch %.2fm." % finish_height_error)
+        track.queue_free()
+        return
+    print("GOLD_VALLEY_RACE_FINISH_COLLISION_ERROR_M=%.3f" % finish_height_error)
+
     var route_points: Array = data["points"]
     var early_start_indices := [0, 1, 2, 5, 10, 20, 30, 50, 75, 100]
     var first_valid_start_index := -1
