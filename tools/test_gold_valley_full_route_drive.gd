@@ -37,17 +37,29 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
 
     var race := packed.instantiate() as Node3D
     root.add_child(race)
-    for i in range(30):
-        await process_frame
-        if race.get_node_or_null("PlayerVehicle") != null:
+    for i in range(180):
+        await physics_frame
+        if race.get_node_or_null("PlayerVehicle") != null and race.get_node_or_null("GoldValleyRun") != null:
             break
 
     var vehicle := race.get_node_or_null("PlayerVehicle") as Node3D
     var track := race.get_node_or_null("GoldValleyRun") as Node3D
     if vehicle == null or track == null:
+        var child_names: Array[String] = []
+        for child in race.get_children():
+            child_names.append(child.name)
+        var configured_track_path := str(race.get("track_scene_path"))
         race.queue_free()
         await process_frame
-        return {"vehicle": vehicle_id, "passed": false, "reason": "Vehicle or GoldValleyRun node missing."}
+        return {
+            "vehicle": vehicle_id,
+            "passed": false,
+            "reason": "Vehicle or GoldValleyRun node missing.",
+            "vehicle_exists": vehicle != null,
+            "track_exists": track != null,
+            "track_scene_path": configured_track_path,
+            "race_children": child_names
+        }
 
     var path := track.get_node_or_null("RoadCenterline") as Path3D
     if path == null or path.curve == null:
