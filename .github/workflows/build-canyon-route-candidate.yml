@@ -10,6 +10,7 @@ on:
       - "tools/smoke_test_canyon03_game.gd"
       - "Main.tscn"
       - "project.godot"
+      - "game/scripts/game/game_session.gd"
       - "tools/build_cttouged_candidate.gd"
       - "tools/build_canyon03_procedural_ground.py"
       - "tools/validate_cttouged_candidate.gd"
