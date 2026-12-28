@@ -68,6 +68,7 @@ jobs:
           grep -q 'GOLD_VALLEY_GODOT_VALIDATION_PASS' validation-logs/gold-valley-validation.log
           test -s GoldValleyRun/GoldValleyCollisionBody.tscn
           test -s GoldValleyRun/GoldValleyGeometryInventory.json
+          test -s GoldValleyRun/GoldValleyRoadMeshData.json
 
       - name: Launch Gold Valley preview scene
         shell: bash
@@ -85,7 +86,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add GoldValleyRun/GoldValleyCollisionBody.tscn GoldValleyRun/GoldValleyGeometryInventory.json
+          git add GoldValleyRun/GoldValleyCollisionBody.tscn GoldValleyRun/GoldValleyGeometryInventory.json GoldValleyRun/GoldValleyRoadMeshData.json
           if ! git diff --cached --quiet; then
             git commit -m "Build Gold Valley collision scene and geometry inventory"
             git push origin HEAD:resource-preparation
@@ -100,5 +101,6 @@ jobs:
             validation-logs/
             GoldValleyRun/GoldValleyCollisionBody.tscn
             GoldValleyRun/GoldValleyGeometryInventory.json
+            GoldValleyRun/GoldValleyRoadMeshData.json
           if-no-files-found: warn
           retention-days: 14
