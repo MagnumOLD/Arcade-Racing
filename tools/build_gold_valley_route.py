@@ -23,6 +23,7 @@ GRID_M = 0.5
 SMOOTH_SIGMA_CELLS = 4.0
 SAMPLE_SPACING_M = 10.0
 OFFICIAL_LENGTH_M = 3.4 * 1609.344
+RACE_START_HEIGHT_OFFSET_M = 0.8
 
 NEIGHBORS = [
     (-1, -1, math.sqrt(2.0)), (-1, 0, 1.0), (-1, 1, math.sqrt(2.0)),
@@ -265,12 +266,14 @@ def main():
         "estimated_centerline_length_m": round(route_length_3d, 2),
         "race_start_index": race_start_index,
         "race_start_distance_m": round(race_start_distance, 2),
+        "race_start_height_offset_m": RACE_START_HEIGHT_OFFSET_M,
         "race_length_m": round(race_length_3d, 2),
         "official_reference_length_m": round(OFFICIAL_LENGTH_M, 2),
         "uniform_scale_candidate_to_match_reference": round(scale_candidate, 6),
         "scale_candidate_applied": False,
         "route_origin_position": points[0],
-        "race_start_position": points[race_start_index],
+        "race_start_surface_position": race_start_surface_position,
+        "race_start_position": race_start_position,
         "finish_position": points[-1],
         "checkpoint_count": len(checkpoints),
         "checkpoints": checkpoints,

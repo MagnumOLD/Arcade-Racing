@@ -63,7 +63,8 @@ func _run() -> void:
     var start := Marker3D.new()
     start.name = "RaceStart"
     var race_start_index := clampi(int(parsed["race_start_index"]), 1, points.size() - 2)
-    start.position = points[race_start_index]
+    var start_position: Array = parsed["race_start_position"]
+    start.position = Vector3(float(start_position[0]), float(start_position[1]), float(start_position[2]))
     var start_tangent := points[race_start_index + 1] - points[race_start_index - 1]
     start.rotation.y = atan2(-start_tangent.x, -start_tangent.z)
     markers_root.add_child(start)
@@ -112,6 +113,7 @@ func _run() -> void:
     print("GOLD_VALLEY_ROUTE_SCENE_PASS")
     print("GOLD_VALLEY_ROUTE_SCENE_POINTS=%d" % points.size())
     print("GOLD_VALLEY_ROUTE_SCENE_CHECKPOINTS=%d" % checkpoint_data.size())
+    print("GOLD_VALLEY_ROUTE_SCENE_START_HEIGHT_OFFSET_M=%.2f" % float(parsed["race_start_height_offset_m"]))
     print("GOLD_VALLEY_ROUTE_SCENE_BAKED_LENGTH_M=%.2f" % baked_length)
     print("GOLD_VALLEY_ROUTE_SCENE_PATH=%s" % OUTPUT_PATH)
     route_root.free()
