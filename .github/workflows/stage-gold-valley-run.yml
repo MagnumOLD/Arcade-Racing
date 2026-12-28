@@ -137,7 +137,7 @@ jobs:
           if any(f.stat().st_size == 0 for f in glbs + pngs):
               raise SystemExit("At least one GLB or PNG is empty.")
           (target / "SOURCE_ARCHIVE_SHA256.txt").write_text(
-              f"archive={result[0]}\\nsha256={result[1]}\\n",
+              "archive=" + result[0] + chr(10) + "sha256=" + result[1] + chr(10),
               encoding="utf-8"
           )
           print(f"STAGED_PROJECT={target}")
