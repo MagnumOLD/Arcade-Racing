@@ -39,12 +39,9 @@ func receive_vehicle_impact(vehicle: Node) -> void:
 
     var launch_speed := clampf(impact_speed * impulse_scale, 2.0, 12.0)
     var upward_speed := clampf(impact_speed * upward_impulse_scale, 0.5, 2.2)
-    apply_central_impulse(
-        direction * mass * launch_speed
-        + Vector3.UP * mass * upward_speed
-    )
+    linear_velocity = direction * launch_speed + Vector3.UP * upward_speed
 
     var spin_axis := direction.cross(Vector3.UP).normalized()
     if spin_axis.length_squared() < 0.001:
         spin_axis = Vector3.RIGHT
-    apply_torque_impulse(spin_axis * mass * clampf(impact_speed * 0.16, 1.0, 7.0))
+    angular_velocity = spin_axis * clampf(impact_speed * 0.16, 1.0, 7.0)

@@ -95,6 +95,9 @@ func _test_impact(vehicle: VehicleController, prop: RigidBody3D) -> void:
     if bool(prop.get("freeze")):
         _failures.append("Prop did not become dynamic after a vehicle impact: " + prop.name)
         return
+    if prop.linear_velocity.length() < 0.1:
+        _failures.append("Prop did not receive an immediate launch velocity: " + prop.name)
+        return
     await physics_frame
     if prop.linear_velocity.length() < 0.1:
         _failures.append("Prop did not receive an impulse after a vehicle impact: " + prop.name)
