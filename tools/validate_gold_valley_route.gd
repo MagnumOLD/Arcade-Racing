@@ -24,13 +24,14 @@ func _run() -> void:
         return
     var route_root := route_packed.instantiate()
     var path := route_root.get_node_or_null("RoadCenterline") as Path3D
-    var start := route_root.get_node_or_null("RaceStart") as Marker3D
-    var finish := route_root.get_node_or_null("RaceFinish") as Marker3D
-    var checkpoints := route_root.get_node_or_null("Checkpoints") as Node3D
+    var markers_root := route_root.get_node_or_null("Route_Markers") as Node3D
+    var start := markers_root.get_node_or_null("RaceStart") as Marker3D if markers_root != null else null
+    var finish := markers_root.get_node_or_null("RaceFinish") as Marker3D if markers_root != null else null
+    var checkpoints := markers_root.get_node_or_null("Checkpoints") as Node3D if markers_root != null else null
     if path == null or path.curve == null:
         _fail("Route scene has no Path3D/Curve3D.")
         return
-    if start == null or finish == null or checkpoints == null:
+    if markers_root == null or start == null or finish == null or checkpoints == null:
         _fail("Route scene is missing start, finish or checkpoint nodes.")
         return
 
