@@ -2,8 +2,8 @@ extends RigidBody3D
 
 @export var prop_kind: StringName = &"sign"
 @export var minimum_impact_speed_mps: float = 3.2
-@export var impulse_scale: float = 0.42
-@export var upward_impulse_scale: float = 0.075
+@export var impulse_scale: float = 0.95
+@export var upward_impulse_scale: float = 0.11
 
 var _has_been_hit: bool = false
 
@@ -37,11 +37,11 @@ func receive_vehicle_impact(vehicle: Node) -> void:
     if horizontal_velocity.length_squared() > 0.0001:
         direction = (direction * 0.65 + horizontal_velocity.normalized() * 0.35).normalized()
 
-    var launch_speed := clampf(impact_speed * impulse_scale, 2.0, 12.0)
-    var upward_speed := clampf(impact_speed * upward_impulse_scale, 0.5, 2.2)
+    var launch_speed := clampf(impact_speed * impulse_scale, 2.5, 16.0)
+    var upward_speed := clampf(impact_speed * upward_impulse_scale, 0.65, 3.0)
     linear_velocity = direction * launch_speed + Vector3.UP * upward_speed
 
     var spin_axis := direction.cross(Vector3.UP).normalized()
     if spin_axis.length_squared() < 0.001:
         spin_axis = Vector3.RIGHT
-    angular_velocity = spin_axis * clampf(impact_speed * 0.16, 1.0, 7.0)
+    angular_velocity = spin_axis * clampf(impact_speed * 0.26, 1.5, 9.0)
