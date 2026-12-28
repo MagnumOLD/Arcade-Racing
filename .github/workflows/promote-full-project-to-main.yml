@@ -1,0 +1,82 @@
+name: Promote complete Godot project to main
+
+on:
+  push:
+    branches: [resource-preparation]
+    paths:
+      - ".github/workflows/promote-full-project-to-main.yml"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout resource-preparation
+        uses: actions/checkout@v4
+        with:
+          ref: resource-preparation
+          path: source-branch
+
+      - name: Checkout current main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-project
+          fetch-depth: 0
+
+      - name: Download assembled editor project artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: arcade-racing-godot-editor-project
+          path: downloaded-artifact
+          repository: MagnumOLD/Arcade-Racing
+          run-id: 52396270602
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Unpack and verify complete project
+        shell: bash
+        run: |
+          set -euo pipefail
+          outer=$(find downloaded-artifact -maxdepth 1 -type f -name '*.zip' -print -quit)
+          test -n "$outer"
+          mkdir outer-unpacked
+          unzip -q "$outer" -d outer-unpacked
+          inner=$(find outer-unpacked -type f -name 'Arcade-Racing-Godot-Project.zip' -print -quit)
+          test -n "$inner"
+          mkdir project-unpacked
+          unzip -q "$inner" -d project-unpacked
+          test -f project-unpacked/project.godot
+          test -f project-unpacked/GoldValleyRun/GoldValleyRaceTrack.tscn
+          test -f project-unpacked/game/scenes/main_menu.tscn
+          test -f project-unpacked/assets/vehicles/mazda_rx7/RX7.glb
+          test -f project-unpacked/assets/vehicles/dodge_challenger/Challenger.glb
+          test -d project-unpacked/Canyon03
+          count=$(find project-unpacked -type f | wc -l)
+          echo "Verified project files: $count"
+          test "$count" -gt 800
+          find project-unpacked -type d \( -name .godot -o -name __pycache__ \) -prune -exec rm -rf {} +
+          find project-unpacked -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
+
+      - name: Replace main contents with complete project
+        shell: bash
+        run: |
+          set -euo pipefail
+          rsync -a --delete --exclude='.git/' --exclude='.github/' project-unpacked/ main-project/
+          mkdir -p main-project/.github
+          rm -rf main-project/.github/workflows
+          cp -a source-branch/.github/workflows main-project/.github/
+          cd main-project
+          git add -A
+          git add -f export_presets.cfg
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then
+            echo "No changes to promote."
+            exit 0
+          fi
+          git commit -m "Promote complete Godot project to main"
+          git push origin HEAD:main
