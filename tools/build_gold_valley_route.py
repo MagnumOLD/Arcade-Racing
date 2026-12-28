@@ -226,23 +226,27 @@ def main():
     skeleton, endpoints = build_skeleton(mask)
     _, _, path_xz, raw_length = choose_main_route(skeleton, endpoints)
     triangle_index = build_triangle_index(meshes)
-    points, distances, route_length, materials_used = resample_route(path_xz, triangle_index)
+    points, plan_distances, plan_length, materials_used = resample_route(path_xz, triangle_index)
+    point_array = np.asarray(points, dtype=np.float64)
+    segment_lengths_3d = np.linalg.norm(np.diff(point_array, axis=0), axis=1)
+    distances_3d = np.concatenate(([0.0], np.cumsum(segment_lengths_3d)))
+    route_length_3d = float(distances_3d[-1])
 
     checkpoints = []
     checkpoint_distance = 500.0
     checkpoint_index = 1
-    while checkpoint_distance < route_length - 100.0:
+    while checkpoint_distance < route_length_3d - 100.0:
         checkpoints.append(
             {
                 "id": checkpoint_index,
                 "distance_m": round(checkpoint_distance, 1),
-                "position": interpolate_point(points, distances, checkpoint_distance),
+                "position": interpolate_point(points, distances_3d, checkpoint_distance),
             }
         )
         checkpoint_index += 1
         checkpoint_distance += 500.0
 
-    scale_candidate = OFFICIAL_LENGTH_M / route_length
+    scale_candidate = OFFICIAL_LENGTH_M / route_length_3d
     output = {
         "track": "Gold Valley Run",
         "source": "Gold Valley Run GTA V conversion of the NFS Carbon canyon sprint",
@@ -251,7 +255,8 @@ def main():
         "smoothing_sigma_m": GRID_M * SMOOTH_SIGMA_CELLS,
         "sample_spacing_m": SAMPLE_SPACING_M,
         "raw_skeleton_length_m": round(raw_length, 2),
-        "estimated_centerline_length_m": round(route_length, 2),
+        "estimated_plan_length_m": round(plan_length, 2),
+        "estimated_centerline_length_m": round(route_length_3d, 2),
         "official_reference_length_m": round(OFFICIAL_LENGTH_M, 2),
         "uniform_scale_candidate_to_match_reference": round(scale_candidate, 6),
         "scale_candidate_applied": False,
@@ -266,7 +271,8 @@ def main():
 
     print("GOLD_VALLEY_ROUTE_DATA_PASS")
     print(f"GOLD_VALLEY_ROUTE_POINTS={len(points)}")
-    print(f"GOLD_VALLEY_ROUTE_LENGTH_M={route_length:.2f}")
+    print(f"GOLD_VALLEY_ROUTE_PLAN_LENGTH_M={plan_length:.2f}")
+    print(f"GOLD_VALLEY_ROUTE_LENGTH_3D_M={route_length_3d:.2f}")
     print(f"GOLD_VALLEY_ROUTE_OFFICIAL_REFERENCE_M={OFFICIAL_LENGTH_M:.2f}")
     print(f"GOLD_VALLEY_ROUTE_SCALE_CANDIDATE={scale_candidate:.6f}")
     print(f"GOLD_VALLEY_ROUTE_CHECKPOINTS={len(checkpoints)}")
