@@ -42,13 +42,17 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
         if race.get_node_or_null("PlayerVehicle") != null and race.get_node_or_null("GoldValleyRun") != null:
             break
 
-    var vehicle := race.get_node_or_null("PlayerVehicle") as Node3D
-    var track := race.get_node_or_null("GoldValleyRun") as Node3D
+    var vehicle := race.find_child(vehicle_id, true, false) as Node3D
+    var track := race.find_child("GoldValleyRun", true, false) as Node3D
     if vehicle == null or track == null:
         var child_names: Array[String] = []
         for child in race.get_children():
             child_names.append(child.name)
         var configured_track_path := str(race.get("track_scene_path"))
+        var track_class := "missing"
+        var track_candidate := race.find_child("GoldValleyRun", true, false)
+        if track_candidate != null:
+            track_class = track_candidate.get_class()
         race.queue_free()
         await process_frame
         return {
@@ -58,6 +62,7 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
             "vehicle_exists": vehicle != null,
             "track_exists": track != null,
             "track_scene_path": configured_track_path,
+            "track_class": track_class,
             "race_children": child_names
         }
 
