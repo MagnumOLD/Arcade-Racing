@@ -1,0 +1,66 @@
+name: Box asset transfer validation
+
+on:
+  push:
+    branches:
+      - resource-preparation
+    paths:
+      - ".github/workflows/box-asset-transfer-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  download-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Box token configuration
+        env:
+          BOX_ACCESS_TOKEN: ${{ secrets.BOX_ACCESS_TOKEN }}
+        run: |
+          if [[ -z "$BOX_ACCESS_TOKEN" ]]; then
+            echo "::error::Add BOX_ACCESS_TOKEN in repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+      - name: Download Box transfer package using authenticated API
+        shell: bash
+        env:
+          BOX_ACCESS_TOKEN: ${{ secrets.BOX_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Authorization: Bearer ${BOX_ACCESS_TOKEN}" \
+            "https://api.box.com/2.0/files/2681378243207/content" \
+            --output Arcade-Racing-Box-transfer-package.zip
+          actual_size="$(stat -c '%s' Arcade-Racing-Box-transfer-package.zip)"
+          echo "Downloaded size: $actual_size bytes"
+          test "$actual_size" -eq 13956232
+      - name: Verify ZIP integrity and inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -t Arcade-Racing-Box-transfer-package.zip
+          echo "=== Archive inventory ==="
+          unzip -Z1 Arcade-Racing-Box-transfer-package.zip | tee archive-inventory.txt
+          python - <<'PY'
+          import zipfile
+          archive = "Arcade-Racing-Box-transfer-package.zip"
+          with zipfile.ZipFile(archive) as zf:
+              bad = zf.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt archive member: {bad}")
+              files = [n for n in zf.namelist() if not n.endswith("/")]
+              if not files:
+                  raise SystemExit("Archive is empty")
+              print(f"Verified {len(files)} files; uncompressed size: {sum(i.file_size for i in zf.infolist())} bytes")
+          PY
+      - name: Preserve downloaded package as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-racing-box-transfer-package
+          path: Arcade-Racing-Box-transfer-package.zip
+          if-no-files-found: error
+          retention-days: 7
+
+# Re-run after BOX_ACCESS_TOKEN was added to repository secrets.

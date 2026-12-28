@@ -1,0 +1,128 @@
+name: Godot 4.8 canyon COLLADA import validation
+
+on:
+  push:
+    branches:
+      - resource-preparation
+    paths:
+      - 'tools/godot_canyon_import_check.gd'
+      - 'tools/normalize_canyon_dae_texture_paths.py'
+      - 'tools/canyon_candidate_preview/**'
+      - '.github/workflows/godot-canyon-import-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: godot-canyon-import-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  import-canyon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout resource-preparation
+        uses: actions/checkout@v4
+        with:
+          ref: resource-preparation
+
+      - name: Download recovered canyon asset artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nfsc-canyon-touge
+          path: /tmp/canyon-artifact
+          repository: MagnumOLD/Arcade-Racing
+          run-id: 51918579507
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Prepare isolated Godot test project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/canyon-test
+          cp -a /tmp/canyon-artifact/nfsc-canyon-touge/nfsc /tmp/canyon-test/
+          cp tools/godot_canyon_import_check.gd /tmp/canyon-test/validate_canyon.gd
+          cp tools/canyon_candidate_preview/* /tmp/canyon-test/
+          cat > /tmp/canyon-test/project.godot <<'EOF'
+          config_version=5
+          [application]
+          config/name="Arcade Racing Canyon Import Test"
+          run/main_scene="res://CTTOUGEA_roads_candidate.tscn"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+          test "$(find /tmp/canyon-test/nfsc/Assets/Meshes -maxdepth 1 -name '*.dae' | wc -l)" -eq 38
+          python3 tools/normalize_canyon_dae_texture_paths.py \
+            --mesh-dir /tmp/canyon-test/nfsc/Assets/Meshes \
+            --texture-dir /tmp/canyon-test/nfsc/Assets/Textures
+
+      - name: Download Godot 4.8 stable
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip \
+            -o /tmp/godot.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --version
+
+      - name: Import all canyon COLLADA assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p validation-logs
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --editor --path /tmp/canyon-test --quit \
+            2>&1 | tee validation-logs/editor-import.log
+
+      - name: Instantiate and inspect all 38 DAE scenes
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path /tmp/canyon-test --script res://validate_canyon.gd \
+            2>&1 | tee validation-logs/scene-inspection.log
+          grep -q 'CANYON_DAE_IMPORT_SUMMARY=' validation-logs/scene-inspection.log
+          if grep -q 'ERROR: Failed loading resource' validation-logs/editor-import.log; then
+            echo 'Missing Godot resource detected during import' >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          log = Path('validation-logs/scene-inspection.log').read_text(encoding='utf-8')
+          line = next(x for x in log.splitlines() if 'CANYON_DAE_IMPORT_SUMMARY={' in x)
+          report = json.loads(line.split('CANYON_DAE_IMPORT_SUMMARY=', 1)[1])
+          assert report['dae_files_found'] == 38
+          assert report['dae_scenes_loaded'] == 38
+          assert len(report['candidate_scenes']) == 2
+          assert [x['mesh_nodes'] for x in report['candidate_scenes']] == [4, 2]
+          assert not report['failures'], report['failures']
+          surfaces = sum(x['surfaces'] for x in report['results'])
+          uv = sum(x['uv_surfaces'] for x in report['results'])
+          normals = sum(x['normal_surfaces'] for x in report['results'])
+          assert surfaces == uv == normals, (surfaces, uv, normals)
+          print(f"PASS: {surfaces} surfaces have UV and normals; candidate scenes: {report['candidate_scenes']}")
+          PY
+
+      - name: Launch CTTOUGEA candidate road scene
+        shell: bash
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path /tmp/canyon-test --quit-after 3 \
+            2>&1 | tee validation-logs/candidate-scene-launch.log
+
+      - name: Upload import reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-4.8-canyon-import-report
+          path: validation-logs/
+          if-no-files-found: warn
+          retention-days: 14

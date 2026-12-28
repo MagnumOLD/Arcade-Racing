@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 5.0.1 Release Candidate commit date:2025-11-25, commit time:07:58, hash:e90b888722ce</authoring_tool>
+    </contributor>
+    <created>2026-03-10T03:22:58</created>
+    <modified>2026-03-10T03:22:58</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="SGN_SIGNBACKSIDE_02_D-effect">
+      <profile_COMMON>
+        <newparam sid="_x56598631_SGN_SIGNBACKSIDE_02_D_dds-surface">
+          <surface type="2D">
+            <init_from>_x56598631_SGN_SIGNBACKSIDE_02_D_dds</init_from>
+          </surface>
+        </newparam>
+        <newparam sid="_x56598631_SGN_SIGNBACKSIDE_02_D_dds-sampler">
+          <sampler2D>
+            <source>_x56598631_SGN_SIGNBACKSIDE_02_D_dds-surface</source>
+          </sampler2D>
+        </newparam>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <texture texture="_x56598631_SGN_SIGNBACKSIDE_02_D_dds-sampler" texcoord="XSS_PICNICAREA_1B_00.008"/>
+            </diffuse>
+            <index_of_refraction>
+              <float sid="ior">1.5</float>
+            </index_of_refraction>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="SGN_PICNICAREA_01_D-effect">
+      <profile_COMMON>
+        <newparam sid="_x29568A98_SGN_PICNICAREA_01_D-surface">
+          <surface type="2D">
+            <init_from>_x29568A98_SGN_PICNICAREA_01_D</init_from>
+          </surface>
+        </newparam>
+        <newparam sid="_x29568A98_SGN_PICNICAREA_01_D-sampler">
+          <sampler2D>
+            <source>_x29568A98_SGN_PICNICAREA_01_D-surface</source>
+          </sampler2D>
+        </newparam>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <texture texture="_x29568A98_SGN_PICNICAREA_01_D-sampler" texcoord="XSS_PICNICAREA_1B_00.008"/>
+            </diffuse>
+            <index_of_refraction>
+              <float sid="ior">1.5</float>
+            </index_of_refraction>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="SGN_SIGNPOSTS_01_D-effect">
+      <profile_COMMON>
+        <newparam sid="_x71B4C3B3_SGN_SIGNPOSTS_01_D_dds-surface">
+          <surface type="2D">
+            <init_from>_x71B4C3B3_SGN_SIGNPOSTS_01_D_dds</init_from>
+          </surface>
+        </newparam>
+        <newparam sid="_x71B4C3B3_SGN_SIGNPOSTS_01_D_dds-sampler">
+          <sampler2D>
+            <source>_x71B4C3B3_SGN_SIGNPOSTS_01_D_dds-surface</source>
+          </sampler2D>
+        </newparam>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <texture texture="_x71B4C3B3_SGN_SIGNPOSTS_01_D_dds-sampler" texcoord="XSS_PICNICAREA_1B_00.008"/>
+            </diffuse>
+            <index_of_refraction>
+              <float sid="ior">1.5</float>
+            </index_of_refraction>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images>
+    <image id="_x29568A98_SGN_PICNICAREA_01_D" name="_x29568A98_SGN_PICNICAREA_01_D">
+      <init_from>../Textures/SGN_PICNICAREA_01_D.dds</init_from>
+    </image>
+    <image id="_x56598631_SGN_SIGNBACKSIDE_02_D_dds" name="_x56598631_SGN_SIGNBACKSIDE_02_D_dds">
+      <init_from>../Textures/SGN_SIGNBACKSIDE_02_D.dds</init_from>
+    </image>
+    <image id="_x71B4C3B3_SGN_SIGNPOSTS_01_D_dds" name="_x71B4C3B3_SGN_SIGNPOSTS_01_D_dds">
+      <init_from>../Textures/SGN_SIGNPOSTS_01_D.dds</init_from>
+    </image>
+  </library_images>
+  <library_materials>
+    <material id="SGN_SIGNBACKSIDE_02_D-material" name="SGN_SIGNBACKSIDE_02_D">
+      <instance_effect url="#SGN_SIGNBACKSIDE_02_D-effect"/>
+    </material>
+    <material id="SGN_PICNICAREA_01_D-material" name="SGN_PICNICAREA_01_D">
+      <instance_effect url="#SGN_PICNICAREA_01_D-effect"/>
+    </material>
+    <material id="SGN_SIGNPOSTS_01_D-material" name="SGN_SIGNPOSTS_01_D">
+      <instance_effect url="#SGN_SIGNPOSTS_01_D-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="XSS_PICNICAREA_1B_00_003-mesh" name="XSS_PICNICAREA_1B_00.003">
+      <mesh>
+        <source id="XSS_PICNICAREA_1B_00_003-mesh-positions">
+          <float_array id="XSS_PICNICAREA_1B_00_003-mesh-positions-array" count="150">4.97326e-7 -0.01568597 0.3804381 -0.8237305 -0.01568597 1.218186 4.97326e-7 -0.01568597 2.027858 4.97326e-7 -0.01568597 2.027858 0.8237305 -0.01568597 1.19011 4.97326e-7 -0.01568597 0.3804381 4.97326e-7 -0.01568597 0.3804381 4.97326e-7 -0.07757598 0.3806112 -0.8237305 -0.07757598 1.218359 -0.8237305 -0.07757598 1.218359 -0.8237305 -0.01568597 1.218186 4.97326e-7 -0.01568597 0.3804381 -0.8237305 -0.01568597 1.218186 -0.8237305 -0.07757598 1.218359 4.97326e-7 -0.07757598 2.02803 4.97326e-7 -0.07757598 2.02803 4.97326e-7 -0.01568597 2.027858 -0.8237305 -0.01568597 1.218186 4.97326e-7 -0.01568597 2.027858 4.97326e-7 -0.07757598 2.02803 0.8237305 -0.07757598 1.190283 0.8237305 -0.07757598 1.190283 0.8237305 -0.01568597 1.19011 4.97326e-7 -0.01568597 2.027858 0.8237305 -0.01568597 1.19011 0.8237305 -0.07757598 1.190283 4.97326e-7 -0.07757598 0.3806112 4.97326e-7 -0.01568597 0.3804381 4.97326e-7 -0.07757598 0.3806112 0.8237305 -0.07757598 1.190283 4.97326e-7 -0.07757598 2.02803 -0.8237305 -0.07757598 1.218359 -0.003417491 0.07757598 -2.028031 -0.08398449 -0.007384955 -2.02803 -0.08398449 -0.007384955 1.092964 -0.08398449 -0.007384955 1.092964 -0.003417491 0.07757598 1.092964 -0.003417491 0.07757598 -2.028031 0.0815435 -0.002990961 -2.02803 -0.003417491 0.07757598 -2.028031 -0.003417491 0.07757598 1.092964 -0.003417491 0.07757598 1.092964 0.0815435 -0.002990961 1.092964 0.0815435 -0.002990961 -2.02803 0.0815435 -0.002990961 -2.02803 0.0815435 -0.002990961 1.092964 -0.08398449 -0.007384955 1.092964 -0.08398449 -0.007384955 1.092964 -0.08398449 -0.007384955 -2.02803 0.0815435 -0.002990961 -2.02803</float_array>
+          <technique_common>
+            <accessor source="#XSS_PICNICAREA_1B_00_003-mesh-positions-array" count="50" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="XSS_PICNICAREA_1B_00_003-mesh-normals">
+          <float_array id="XSS_PICNICAREA_1B_00_003-mesh-normals-array" count="60">0 1 0 -0.7130456 -0.001960754 -0.701115 -0.7130455 -0.001960754 -0.701115 -0.7009928 0.001994431 0.7131656 -0.7009934 0.001983582 0.713165 0.7130457 0.001950085 0.701115 0.713046 0.001960754 0.7011145 0.7009937 -0.001994431 -0.7131648 0.7009937 -0.001994431 -0.7131646 0 -1 0 -0.7256217 0.688094 0 0.9336791 -0.358111 -4.6362e-5 0.688094 0.7256216 0 0.9336791 -0.358111 -4.43456e-5 0.9336791 -0.3581111 -4.88758e-6 0.9336533 -0.3581781 7.47365e-5 0.9336533 -0.3581781 -4.41319e-5 0.02653598 -0.9996479 0 0.02653598 -0.9996479 0 0.9336534 -0.3581781 5.49145e-5</float_array>
+          <technique_common>
+            <accessor source="#XSS_PICNICAREA_1B_00_003-mesh-normals-array" count="20" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="XSS_PICNICAREA_1B_00_003-mesh-map-0">
+          <float_array id="XSS_PICNICAREA_1B_00_003-mesh-map-0-array" count="108">0 0 0 1 1 1 1 1 1 0 0 0 0 0.517578 0 0.482422 1 0.482422 1 0.482422 1 0.517578 0 0.517578 0 0.517578 0 0.482422 1 0.482422 1 0.482422 1 0.517578 0 0.517578 0 0.517578 0 0.482422 1 0.482422 1 0.482422 1 0.517578 0 0.517578 0 0.517578 0 0.482422 1 0.482422 1 0.482422 1 0.517578 0 0.517578 0.998047 0.998047 0 1 0.001952946 0.001952946 0.001952946 0.001952946 1 0 0.998047 0.998047 0.458984 5.908203 0.234375 5.908203 0.234375 0 0.005858957 0 0.234375 0 0.234375 5.908203 0.234375 5.908203 0.005858957 5.908203 0.005858957 0 0.46875 6.246094 0.46875 0 0 0 0 0 0 6.246094 0.46875 6.246094 0.234375 0 0.458984 0 0.458984 5.908203</float_array>
+          <technique_common>
+            <accessor source="#XSS_PICNICAREA_1B_00_003-mesh-map-0-array" count="54" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="XSS_PICNICAREA_1B_00_003-mesh-colors-XSS_PICNICAREA_1B_00.009" name="XSS_PICNICAREA_1B_00.009">
+          <float_array id="XSS_PICNICAREA_1B_00_003-mesh-colors-XSS_PICNICAREA_1B_00.009-array" count="216">0.1254902 0.1490196 0.172549 1 0.1803922 0.2156863 0.2431373 1 0.2901961 0.3490196 0.3960784 1 0.2901961 0.3490196 0.3960784 1 0.172549 0.2078431 0.2352941 1 0.1254902 0.1490196 0.172549 1 0.06274509 0.07450979 0.0862745 1 0.06274509 0.07450979 0.09019607 1 0.03921568 0.04705882 0.05882352 1 0.03921568 0.04705882 0.05882352 1 0.03921568 0.04705882 0.05882352 1 0.06274509 0.07450979 0.0862745 1 0.2941176 0.3490196 0.3960784 1 0.2941176 0.3529412 0.4 1 0.4705882 0.5607843 0.6313726 1 0.4705882 0.5607843 0.6313726 1 0.4666666 0.5529412 0.6235294 1 0.2941176 0.3490196 0.3960784 1 0.4784314 0.5647059 0.6352941 1 0.4823529 0.5686275 0.6431373 1 0.3137255 0.3686274 0.4196078 1 0.3137255 0.3686274 0.4196078 1 0.3137255 0.3647059 0.4156863 1 0.4784314 0.5647059 0.6352941 1 0.03921568 0.04705882 0.05882352 1 0.03921568 0.04705882 0.05882352 1 0.06274509 0.07450979 0.0862745 1 0.06274509 0.07450979 0.0862745 1 0.05882352 0.07058823 0.0862745 1 0.03921568 0.04705882 0.05882352 1 0.4627451 0.5490196 0.6196079 1 0.2980392 0.3529412 0.4 1 0.2352941 0.2784314 0.317647 1 0.2352941 0.2784314 0.317647 1 0.2901961 0.345098 0.3882353 1 0.4627451 0.5490196 0.6196079 1 0.02352941 0.02745097 0.03529411 1 0.02352941 0.02745097 0.03529411 1 0.2901961 0.3411765 0.3882353 1 0.2 0.2392157 0.2745098 1 0.2901961 0.3411765 0.3882353 1 0.02352941 0.02745097 0.03529411 1 0.02352941 0.02745097 0.03529411 1 0.02352941 0.02745097 0.03529411 1 0.2 0.2392157 0.2745098 1 0.2 0.2392157 0.2745098 1 0.02352941 0.02745097 0.03529411 1 0.02352941 0.02745097 0.03529411 1 0.02352941 0.02745097 0.03529411 1 0.2 0.2392157 0.2745098 1 0.2 0.2392157 0.2745098 1 0.2901961 0.3411765 0.3882353 1 0.2235294 0.2627451 0.2980392 1 0.02352941 0.02745097 0.03529411 1</float_array>
+          <technique_common>
+            <accessor source="#XSS_PICNICAREA_1B_00_003-mesh-colors-XSS_PICNICAREA_1B_00.009-array" count="54" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="XSS_PICNICAREA_1B_00_003-mesh-vertices">
+          <input semantic="POSITION" source="#XSS_PICNICAREA_1B_00_003-mesh-positions"/>
+        </vertices>
+        <triangles material="SGN_SIGNBACKSIDE_02_D-material" count="10">
+          <input semantic="VERTEX" source="#XSS_PICNICAREA_1B_00_003-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#XSS_PICNICAREA_1B_00_003-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#XSS_PICNICAREA_1B_00_003-mesh-map-0" offset="2" set="0"/>
+          <input semantic="COLOR" source="#XSS_PICNICAREA_1B_00_003-mesh-colors-XSS_PICNICAREA_1B_00.009" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 3 0 3 3 4 0 4 4 5 0 5 5 6 1 6 6 7 1 7 7 8 1 8 8 9 2 9 9 10 2 10 10 11 2 11 11 12 3 12 12 13 3 13 13 14 3 14 14 15 4 15 15 16 4 16 16 17 4 17 17 18 5 18 18 19 5 19 19 20 5 20 20 21 6 21 21 22 6 22 22 23 6 23 23 24 7 24 24 25 7 25 25 26 7 26 26 26 8 27 27 27 8 28 28 24 8 29 29</p>
+        </triangles>
+        <triangles material="SGN_PICNICAREA_01_D-material" count="2">
+          <input semantic="VERTEX" source="#XSS_PICNICAREA_1B_00_003-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#XSS_PICNICAREA_1B_00_003-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#XSS_PICNICAREA_1B_00_003-mesh-map-0" offset="2" set="0"/>
+          <input semantic="COLOR" source="#XSS_PICNICAREA_1B_00_003-mesh-colors-XSS_PICNICAREA_1B_00.009" offset="3" set="0"/>
+          <p>30 9 30 30 31 9 31 31 28 9 32 32 28 9 33 33 29 9 34 34 30 9 35 35</p>
+        </triangles>
+        <triangles material="SGN_SIGNPOSTS_01_D-material" count="6">
+          <input semantic="VERTEX" source="#XSS_PICNICAREA_1B_00_003-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#XSS_PICNICAREA_1B_00_003-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#XSS_PICNICAREA_1B_00_003-mesh-map-0" offset="2" set="0"/>
+          <input semantic="COLOR" source="#XSS_PICNICAREA_1B_00_003-mesh-colors-XSS_PICNICAREA_1B_00.009" offset="3" set="0"/>
+          <p>35 10 36 36 36 10 37 37 37 10 38 38 38 11 39 39 39 12 40 40 40 12 41 41 41 12 42 42 42 13 43 43 43 14 44 44 44 15 45 45 45 16 46 46 46 17 47 47 47 18 48 48 48 18 49 49 49 19 50 50 32 10 51 51 33 10 52 52 34 10 53 53</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="XSS_PICNICAREA_1B_00_002-mesh" name="XSS_PICNICAREA_1B_00.002">
+      <mesh>
+        <source id="XSS_PICNICAREA_1B_00_002-mesh-positions">
+          <float_array id="XSS_PICNICAREA_1B_00_002-mesh-positions-array" count="150">4.97326e-7 -0.01568597 0.3804381 -0.8237305 -0.01568597 1.218186 4.97326e-7 -0.01568597 2.027858 4.97326e-7 -0.01568597 2.027858 0.8237305 -0.01568597 1.19011 4.97326e-7 -0.01568597 0.3804381 4.97326e-7 -0.01568597 0.3804381 4.97326e-7 -0.07757598 0.3806112 -0.8237305 -0.07757598 1.218359 -0.8237305 -0.07757598 1.218359 -0.8237305 -0.01568597 1.218186 4.97326e-7 -0.01568597 0.3804381 -0.8237305 -0.01568597 1.218186 -0.8237305 -0.07757598 1.218359 4.97326e-7 -0.07757598 2.02803 4.97326e-7 -0.07757598 2.02803 4.97326e-7 -0.01568597 2.027858 -0.8237305 -0.01568597 1.218186 4.97326e-7 -0.01568597 2.027858 4.97326e-7 -0.07757598 2.02803 0.8237305 -0.07757598 1.190283 0.8237305 -0.07757598 1.190283 0.8237305 -0.01568597 1.19011 4.97326e-7 -0.01568597 2.027858 0.8237305 -0.01568597 1.19011 0.8237305 -0.07757598 1.190283 4.97326e-7 -0.07757598 0.3806112 4.97326e-7 -0.01568597 0.3804381 4.97326e-7 -0.07757598 0.3806112 0.8237305 -0.07757598 1.190283 4.97326e-7 -0.07757598 2.02803 -0.8237305 -0.07757598 1.218359 -0.003417491 0.07757598 -2.028031 -0.08398449 -0.007384955 -2.02803 -0.08398449 -0.007384955 1.092964 -0.08398449 -0.007384955 1.092964 -0.003417491 0.07757598 1.092964 -0.003417491 0.07757598 -2.028031 0.0815435 -0.002990961 -2.02803 -0.003417491 0.07757598 -2.028031 -0.003417491 0.07757598 1.092964 -0.003417491 0.07757598 1.092964 0.0815435 -0.002990961 1.092964 0.0815435 -0.002990961 -2.02803 0.0815435 -0.002990961 -2.02803 0.0815435 -0.002990961 1.092964 -0.08398449 -0.007384955 1.092964 -0.08398449 -0.007384955 1.092964 -0.08398449 -0.007384955 -2.02803 0.0815435 -0.002990961 -2.02803</float_array>
+          <technique_common>
+            <accessor source="#XSS_PICNICAREA_1B_00_002-mesh-positions-array" count="50" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="XSS_PICNICAREA_1B_00_002-mesh-normals">
+          <float_array id="XSS_PICNICAREA_1B_00_002-mesh-normals-array" count="60">0 1 0 -0.7130456 -0.001960754 -0.701115 -0.7130455 -0.001960754 -0.701115 -0.7009928 0.001994431 0.7131656 -0.7009934 0.001983582 0.713165 0.7130457 0.001950085 0.701115 0.713046 0.001960754 0.7011145 0.7009937 -0.001994431 -0.7131648 0.7009937 -0.001994431 -0.7131646 0 -1 0 -0.7256217 0.688094 0 0.9336791 -0.358111 -4.6362e-5 0.688094 0.7256216 0 0.9336791 -0.358111 -4.43456e-5 0.9336791 -0.3581111 -4.88758e-6 0.9336533 -0.3581781 7.47365e-5 0.9336533 -0.3581781 -4.41319e-5 0.02653598 -0.9996479 0 0.02653598 -0.9996479 0 0.9336534 -0.3581781 5.49145e-5</float_array>
+          <technique_common>
+            <accessor source="#XSS_PICNICAREA_1B_00_002-mesh-normals-array" count="20" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="XSS_PICNICAREA_1B_00_002-mesh-map-0">
+          <float_array id="XSS_PICNICAREA_1B_00_002-mesh-map-0-array" count="108">0 0 0 1 1 1 1 1 1 0 0 0 0 0.517578 0 0.482422 1 0.482422 1 0.482422 1 0.517578 0 0.517578 0 0.517578 0 0.482422 1 0.482422 1 0.482422 1 0.517578 0 0.517578 0 0.517578 0 0.482422 1 0.482422 1 0.482422 1 0.517578 0 0.517578 0 0.517578 0 0.482422 1 0.482422 1 0.482422 1 0.517578 0 0.517578 0.998047 0.998047 0 1 0.001952946 0.001952946 0.001952946 0.001952946 1 0 0.998047 0.998047 0.458984 5.908203 0.234375 5.908203 0.234375 0 0.005858957 0 0.234375 0 0.234375 5.908203 0.234375 5.908203 0.005858957 5.908203 0.005858957 0 0.46875 6.246094 0.46875 0 0 0 0 0 0 6.246094 0.46875 6.246094 0.234375 0 0.458984 0 0.458984 5.908203</float_array>
+          <technique_common>
+            <accessor source="#XSS_PICNICAREA_1B_00_002-mesh-map-0-array" count="54" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="XSS_PICNICAREA_1B_00_002-mesh-colors-XSS_PICNICAREA_1B_00.009" name="XSS_PICNICAREA_1B_00.009">
+          <float_array id="XSS_PICNICAREA_1B_00_002-mesh-colors-XSS_PICNICAREA_1B_00.009-array" count="216">0.1254902 0.1490196 0.172549 1 0.1803922 0.2156863 0.2431373 1 0.2901961 0.3490196 0.3960784 1 0.2901961 0.3490196 0.3960784 1 0.172549 0.2078431 0.2352941 1 0.1254902 0.1490196 0.172549 1 0.06274509 0.07450979 0.0862745 1 0.06274509 0.07450979 0.09019607 1 0.03921568 0.04705882 0.05882352 1 0.03921568 0.04705882 0.05882352 1 0.03921568 0.04705882 0.05882352 1 0.06274509 0.07450979 0.0862745 1 0.2941176 0.3490196 0.3960784 1 0.2941176 0.3529412 0.4 1 0.4705882 0.5607843 0.6313726 1 0.4705882 0.5607843 0.6313726 1 0.4666666 0.5529412 0.6235294 1 0.2941176 0.3490196 0.3960784 1 0.4784314 0.5647059 0.6352941 1 0.4823529 0.5686275 0.6431373 1 0.3137255 0.3686274 0.4196078 1 0.3137255 0.3686274 0.4196078 1 0.3137255 0.3647059 0.4156863 1 0.4784314 0.5647059 0.6352941 1 0.03921568 0.04705882 0.05882352 1 0.03921568 0.04705882 0.05882352 1 0.06274509 0.07450979 0.0862745 1 0.06274509 0.07450979 0.0862745 1 0.05882352 0.07058823 0.0862745 1 0.03921568 0.04705882 0.05882352 1 0.4627451 0.5490196 0.6196079 1 0.2980392 0.3529412 0.4 1 0.2352941 0.2784314 0.317647 1 0.2352941 0.2784314 0.317647 1 0.2901961 0.345098 0.3882353 1 0.4627451 0.5490196 0.6196079 1 0.02352941 0.02745097 0.03529411 1 0.02352941 0.02745097 0.03529411 1 0.2901961 0.3411765 0.3882353 1 0.2 0.2392157 0.2745098 1 0.2901961 0.3411765 0.3882353 1 0.02352941 0.02745097 0.03529411 1 0.02352941 0.02745097 0.03529411 1 0.02352941 0.02745097 0.03529411 1 0.2 0.2392157 0.2745098 1 0.2 0.2392157 0.2745098 1 0.02352941 0.02745097 0.03529411 1 0.02352941 0.02745097 0.03529411 1 0.02352941 0.02745097 0.03529411 1 0.2 0.2392157 0.2745098 1 0.2 0.2392157 0.2745098 1 0.2901961 0.3411765 0.3882353 1 0.2235294 0.2627451 0.2980392 1 0.02352941 0.02745097 0.03529411 1</float_array>
+          <technique_common>
+            <accessor source="#XSS_PICNICAREA_1B_00_002-mesh-colors-XSS_PICNICAREA_1B_00.009-array" count="54" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="XSS_PICNICAREA_1B_00_002-mesh-vertices">
+          <input semantic="POSITION" source="#XSS_PICNICAREA_1B_00_002-mesh-positions"/>
+        </vertices>
+        <triangles material="SGN_SIGNBACKSIDE_02_D-material" count="10">
+          <input semantic="VERTEX" source="#XSS_PICNICAREA_1B_00_002-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#XSS_PICNICAREA_1B_00_002-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#XSS_PICNICAREA_1B_00_002-mesh-map-0" offset="2" set="0"/>
+          <input semantic="COLOR" source="#XSS_PICNICAREA_1B_00_002-mesh-colors-XSS_PICNICAREA_1B_00.009" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 3 0 3 3 4 0 4 4 5 0 5 5 6 1 6 6 7 1 7 7 8 1 8 8 9 2 9 9 10 2 10 10 11 2 11 11 12 3 12 12 13 3 13 13 14 3 14 14 15 4 15 15 16 4 16 16 17 4 17 17 18 5 18 18 19 5 19 19 20 5 20 20 21 6 21 21 22 6 22 22 23 6 23 23 24 7 24 24 25 7 25 25 26 7 26 26 26 8 27 27 27 8 28 28 24 8 29 29</p>
+        </triangles>
+        <triangles material="SGN_PICNICAREA_01_D-material" count="2">
+          <input semantic="VERTEX" source="#XSS_PICNICAREA_1B_00_002-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#XSS_PICNICAREA_1B_00_002-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#XSS_PICNICAREA_1B_00_002-mesh-map-0" offset="2" set="0"/>
+          <input semantic="COLOR" source="#XSS_PICNICAREA_1B_00_002-mesh-colors-XSS_PICNICAREA_1B_00.009" offset="3" set="0"/>
+          <p>30 9 30 30 31 9 31 31 28 9 32 32 28 9 33 33 29 9 34 34 30 9 35 35</p>
+        </triangles>
+        <triangles material="SGN_SIGNPOSTS_01_D-material" count="6">
+          <input semantic="VERTEX" source="#XSS_PICNICAREA_1B_00_002-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#XSS_PICNICAREA_1B_00_002-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#XSS_PICNICAREA_1B_00_002-mesh-map-0" offset="2" set="0"/>
+          <input semantic="COLOR" source="#XSS_PICNICAREA_1B_00_002-mesh-colors-XSS_PICNICAREA_1B_00.009" offset="3" set="0"/>
+          <p>35 10 36 36 36 10 37 37 37 10 38 38 38 11 39 39 39 12 40 40 40 12 41 41 41 12 42 42 42 13 43 43 43 14 44 44 44 15 45 45 45 16 46 46 46 17 47 47 47 18 48 48 48 18 49 49 49 19 50 50 32 10 51 51 33 10 52 52 34 10 53 53</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="base00" name="base00" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <node id="nulldetail4" name="nulldetail4" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        </node>
+        <node id="start01" name="start01" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+          <node id="XSS_PICNICAREA_1B_00_a30" name="XSS_PICNICAREA_1B_00_a30" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#XSS_PICNICAREA_1B_00_002-mesh" name="XSS_PICNICAREA_1B_00_a30">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="SGN_SIGNBACKSIDE_02_D-material" target="#SGN_SIGNBACKSIDE_02_D-material">
+                    <bind_vertex_input semantic="XSS_PICNICAREA_1B_00.008" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="SGN_PICNICAREA_01_D-material" target="#SGN_PICNICAREA_01_D-material">
+                    <bind_vertex_input semantic="XSS_PICNICAREA_1B_00.008" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="SGN_SIGNPOSTS_01_D-material" target="#SGN_SIGNPOSTS_01_D-material">
+                    <bind_vertex_input semantic="XSS_PICNICAREA_1B_00.008" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+          <node id="Colmesh-1" name="Colmesh-1" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#XSS_PICNICAREA_1B_00_003-mesh" name="Colmesh-1">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="SGN_SIGNBACKSIDE_02_D-material" target="#SGN_SIGNBACKSIDE_02_D-material">
+                    <bind_vertex_input semantic="XSS_PICNICAREA_1B_00.008" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="SGN_PICNICAREA_01_D-material" target="#SGN_PICNICAREA_01_D-material">
+                    <bind_vertex_input semantic="XSS_PICNICAREA_1B_00.008" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="SGN_SIGNPOSTS_01_D-material" target="#SGN_SIGNPOSTS_01_D-material">
+                    <bind_vertex_input semantic="XSS_PICNICAREA_1B_00.008" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>

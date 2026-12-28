@@ -1,21 +1,18 @@
-; Engine configuration file.
-; Arcade Racing prototype
-
 config_version=5
 
 [application]
 config/name="Arcade Racing"
-run/main_scene="res://Main.tscn"
+config/description="Arcade canyon driving with the Mazda RX-7 FD3S and Dodge Challenger Concept."
+run/main_scene="res://game/scenes/main_menu.tscn"
 
-[display]
-window/size/viewport_width=1280
-window/size/viewport_height=720
-window/size/window_width_override=1280
-window/size/window_height_override=720
-window/stretch/mode="canvas_items"
+[autoload]
+GameSession="*res://game/scripts/game/game_session.gd"
+
+[physics]
+3d/default_gravity=9.8
+common/physics_ticks_per_second=120
+common/max_physics_steps_per_frame=8
 
 [rendering]
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
-textures/default_filters/use_nearest_mipmap_filter=false
-environment/defaults/default_clear_color=Color(0.055, 0.065, 0.085, 1)
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"

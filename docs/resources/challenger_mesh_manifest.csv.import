@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c57dchpiwj634"
+
+[deps]
+
+files=["res://docs/resources/challenger_mesh_manifest.vertices.translation", "res://docs/resources/challenger_mesh_manifest.faces.translation", "res://docs/resources/challenger_mesh_manifest.uv.translation", "res://docs/resources/challenger_mesh_manifest.material.translation", "res://docs/resources/challenger_mesh_manifest.local.translation"]
+
+source_file="res://docs/resources/challenger_mesh_manifest.csv"
+dest_files=["res://docs/resources/challenger_mesh_manifest.vertices.translation", "res://docs/resources/challenger_mesh_manifest.faces.translation", "res://docs/resources/challenger_mesh_manifest.uv.translation", "res://docs/resources/challenger_mesh_manifest.material.translation", "res://docs/resources/challenger_mesh_manifest.local.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

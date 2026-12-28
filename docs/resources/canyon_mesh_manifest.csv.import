@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://baqwakcvifmry"
+
+[deps]
+
+files=["res://docs/resources/canyon_mesh_manifest.geometry.translation", "res://docs/resources/canyon_mesh_manifest.position.translation", "res://docs/resources/canyon_mesh_manifest.triangles.translation", "res://docs/resources/canyon_mesh_manifest.material.translation", "res://docs/resources/canyon_mesh_manifest.source.translation"]
+
+source_file="res://docs/resources/canyon_mesh_manifest.csv"
+dest_files=["res://docs/resources/canyon_mesh_manifest.geometry.translation", "res://docs/resources/canyon_mesh_manifest.position.translation", "res://docs/resources/canyon_mesh_manifest.triangles.translation", "res://docs/resources/canyon_mesh_manifest.material.translation", "res://docs/resources/canyon_mesh_manifest.source.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

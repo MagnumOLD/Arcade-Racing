@@ -1,0 +1,156 @@
+name: Export Gold Valley Run Windows portable (Linux cross-export)
+
+on:
+  push:
+    branches: [resource-preparation]
+    paths:
+      - ".github/workflows/export-gold-valley-windows-linux.yml"
+      - "game/scripts/ui/main_menu.gd"
+      - "game/scripts/game/race.gd"
+      - "game/scripts/game/game_session.gd"
+      - "GoldValleyRun/**"
+      - "export_presets.cfg"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: gold-valley-windows-linux-cross-export
+  cancel-in-progress: false
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout resource-preparation project
+        uses: actions/checkout@v4
+        with:
+          ref: resource-preparation
+          path: repo-source
+
+      - name: Download legacy full-game package (preserve Canyon03)
+        uses: actions/download-artifact@v4
+        with:
+          name: arcade-racing-canyon03-full-game
+          path: legacy-project-archive
+          repository: MagnumOLD/Arcade-Racing
+          run-id: 52192835954
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Assemble current project with legacy Canyon03 resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=$(find legacy-project-archive -maxdepth 1 -type f -name '*.zip' -print -quit)
+          test -n "$archive"
+          mkdir assembled
+          unzip -q "$archive" -d assembled
+          cp -a repo-source/. assembled/
+          test -f assembled/project.godot
+          test -f assembled/GoldValleyRun/GoldValleyRaceTrack.tscn
+          test -f assembled/CTTOUGED_candidate.tscn
+
+      - name: Download processed RX-7 and Challenger models
+        uses: actions/download-artifact@v4
+        with:
+          name: arcade-racing-actual-vehicle-processing
+          path: vehicle-package
+          repository: MagnumOLD/Arcade-Racing
+          run-id: 52068023362
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Stage actual vehicle models
+        shell: bash
+        run: |
+          set -euo pipefail
+          rx7=$(find vehicle-package -type f -name RX7_uv_firstpass.glb -print -quit)
+          challenger=$(find vehicle-package -type f -name CHALLENGERN_maxdrop_diagnostic.glb -print -quit)
+          test -n "$rx7" && test -n "$challenger"
+          mkdir -p assembled/assets/vehicles/mazda_rx7 assembled/assets/vehicles/dodge_challenger
+          cp "$rx7" assembled/assets/vehicles/mazda_rx7/RX7.glb
+          cp "$challenger" assembled/assets/vehicles/dodge_challenger/Challenger.glb
+          test "$(stat -c%s assembled/assets/vehicles/mazda_rx7/RX7.glb)" -gt 1000000
+          test "$(stat -c%s assembled/assets/vehicles/dodge_challenger/Challenger.glb)" -gt 1000000
+
+      - name: Download Godot 4.8 Linux and Windows export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/4.8-stable"
+          curl -fL --retry 5 --retry-all-errors --connect-timeout 30 --max-time 300 "$base/Godot_v4.8-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          curl -fL --retry 5 --retry-all-errors --connect-timeout 30 --max-time 300 "$base/Godot_v4.8-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          mkdir -p "$RUNNER_TEMP/godot" "$RUNNER_TEMP/templates"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/templates"
+          GODOT="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v4.8-stable_linux.x86_64' -print -quit)"
+          test -n "$GODOT"
+          chmod +x "$GODOT"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$TEMPLATE_DIR"
+          cp -a "$RUNNER_TEMP/templates/templates/." "$TEMPLATE_DIR/"
+          echo "GODOT_EXE=$GODOT" >> "$GITHUB_ENV"
+          "$GODOT" --version
+
+      - name: Import project and validate Gold Valley plus preserved Canyon03
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_EXE" --headless --editor --path assembled --import --verbose > import.log 2>&1
+          test -f assembled/GoldValleyRun/GoldValleyCollisionBody.tscn
+          test -f assembled/CTTOUGED_candidate.tscn
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR: Failed loading resource' import.log; then
+            echo "Godot import reported resource or script errors."
+            exit 1
+          fi
+
+      - name: Run real main-menu gameplay self-test for both vehicles
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          "$GODOT_EXE" --headless --path assembled -- --arcade-self-test > gameplay-self-test.log 2>&1
+          status=$?
+          set -e
+          cat gameplay-self-test.log
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          grep -q 'ARCADE_RACING_EXPORTED_RUNTIME_SELF_TEST_RESULT=PASS' gameplay-self-test.log
+          test "$(grep -c 'ARCADE_RACING_EXPORTED_RUNTIME_SELF_TEST=' gameplay-self-test.log)" -ge 2
+
+      - name: Export Windows portable executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p portable
+          "$GODOT_EXE" --headless --path assembled --export-release "Windows Desktop" "$PWD/portable/Arcade Racing.exe"
+          test -s "portable/Arcade Racing.exe"
+          test "$(stat -c%s "portable/Arcade Racing.exe")" -gt 10000000
+          cat > portable/README.txt <<'EOF'
+          Arcade Racing — Gold Valley Run (Windows portable)
+
+          Gold Valley Run is the default track in the main menu.
+          Canyon03 remains available as a legacy track selection.
+          Select a vehicle and track, then press START RACE.
+          Game data is embedded in Arcade Racing.exe.
+          EOF
+
+      - name: Upload Gold Valley Windows portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-racing-gold-valley-windows-portable
+          path: portable/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-valley-windows-cross-export-validation
+          path: |
+            import.log
+            gameplay-self-test.log
+          if-no-files-found: warn
+          retention-days: 14

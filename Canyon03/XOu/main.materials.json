@@ -1,0 +1,17 @@
+{
+  "_0x4430DD29_ARC_METAL_CROSSBEAMA_01_D": {
+    "name": "_0x4430DD29_ARC_METAL_CROSSBEAMA_01_D",
+    "mapTo": "0x4430DD29_ARC_METAL_CROSSBEAMA_01_D",
+    "class": "Material",
+    "persistentId": "d4cbca6a-56ea-4911-8d23-831d855eb95b",
+    "Stages": [
+      {
+        "colorMap": "0x4430DD29_ARC_METAL_CROSSBEAMA_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  }
+}

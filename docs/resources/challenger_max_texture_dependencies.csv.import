@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cbs6ouwp36gdg"
+
+[deps]
+
+files=["res://docs/resources/challenger_max_texture_dependencies.texture.translation", "res://docs/resources/challenger_max_texture_dependencies.reference.translation", "res://docs/resources/challenger_max_texture_dependencies.present.translation", "res://docs/resources/challenger_max_texture_dependencies.archive.translation"]
+
+source_file="res://docs/resources/challenger_max_texture_dependencies.csv"
+dest_files=["res://docs/resources/challenger_max_texture_dependencies.texture.translation", "res://docs/resources/challenger_max_texture_dependencies.reference.translation", "res://docs/resources/challenger_max_texture_dependencies.present.translation", "res://docs/resources/challenger_max_texture_dependencies.archive.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

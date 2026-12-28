@@ -1,0 +1,13 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+     at: _set_size (scene/gui/control.cpp:1602)
+     GDScript backtrace (most recent call first):
+         [0] _create_ui (res://scripts/arcade_game.gd:685)
+         [1] _ready (res://scripts/arcade_game.gd:68)
+         [2] _run_smoke_test (res://tools/smoke_test_canyon03_game.gd:19)
+ARCADE_DRIVE_SMOKE_TEST_OK: car moved forward on Canyon03. Displacement: 22.1441822052002
+ARCADE_DRIVE_SMOKE_TEST_OK: full game loaded Canyon03 and moved the car forward.
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)

@@ -1,0 +1,536 @@
+{
+  "source_map": "gvr.ymap",
+  "source_archetypes": "gvr.ytyp",
+  "terrain_anchor_gta_v": [
+    -4021.010009765625,
+    -1809.8900146484375,
+    273.0870056152344
+  ],
+  "axis_conversion": "GTA V (X,Y,Z) -> Godot (X,Z,-Y)",
+  "placement_origin": "gvr_terrain entity; all scene nodes positioned relative to terrain anchor to keep the staging scene near (0,0,0)",
+  "placed_entities": [
+    {
+      "entity_index": 0,
+      "model": "gvr_casino_restaurant",
+      "position_gta_v": [
+        -3362.7099609375,
+        -1473.4300537109375,
+        177.42599487304688
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_godot_relative_to_terrain": [
+        658.300048828125,
+        -95.6610107421875,
+        -336.4599609375
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": true,
+      "role": "environment_geometry"
+    },
+    {
+      "entity_index": 1,
+      "model": "gvr_concrete_fence",
+      "position_gta_v": [
+        -4071.06005859375,
+        -1863.1199951171875,
+        286.9949951171875
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_godot_relative_to_terrain": [
+        -50.050048828125,
+        13.907989501953125,
+        53.22998046875
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": true,
+      "role": "environment_geometry"
+    },
+    {
+      "entity_index": 2,
+      "model": "gvr_lamp_posts",
+      "position_gta_v": [
+        -4056.389892578125,
+        -1864.969970703125,
+        292.75201416015625
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_godot_relative_to_terrain": [
+        -35.3798828125,
+        19.665008544921875,
+        55.0799560546875
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": true,
+      "role": "environment_geometry"
+    },
+    {
+      "entity_index": 3,
+      "model": "gvr_metal_fence",
+      "position_gta_v": [
+        -3875.75,
+        -1596.300048828125,
+        292.76800537109375
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_godot_relative_to_terrain": [
+        145.260009765625,
+        19.680999755859375,
+        -213.5899658203125
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": true,
+      "role": "environment_geometry"
+    },
+    {
+      "entity_index": 4,
+      "model": "gvr_power_poles",
+      "position_gta_v": [
+        -4062.64990234375,
+        -1948.22998046875,
+        297.2590026855469
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_godot_relative_to_terrain": [
+        -41.639892578125,
+        24.1719970703125,
+        138.3399658203125
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": true,
+      "role": "environment_geometry"
+    },
+    {
+      "entity_index": 5,
+      "model": "gvr_road_lighting",
+      "position_gta_v": [
+        -4070.669921875,
+        -1858.1500244140625,
+        286.6789855957031
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_godot_relative_to_terrain": [
+        -49.659912109375,
+        13.59197998046875,
+        48.260009765625
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": true,
+      "role": "environment_geometry"
+    },
+    {
+      "entity_index": 6,
+      "model": "gvr_rocks",
+      "position_gta_v": [
+        -3418.02001953125,
+        -2084.969970703125,
+        155.49000549316406
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_godot_relative_to_terrain": [
+        602.989990234375,
+        -117.59700012207031,
+        275.0799560546875
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": true,
+      "role": "environment_geometry"
+    },
+    {
+      "entity_index": 7,
+      "model": "gvr_signs",
+      "position_gta_v": [
+        -4047.0400390625,
+        -1837.949951171875,
+        287.885986328125
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_godot_relative_to_terrain": [
+        -26.030029296875,
+        14.798980712890625,
+        28.0599365234375
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": true,
+      "role": "environment_geometry"
+    },
+    {
+      "entity_index": 8,
+      "model": "gvr_skidmarks",
+      "position_gta_v": [
+        -3872.39990234375,
+        -1578.5699462890625,
+        296.3320007324219
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_godot_relative_to_terrain": [
+        148.610107421875,
+        23.2449951171875,
+        -231.320068359375
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": true,
+      "role": "environment_geometry"
+    },
+    {
+      "entity_index": 9,
+      "model": "gvr_terrain",
+      "position_gta_v": [
+        -4021.010009765625,
+        -1809.8900146484375,
+        273.0870056152344
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_godot_relative_to_terrain": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": true,
+      "role": "environment_geometry"
+    },
+    {
+      "entity_index": 10,
+      "model": "gvr_vegetation",
+      "position_gta_v": [
+        -4090.3798828125,
+        -1845.0999755859375,
+        324.6199951171875
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_godot_relative_to_terrain": [
+        -69.369873046875,
+        51.532989501953125,
+        35.2099609375
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": true,
+      "role": "environment_geometry"
+    },
+    {
+      "entity_index": 11,
+      "model": "gvr_walls",
+      "position_gta_v": [
+        -4478.81005859375,
+        -1566.43994140625,
+        450.4840087890625
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_godot_relative_to_terrain": [
+        -457.800048828125,
+        177.39700317382812,
+        -243.4500732421875
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": true,
+      "role": "environment_geometry"
+    },
+    {
+      "entity_index": 12,
+      "model": "gvr_wires",
+      "position_gta_v": [
+        -4092.169921875,
+        -1946.9000244140625,
+        303.9700012207031
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "position_godot_relative_to_terrain": [
+        -71.159912109375,
+        30.88299560546875,
+        137.010009765625
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": true,
+      "role": "environment_geometry"
+    },
+    {
+      "entity_index": 14,
+      "model": "gold_valley_run_ultimate",
+      "position_gta_v": [
+        -3361.343017578125,
+        -2754.01611328125,
+        13.291609764099121
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        0.0,
+        0.7489556074142456,
+        -0.6626203060150146
+      ],
+      "position_godot_relative_to_terrain": [
+        659.6669921875,
+        -259.79539585113525,
+        944.1260986328125
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": false,
+      "role": "custom_promotional_billboard_overlay",
+      "reason_not_instanced": "DRIFTOK promotional/QR panel; not part of canyon geometry preview."
+    },
+    {
+      "entity_index": 16,
+      "model": "gold_valley_run_ultimate",
+      "position_gta_v": [
+        -5017.32421875,
+        -1498.914794921875,
+        544.7177734375
+      ],
+      "rotation_gta_xyzw": [
+        0.0,
+        -0.0,
+        -0.2878960072994232,
+        0.9576619863510132
+      ],
+      "position_godot_relative_to_terrain": [
+        -996.314208984375,
+        271.6307678222656,
+        -310.9752197265625
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "instanced_in_preview": false,
+      "role": "custom_promotional_billboard_overlay",
+      "reason_not_instanced": "DRIFTOK promotional/QR panel; not part of canyon geometry preview."
+    }
+  ],
+  "omitted_entities": [
+    {
+      "index": 13,
+      "archetype_hash": "0x5bc934ae",
+      "flags": "0x20",
+      "guid": 0,
+      "position": [
+        -3361.343017578125,
+        -2754.01611328125,
+        13.291609764099121
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.7489556074142456,
+        -0.6626201868057251
+      ],
+      "scale_xy_z": [
+        1.0,
+        1.0
+      ],
+      "parent": -1,
+      "lod_dist": 500.0,
+      "resolved_model_name": "prop_billboard_11",
+      "resolution": "Known GTA V base-game archetype; geometry is external to this DLC."
+    },
+    {
+      "index": 15,
+      "archetype_hash": "0x5bc934ae",
+      "flags": "0x180021",
+      "guid": 0,
+      "position": [
+        -5017.32421875,
+        -1498.914794921875,
+        544.7177734375
+      ],
+      "rotation_xyzw": [
+        0.0,
+        -0.0,
+        -0.2878960072994232,
+        0.9576619863510132
+      ],
+      "scale_xy_z": [
+        1.0,
+        1.0
+      ],
+      "parent": -1,
+      "lod_dist": 500.0,
+      "resolved_model_name": "prop_billboard_11",
+      "resolution": "Known GTA V base-game archetype; geometry is external to this DLC."
+    }
+  ],
+  "external_base_game_entities": [
+    {
+      "index": 13,
+      "archetype_hash": "0x5bc934ae",
+      "flags": "0x20",
+      "guid": 0,
+      "position": [
+        -3361.343017578125,
+        -2754.01611328125,
+        13.291609764099121
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.7489556074142456,
+        -0.6626201868057251
+      ],
+      "scale_xy_z": [
+        1.0,
+        1.0
+      ],
+      "parent": -1,
+      "lod_dist": 500.0,
+      "resolved_model_name": "prop_billboard_11",
+      "dependency": "GTA V base-game asset; not contained in Gold Valley Run DLC",
+      "instanced_in_preview": false
+    },
+    {
+      "index": 15,
+      "archetype_hash": "0x5bc934ae",
+      "flags": "0x180021",
+      "guid": 0,
+      "position": [
+        -5017.32421875,
+        -1498.914794921875,
+        544.7177734375
+      ],
+      "rotation_xyzw": [
+        0.0,
+        -0.0,
+        -0.2878960072994232,
+        0.9576619863510132
+      ],
+      "scale_xy_z": [
+        1.0,
+        1.0
+      ],
+      "parent": -1,
+      "lod_dist": 500.0,
+      "resolved_model_name": "prop_billboard_11",
+      "dependency": "GTA V base-game asset; not contained in Gold Valley Run DLC",
+      "instanced_in_preview": false
+    }
+  ],
+  "preview_scene_entity_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "resolved_but_not_instanced_entity_indices": [
+    14,
+    16
+  ],
+  "external_base_game_entity_indices": [
+    13,
+    15
+  ],
+  "preview_scene_instance_count": 13,
+  "ymap_entity_count": 17
+}

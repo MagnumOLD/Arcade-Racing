@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dqqjtjbfyvv40"
+
+[deps]
+
+files=["res://docs/resources/canyon_road_candidate_placements.zone.translation", "res://docs/resources/canyon_road_candidate_placements.local.translation", "res://docs/resources/canyon_road_candidate_placements.local.translation", "res://docs/resources/canyon_road_candidate_placements.local.translation", "res://docs/resources/canyon_road_candidate_placements.local.translation", "res://docs/resources/canyon_road_candidate_placements.local.translation", "res://docs/resources/canyon_road_candidate_placements.local.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.transform.translation"]
+
+source_file="res://docs/resources/canyon_road_candidate_placements.csv"
+dest_files=["res://docs/resources/canyon_road_candidate_placements.zone.translation", "res://docs/resources/canyon_road_candidate_placements.local.translation", "res://docs/resources/canyon_road_candidate_placements.local.translation", "res://docs/resources/canyon_road_candidate_placements.local.translation", "res://docs/resources/canyon_road_candidate_placements.local.translation", "res://docs/resources/canyon_road_candidate_placements.local.translation", "res://docs/resources/canyon_road_candidate_placements.local.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.candidate.translation", "res://docs/resources/canyon_road_candidate_placements.transform.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

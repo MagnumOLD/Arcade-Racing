@@ -26,10 +26,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install archive support
+      - name: Install Playwright
         run: |
           python -m pip install --upgrade pip
-          python -m pip install playwright pyzipper
+          python -m pip install playwright
           python -m playwright install --with-deps chromium
 
       - name: Download archive from DropMeFiles
@@ -41,117 +41,53 @@ jobs:
 
       - name: Extract and validate project
         shell: bash
-        env:
-          ARCHIVE_PASSWORD: "123"
         run: |
           set -euo pipefail
           mkdir -p incoming/extracted
           archive="$(find incoming -maxdepth 1 -type f -print -quit)"
           test -n "$archive"
           python - "$archive" <<'PY'
-          import os
-          import shutil
-          import sys
-          import zipfile
-          from pathlib import Path
-          import pyzipper
-
-          archive = Path(sys.argv[1])
-          destination = Path("incoming/extracted").resolve()
-          password = os.environ["ARCHIVE_PASSWORD"].encode("utf-8")
-
-          def safe_extract(zip_path: Path, target: Path) -> None:
-              target.mkdir(parents=True, exist_ok=True)
-              with pyzipper.AESZipFile(zip_path) as zf:
-                  for info in zf.infolist():
-                      output = (target / info.filename).resolve()
-                      if output != target and target not in output.parents:
-                          raise SystemExit(f"Unsafe archive path: {info.filename}")
-                      if info.is_dir():
-                          output.mkdir(parents=True, exist_ok=True)
-                          continue
-                      output.parent.mkdir(parents=True, exist_ok=True)
-                      try:
-                          with zf.open(info, "r", pwd=password) as src, output.open("wb") as dst:
-                              shutil.copyfileobj(src, dst)
-                      except (RuntimeError, ValueError) as exc:
-                          raise SystemExit(
-                              f"Could not decrypt/extract {info.filename} from {zip_path.name}: {exc}"
-                          )
-
-          if not zipfile.is_zipfile(archive):
-              raise SystemExit(f"Downloaded file is not a ZIP archive: {archive}")
-
-          print(f"Extracting downloaded wrapper: {archive.name}")
-          safe_extract(archive, destination)
-
-          # DropMeFiles delivered a wrapper ZIP containing the actual,
-          # password-protected Gold Valley project ZIP.
-          project_file = next(destination.rglob("project.godot"), None)
-          depth = 0
-          while project_file is None and depth < 3:
-              nested_archives = [
-                  p for p in destination.rglob("*.zip")
-                  if p.is_file() and not p.name.startswith(".")
-              ]
-              if not nested_archives:
-                  break
-              depth += 1
-              for nested in nested_archives:
-                  extracted_dir = nested.parent / f"{nested.stem}_extracted"
-                  if extracted_dir.exists():
-                      continue
-                  print(f"Extracting nested archive (level {depth}): {nested.name}")
-                  safe_extract(nested, extracted_dir)
-                  project_file = next(destination.rglob("project.godot"), None)
-                  if project_file is not None:
-                      break
-
-          if project_file is None:
-              found = [str(p.relative_to(destination)) for p in destination.rglob("*") if p.is_file()]
-              raise SystemExit(
-                  "project.godot not found after nested extraction. Files found: "
-                  + ", ".join(found[:40])
-              )
-
-          source_dir = project_file.parent
-          if not (source_dir / "godot_glb").is_dir():
-              raise SystemExit(f"Missing godot_glb directory in {source_dir}")
-          if not (source_dir / "textures").is_dir():
-              raise SystemExit(f"Missing textures directory in {source_dir}")
-
-          glb_count = len(list((source_dir / "godot_glb").glob("*.glb")))
-          png_count = sum(
-              1 for p in source_dir.rglob("*")
-              if p.is_file() and p.suffix.lower() == ".png"
-          )
-          print(f"Validated project root: {source_dir}")
-          print(f"Validated GLB files: {glb_count}")
-          print(f"Validated PNG textures: {png_count}")
-          if glb_count < 10:
-              raise SystemExit(f"Expected at least 10 GLB files, found {glb_count}")
-          if png_count < 50:
-              raise SystemExit(f"Expected at least 50 PNG textures, found {png_count}")
-
-          target = Path("GoldValleyRun/SourceProject")
-          if target.exists():
-              shutil.rmtree(target)
-          shutil.copytree(source_dir, target, ignore=shutil.ignore_patterns(".godot"))
-
-          from datetime import datetime, timezone
-          Path("incoming/import-summary.md").write_text(
-              "## Automated import\n"
-              "- Source: DropMeFiles share supplied by the repository owner.\n"
-              f"- Imported on: {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC}\n"
-              f"- GLB files: {glb_count}\n"
-              f"- PNG textures: {png_count}\n"
-              "- Nested ZIP extraction: password-protected archive handled.\n"
-              "- Target: GoldValleyRun/SourceProject\n",
-              encoding="utf-8",
-          )
+          import sys, zipfile
+          p = sys.argv[1]
+          if not zipfile.is_zipfile(p):
+              raise SystemExit(f"Downloaded file is not a ZIP archive: {p}")
+          with zipfile.ZipFile(p) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt ZIP member: {bad}")
+              names = z.namelist()
+              if not any(n.endswith("project.godot") for n in names):
+                  raise SystemExit("Archive does not contain project.godot")
+              root = "GoldValleyGodotProject/"
+              if not any(n.startswith(root + "godot_glb/") for n in names):
+                  raise SystemExit("Expected GoldValleyGodotProject/godot_glb assets are missing")
+              z.extractall("incoming/extracted")
           PY
+          source_dir="incoming/extracted/GoldValleyGodotProject"
+          test -f "$source_dir/project.godot"
+          test -d "$source_dir/godot_glb"
+          test -d "$source_dir/textures"
+          mkdir -p GoldValleyRun/SourceProject
+          rsync -a --delete --exclude='.godot/' "$source_dir/" GoldValleyRun/SourceProject/
+          test -f GoldValleyRun/SourceProject/project.godot
+          glb_count="$(find GoldValleyRun/SourceProject/godot_glb -maxdepth 1 -type f -name '*.glb' | wc -l)"
+          png_count="$(find GoldValleyRun/SourceProject -type f -iname '*.png' | wc -l)"
+          echo "Imported GLB files: $glb_count"
+          echo "Imported PNG textures: $png_count"
+          test "$glb_count" -ge 10
+          test "$png_count" -ge 50
+          {
+            echo "## Automated import"
+            echo "- Source: DropMeFiles share supplied by the repository owner."
+            echo "- Imported on: $(date -u +'%Y-%m-%d %H:%M UTC')"
+            echo "- GLB files: $glb_count"
+            echo "- PNG textures: $png_count"
+            echo "- Target: GoldValleyRun/SourceProject"
+          } > incoming/import-summary.md
 
       - name: Commit imported source project
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
