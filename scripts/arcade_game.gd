@@ -84,7 +84,7 @@ func _physics_process(delta: float) -> void:
 			var displacement := Vector3(car.global_position.x - spawn_position.x, 0.0, car.global_position.z - spawn_position.z).dot(forward)
 			if displacement < 1.0:
 				headless_movement_verified = false
-				push_error("Arcade driving smoke test failed: the car did not move forward on Canyon03. Displacement: " + str(displacement))
+				push_error("Arcade driving smoke test failed: displacement=" + str(displacement) + ", position=" + str(car.global_position) + ", spawn=" + str(spawn_position) + ", velocity=" + str(car.velocity) + ", on_floor=" + str(car.is_on_floor()) + ", yaw=" + str(yaw) + ", test_time=" + str(headless_test_time))
 			else:
 				headless_movement_verified = true
 				print("ARCADE_DRIVE_SMOKE_TEST_OK: car moved forward on Canyon03. Displacement: " + str(displacement))
