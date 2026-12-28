@@ -45,16 +45,6 @@ jobs:
           run-id: 52068023362
           github-token: ${{ github.token }}
 
-      - name: Stage vehicle models for Gold Valley gameplay test
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p assets/vehicles/mazda_rx7 assets/vehicles/dodge_challenger
-          cp /tmp/vehicle-package/assets/rx7/vehicles/mazda_rx7/RX7_uv_firstpass.glb assets/vehicles/mazda_rx7/RX7.glb
-          cp /tmp/vehicle-package/assets/challenger/CHALLENGERN_maxdrop_diagnostic.glb assets/vehicles/dodge_challenger/Challenger.glb
-          test "$(stat -c%s assets/vehicles/mazda_rx7/RX7.glb)" -gt 1000000
-          test "$(stat -c%s assets/vehicles/dodge_challenger/Challenger.glb)" -gt 1000000
-
       - name: Download Godot 4.8 stable
         shell: bash
         run: |
@@ -129,6 +119,38 @@ jobs:
           set -o pipefail
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tools/validate_gold_valley_route.gd 2>&1 | tee validation-logs/route-physics-validation.log
           grep -q 'GOLD_VALLEY_ROUTE_VALIDATION_PASS' validation-logs/route-physics-validation.log
+
+      - name: Stage vehicle models for Gold Valley gameplay test
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/vehicles/mazda_rx7 assets/vehicles/dodge_challenger
+          cp /tmp/vehicle-package/assets/rx7/vehicles/mazda_rx7/RX7_uv_firstpass.glb assets/vehicles/mazda_rx7/RX7.glb
+          cp /tmp/vehicle-package/assets/challenger/CHALLENGERN_maxdrop_diagnostic.glb assets/vehicles/dodge_challenger/Challenger.glb
+          test "$(stat -c%s assets/vehicles/mazda_rx7/RX7.glb)" -gt 1000000
+          test "$(stat -c%s assets/vehicles/dodge_challenger/Challenger.glb)" -gt 1000000
+
+      - name: Import vehicle GLBs after Gold Valley environment
+        shell: bash
+        run: |
+          set -o pipefail
+          set +e
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --import 2>&1 | tee validation-logs/vehicle-import.log
+          import_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$import_status" -ne 0 ]; then
+            if [ "$import_status" -eq 134 ] \
+              && grep -q "Finalizing Asset Import" validation-logs/vehicle-import.log \
+              && grep -q "double free or corruption" validation-logs/vehicle-import.log; then
+              echo "Vehicle import completed; tolerated known headless editor shutdown abort."
+            else
+              exit "$import_status"
+            fi
+          fi
+          if grep -Eq 'ERROR: Failed loading resource|SCRIPT ERROR|Parse Error' validation-logs/vehicle-import.log; then
+            echo "Vehicle import errors detected." >&2
+            exit 1
+          fi
 
       - name: Test RX-7 and Challenger on Gold Valley track
         shell: bash
