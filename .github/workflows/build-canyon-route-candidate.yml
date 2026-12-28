@@ -275,3 +275,72 @@ jobs:
           path: /tmp/arcade-racing-canyon03-godot48.zip
           if-no-files-found: error
           retention-days: 14
+
+  export-windows:
+    name: Export Windows portable build
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Download full Arcade Racing project
+        uses: actions/download-artifact@v4
+        with:
+          name: arcade-racing-canyon03-full-game
+          path: project
+
+      - name: Extract project archive
+        shell: pwsh
+        run: |
+          $archive = Get-ChildItem project -Filter *.zip | Select-Object -First 1
+          if (-not $archive) { throw "Full game project ZIP was not found." }
+          Expand-Archive -LiteralPath $archive.FullName -DestinationPath game -Force
+          if (-not (Test-Path "game/project.godot")) { throw "project.godot missing after extraction." }
+          if (-not (Test-Path "game/export_presets.cfg")) { throw "Windows export preset missing." }
+
+      - name: Download Godot 4.8 and Windows export templates
+        shell: pwsh
+        run: |
+          $godotUrl = "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip"
+          $templatesUrl = "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz"
+          Invoke-WebRequest -Uri $godotUrl -OutFile "$env:RUNNER_TEMP\godot.zip"
+          Invoke-WebRequest -Uri $templatesUrl -OutFile "$env:RUNNER_TEMP\templates.tpz"
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\godot" | Out-Null
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP\godot.zip" -DestinationPath "$env:RUNNER_TEMP\godot" -Force
+          $godot = Get-ChildItem "$env:RUNNER_TEMP\godot" -Filter Godot_v4.8-stable_win64.exe | Select-Object -First 1
+          if (-not $godot) { throw "Godot 4.8 executable not found." }
+          $templateZip = "$env:RUNNER_TEMP\templates.zip"
+          Copy-Item "$env:RUNNER_TEMP\templates.tpz" $templateZip
+          Expand-Archive -LiteralPath $templateZip -DestinationPath "$env:RUNNER_TEMP\templates" -Force
+          $templateSource = Join-Path "$env:RUNNER_TEMP\templates" "templates"
+          if (-not (Test-Path $templateSource)) { throw "Godot export templates archive has unexpected structure." }
+          $templateTarget = Join-Path $env:APPDATA "Godot\export_templates\4.8.stable"
+          New-Item -ItemType Directory -Force -Path $templateTarget | Out-Null
+          Copy-Item "$templateSource\*" $templateTarget -Recurse -Force
+          "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          & $godot.FullName --version
+
+      - name: Import project and export Windows executable
+        shell: pwsh
+        run: |
+          & $env:GODOT_EXE --headless --editor --path "$PWD\game" --import
+          if ($LASTEXITCODE -ne 0) { throw "Godot import failed with exit code $LASTEXITCODE." }
+          New-Item -ItemType Directory -Force -Path "$PWD\portable" | Out-Null
+          & $env:GODOT_EXE --headless --path "$PWD\game" --export-release "Windows Desktop" "$PWD\portable\Arcade Racing.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Windows export failed with exit code $LASTEXITCODE." }
+          if (-not (Test-Path "$PWD\portable\Arcade Racing.exe")) { throw "Portable executable was not created." }
+          $size = (Get-Item "$PWD\portable\Arcade Racing.exe").Length
+          if ($size -lt 10000000) { throw "Exported executable is unexpectedly small ($size bytes)." }
+          @"
+          Arcade Racing — Canyon03 (Windows portable)
+          
+          Run "Arcade Racing.exe". The game data is embedded in the executable.
+          No Godot editor or separate PCK file is required.
+          "@ | Set-Content "$PWD\portable\README.txt" -Encoding UTF8
+
+      - name: Upload Windows portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-racing-canyon03-windows-portable
+          path: portable/
+          if-no-files-found: error
+          retention-days: 14
