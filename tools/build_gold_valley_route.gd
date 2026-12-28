@@ -53,23 +53,28 @@ func _run() -> void:
     route_root.add_child(path)
     path.owner = route_root
 
+    var markers_root := Node3D.new()
+    markers_root.name = "Route_Markers"
+    route_root.add_child(markers_root)
+    markers_root.owner = route_root
+
     var start := Marker3D.new()
     start.name = "RaceStart"
     start.position = points[0]
     start.basis = Basis.looking_at((points[1] - points[0]).normalized(), Vector3.UP)
-    route_root.add_child(start)
+    markers_root.add_child(start)
     start.owner = route_root
 
     var finish := Marker3D.new()
     finish.name = "RaceFinish"
     finish.position = points[points.size() - 1]
     finish.basis = Basis.looking_at((points[points.size() - 1] - points[points.size() - 2]).normalized(), Vector3.UP)
-    route_root.add_child(finish)
+    markers_root.add_child(finish)
     finish.owner = route_root
 
     var checkpoints_root := Node3D.new()
     checkpoints_root.name = "Checkpoints"
-    route_root.add_child(checkpoints_root)
+    markers_root.add_child(checkpoints_root)
     checkpoints_root.owner = route_root
 
     var checkpoint_data: Array = parsed.get("checkpoints", [])
