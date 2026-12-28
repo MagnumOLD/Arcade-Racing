@@ -101,7 +101,7 @@ func _test_vehicle_and_props(race: Node3D, vehicle_id: String, full_test: bool) 
         if signs.size() > 5 and fences.size() > 0:
             var weak_sign := signs[1] as RigidBody3D
             vehicle.linear_velocity = Vector3(0.0, 0.0, 2.0)
-            vehicle.body_entered.emit(weak_sign)
+            vehicle.call("_on_body_entered", weak_sign)
             if not weak_sign.freeze:
                 _failures.append("A weak impact incorrectly broke a road sign.")
 
@@ -125,7 +125,7 @@ func _test_impact(vehicle: VehicleController, prop: RigidBody3D, velocity: Vecto
 
     vehicle.global_position = prop.global_position - velocity.normalized() * 4.0
     vehicle.linear_velocity = velocity
-    vehicle.body_entered.emit(prop)
+    vehicle.call("_on_body_entered", prop)
     if bool(prop.get("freeze")):
         _failures.append("Prop did not become dynamic after a vehicle impact: " + prop.name)
         return 0.0
