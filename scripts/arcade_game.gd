@@ -190,7 +190,7 @@ func _create_canyon() -> bool:
 	forward = forward.normalized()
 	spawn_yaw = atan2(forward.x, -forward.z)
 	yaw = spawn_yaw
-	spawn_position = start_marker.global_position - forward * 2.0 + Vector3.UP * -0.66
+	spawn_position = route_points[0] + forward * 2.0 + Vector3.UP * -0.66
 	return true
 
 func _create_track() -> void:
