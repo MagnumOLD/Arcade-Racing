@@ -80,13 +80,14 @@ func _physics_process(delta: float) -> void:
 	if headless_test_mode:
 		headless_test_time += delta
 		if not headless_movement_verified and headless_test_time >= 1.4:
-			headless_movement_verified = true
 			var forward := Vector3(sin(yaw), 0.0, -cos(yaw))
 			var displacement := Vector3(car.global_position.x - spawn_position.x, 0.0, car.global_position.z - spawn_position.z).dot(forward)
 			if displacement < 1.0:
-				push_error("Arcade driving smoke test failed: the car did not move forward on Canyon03.")
+				headless_movement_verified = false
+				push_error("Arcade driving smoke test failed: the car did not move forward on Canyon03. Displacement: " + str(displacement))
 			else:
-				print("ARCADE_DRIVE_SMOKE_TEST_OK: car moved forward on Canyon03.")
+				headless_movement_verified = true
+				print("ARCADE_DRIVE_SMOKE_TEST_OK: car moved forward on Canyon03. Displacement: " + str(displacement))
 	_drive(delta)
 	_update_camera(delta)
 	_update_race(delta)
@@ -184,7 +185,7 @@ func _create_canyon() -> bool:
 	if start_marker == null:
 		push_error("Recovered Canyon03 scene has no RaceStart marker.")
 		return false
-	var forward := -start_marker.global_basis.z
+	var forward := route_points[1] - route_points[0]
 	forward.y = 0.0
 	forward = forward.normalized()
 	spawn_yaw = atan2(forward.x, -forward.z)
