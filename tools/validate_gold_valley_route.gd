@@ -1,8 +1,7 @@
 extends SceneTree
 
-const ROUTE_SCENE := "res://GoldValleyRun/GoldValleyRoute.tscn"
+const TRACK_SCENE := "res://GoldValleyRun/GoldValleyRaceTrack.tscn"
 const ROUTE_DATA := "res://GoldValleyRun/GoldValleyRouteData.json"
-const COLLISION_SCENE := "res://GoldValleyRun/GoldValleyCollisionBody.tscn"
 
 func _initialize() -> void:
     call_deferred("_run")
@@ -18,21 +17,40 @@ func _run() -> void:
         _fail("Route data JSON is invalid.")
         return
 
-    var route_packed := load(ROUTE_SCENE) as PackedScene
-    if route_packed == null:
-        _fail("Could not load generated route PackedScene.")
+    var track_packed := load(TRACK_SCENE) as PackedScene
+    if track_packed == null:
+        _fail("Could not load generated Gold Valley race track.")
         return
-    var route_root := route_packed.instantiate()
-    var path := route_root.get_node_or_null("RoadCenterline") as Path3D
-    var markers_root := route_root.get_node_or_null("Route_Markers") as Node3D
+    var track := track_packed.instantiate() as Node3D
+    if track == null or track.name != "GoldValleyRun":
+        _fail("Composite track root is not the expected GoldValleyRun Node3D.")
+        return
+
+    var path := track.get_node_or_null("RoadCenterline") as Path3D
+    var markers_root := track.get_node_or_null("Route_Markers") as Node3D
     var start := markers_root.get_node_or_null("RaceStart") as Marker3D if markers_root != null else null
     var finish := markers_root.get_node_or_null("RaceFinish") as Marker3D if markers_root != null else null
     var checkpoints := markers_root.get_node_or_null("Checkpoints") as Node3D if markers_root != null else null
+    var collision_body := track.get_node_or_null("RoadSurface_StaticBody") as StaticBody3D
+
     if path == null or path.curve == null:
-        _fail("Route scene has no Path3D/Curve3D.")
+        _fail("Composite track has no Path3D/Curve3D.")
         return
     if markers_root == null or start == null or finish == null or checkpoints == null:
-        _fail("Route scene is missing start, finish or checkpoint nodes.")
+        _fail("Composite track is missing Route_Markers, start, finish or checkpoints.")
+        return
+    if collision_body == null or collision_body.get_child_count() != 22:
+        _fail("Composite track is missing its 22-shape RoadSurface_StaticBody.")
+        return
+    if collision_body.collision_layer != 1:
+        _fail("Road collision body is not on collision layer 1.")
+        return
+    var first_shape := collision_body.get_node_or_null("CollisionShape") as CollisionShape3D
+    if first_shape == null or not (first_shape.shape is ConcavePolygonShape3D):
+        _fail("Composite track first collision child does not match the game loader contract.")
+        return
+    if not (first_shape.shape as ConcavePolygonShape3D).backface_collision:
+        _fail("Road collision back-face collision is disabled.")
         return
 
     var expected_length := float(data["estimated_centerline_length_m"])
@@ -47,24 +65,12 @@ func _run() -> void:
         _fail("Checkpoint count does not match route data.")
         return
 
-    var collision_packed := load(COLLISION_SCENE) as PackedScene
-    if collision_packed == null:
-        _fail("Could not load generated collision PackedScene.")
-        return
-    var physics_root := Node3D.new()
-    root.add_child(physics_root)
-    var collision_body := collision_packed.instantiate() as StaticBody3D
-    if collision_body == null:
-        _fail("Generated collision scene root is not StaticBody3D.")
-        physics_root.queue_free()
-        return
-    physics_root.add_child(collision_body)
+    root.add_child(track)
     await physics_frame
-
-    var world := physics_root.get_world_3d()
+    var world := track.get_world_3d()
     if world == null:
         _fail("Could not create a 3D physics world for collision validation.")
-        physics_root.queue_free()
+        track.queue_free()
         return
     var space := world.direct_space_state
     var route_points: Array = data["points"]
@@ -84,21 +90,22 @@ func _run() -> void:
         var hit := space.intersect_ray(query)
         if hit.is_empty():
             _fail("Road collision ray missed route sample %d at %s." % [sample_index, expected_position])
-            physics_root.queue_free()
+            track.queue_free()
             return
         var height_error := absf(float(hit["position"].y) - expected_position.y)
         if height_error > 1.5:
             _fail("Road collision height mismatch %.2fm at route sample %d." % [height_error, sample_index])
-            physics_root.queue_free()
+            track.queue_free()
             return
         print("GOLD_VALLEY_ROUTE_RAY_SAMPLE=%d HEIGHT_ERROR_M=%.3f" % [sample_index, height_error])
 
     print("GOLD_VALLEY_ROUTE_VALIDATION_PASS")
     print("GOLD_VALLEY_ROUTE_BAKED_LENGTH_M=%.2f" % baked_length)
     print("GOLD_VALLEY_ROUTE_CHECKPOINTS=%d" % checkpoints.get_child_count())
+    print("GOLD_VALLEY_COLLISION_SHAPES=%d" % collision_body.get_child_count())
     print("GOLD_VALLEY_COLLISION_RAYCASTS=3/3")
-    physics_root.queue_free()
-    route_root.free()
+    track.queue_free()
+    await process_frame
     quit(0)
 
 func _fail(message: String) -> void:
