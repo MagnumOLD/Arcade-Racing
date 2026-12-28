@@ -315,9 +315,9 @@ jobs:
         run: |
           $import = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--editor", "--path", "$PWD\game", "--quit") -Wait -PassThru -NoNewWindow
           if ($import.ExitCode -ne 0) { throw "Godot import failed with exit code $($import.ExitCode)." }
-          $smoke = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--audio-driver", "Dummy", "--path", "$PWD\game", "--script", "res://tools/smoke_test_canyon03_game.gd") -PassThru -NoNewWindow
-          if (-not $smoke.WaitForExit(60000)) { $smoke.Kill(); throw "Windows full-game smoke test timed out." }
-          if ($smoke.ExitCode -ne 0) { throw "Windows full-game smoke test failed with exit code $($smoke.ExitCode)." }
+          $smoke = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--audio-driver", "Dummy", "--path", "$PWD\game", "--", "--arcade-self-test") -PassThru -NoNewWindow
+          if (-not $smoke.WaitForExit(180000)) { $smoke.Kill(); throw "Actual main-menu-to-race runtime self-test timed out." }
+          if ($smoke.ExitCode -ne 0) { throw "Actual main-menu-to-race runtime self-test failed with exit code $($smoke.ExitCode)." }
           New-Item -ItemType Directory -Force -Path "$PWD\portable" | Out-Null
           $exportArgs = '--headless --path "{0}" --export-release "Windows Desktop" "{1}"' -f "$PWD\game", "$PWD\portable\Arcade Racing.exe"
           $export = Start-Process -FilePath $env:GODOT_EXE -ArgumentList $exportArgs -Wait -PassThru -NoNewWindow
