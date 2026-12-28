@@ -99,7 +99,11 @@ func _build_menu() -> void:
 
     start_button.pressed.connect(func() -> void:
         GameSession.selected_vehicle_id = &"rx7_fd3s" if vehicle_select.selected == 0 else &"challenger_concept"
-        GameSession.selected_track_scene_path = "res://GoldValleyRun/GoldValleyRaceTrack.tscn" if track_select.selected == 0 else "res://CTTOUGED_candidate.tscn"
+        var selected_track_path := "res://GoldValleyRun/GoldValleyRaceTrack.tscn" if track_select.selected == 0 else "res://CTTOUGED_candidate.tscn"
+        if not ResourceLoader.exists(selected_track_path):
+            push_error("Selected race track is missing: " + selected_track_path)
+            return
+        GameSession.selected_track_scene_path = selected_track_path
         GameSession.race_started_from_menu = true
         get_tree().change_scene_to_file("res://game/scenes/race.tscn")
     )
