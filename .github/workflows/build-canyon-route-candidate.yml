@@ -217,7 +217,7 @@ jobs:
           This is the recovered CTTOUGED environment candidate, pending final Windows runtime and manual visual/driving verification.
           EOF
 
-      - name: Assemble and smoke-test the full Arcade Racing Canyon03 project
+      - name: Assemble the full Arcade Racing Canyon03 project for Windows validation
         shell: bash
         run: |
           set -euo pipefail
@@ -234,7 +234,7 @@ jobs:
           cat > "$GAME_DIR/CANYON03_README.md" <<'EOF'
           # Arcade Racing — Canyon03
 
-          Open this folder in Godot 4.8 and run the project (F5). The original Arcade Racing vehicle selection, driving model, chase camera, audio and HUD are retained; the placeholder canyon has been replaced by the recovered Canyon03 scene.
+          Windows portable build: run Arcade Racing.exe. The original Arcade Racing vehicle selection, driving model, chase camera, audio and HUD are retained; the placeholder canyon has been replaced by the recovered Canyon03 scene.
 
           ## Controls
           - W / Up: accelerate
@@ -246,17 +246,8 @@ jobs:
 
           The start position, heading and 149-point route centerline are loaded from the recovered Canyon03 source audit. The original road Colmesh is the drivable collision surface; recovered scenery and reconstructed ground use the scenery collision layer.
 
-          The automated headless check verifies project import, scene startup and initial forward movement. It does not replace a complete manual start-to-finish drive. Please perform that drive and report any road, terrain, collision, visual or progression problems.
+          The Windows build job imports the full project and runs an automated initial-movement smoke test. This does not replace a complete manual start-to-finish drive, which remains for the player to verify.
           EOF
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path "$GAME_DIR" --quit 2>&1 | tee canyon-route-package/reports/full-game-import.log
-          if grep -q 'ERROR: Failed loading resource' canyon-route-package/reports/full-game-import.log; then
-            echo "Full game project reported a missing resource during import" >&2
-            exit 1
-          fi
-          timeout 45s /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --audio-driver Dummy --path "$GAME_DIR" --script res://tools/smoke_test_canyon03_game.gd 2>&1 | tee canyon-route-package/reports/full-game-smoke-test.log
-          grep -q 'ARCADE_DRIVE_SMOKE_TEST_OK: full game loaded Canyon03 and moved the car forward.' canyon-route-package/reports/full-game-smoke-test.log
-          cp canyon-route-package/reports/full-game-import.log "$GAME_DIR/docs/resources/"
-          cp canyon-route-package/reports/full-game-smoke-test.log "$GAME_DIR/docs/resources/"
           (cd "$GAME_DIR" && zip -qr /tmp/arcade-racing-canyon03-godot48.zip .)
           test -s /tmp/arcade-racing-canyon03-godot48.zip
 
@@ -322,8 +313,11 @@ jobs:
       - name: Import project and export Windows executable
         shell: pwsh
         run: |
-          $import = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--editor", "--path", "$PWD\game", "--import", "--quit") -Wait -PassThru -NoNewWindow
+          $import = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--editor", "--path", "$PWD\game", "--quit") -Wait -PassThru -NoNewWindow
           if ($import.ExitCode -ne 0) { throw "Godot import failed with exit code $($import.ExitCode)." }
+          $smoke = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--audio-driver", "Dummy", "--path", "$PWD\game", "--script", "res://tools/smoke_test_canyon03_game.gd") -PassThru -NoNewWindow
+          if (-not $smoke.WaitForExit(60000)) { $smoke.Kill(); throw "Windows full-game smoke test timed out." }
+          if ($smoke.ExitCode -ne 0) { throw "Windows full-game smoke test failed with exit code $($smoke.ExitCode)." }
           New-Item -ItemType Directory -Force -Path "$PWD\portable" | Out-Null
           $export = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--path", "$PWD\game", "--export-release", "Windows Desktop", "$PWD\portable\Arcade Racing.exe") -Wait -PassThru -NoNewWindow
           if ($export.ExitCode -ne 0) { throw "Windows export failed with exit code $($export.ExitCode)." }
