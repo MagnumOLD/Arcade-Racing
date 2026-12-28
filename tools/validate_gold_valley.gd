@@ -11,6 +11,8 @@ const TERRAIN_SOURCE := "res://GoldValleyRun/SourceProject/godot_glb/gvr_terrain
 const ENVIRONMENT_SCENE := "res://GoldValleyRun/GoldValleyEnvironment.tscn"
 const OUTPUT_SCENE := "res://GoldValleyRun/GoldValleyCollisionBody.tscn"
 const INVENTORY_OUTPUT := "res://GoldValleyRun/GoldValleyGeometryInventory.json"
+const ROAD_DATA_OUTPUT := "res://GoldValleyRun/GoldValleyRoadMeshData.json"
+const ROAD_MATERIAL_KEYWORDS := ["PAVB", "CDCONC", "CONC_WDIAL", "EXPANSIONJOINT"]
 const EXPECTED_VISUAL_INSTANCES := 13
 const EXPECTED_COLLISION_MESHES := 22
 
@@ -23,6 +25,7 @@ func _run() -> void:
     var visual_instances := 0
     var collision_face_vertices := 0
     var terrain_inventory: Array[Dictionary] = []
+    var road_mesh_data: Array[Dictionary] = []
 
     var env_packed := load(ENVIRONMENT_SCENE) as PackedScene
     if env_packed == null:
@@ -42,7 +45,7 @@ func _run() -> void:
         failures.append("Could not load terrain GLB PackedScene.")
     else:
         var terrain_root := terrain_packed.instantiate()
-        _collect_mesh_inventory(terrain_root, Transform3D.IDENTITY, terrain_inventory)
+        _collect_mesh_inventory(terrain_root, Transform3D.IDENTITY, terrain_inventory, road_mesh_data)
         terrain_root.free()
         if terrain_inventory.size() != 21:
             failures.append("Expected 21 terrain mesh objects, got %d." % terrain_inventory.size())
@@ -108,6 +111,8 @@ func _run() -> void:
         print("GOLD_VALLEY_COLLISION_FACE_VERTICES=%d" % collision_face_vertices)
         print("GOLD_VALLEY_COLLISION_SCENE=%s" % OUTPUT_SCENE)
         print("GOLD_VALLEY_GEOMETRY_INVENTORY=%s" % INVENTORY_OUTPUT)
+        print("GOLD_VALLEY_ROAD_CANDIDATE_MESHES=%d" % road_mesh_data.size())
+        print("GOLD_VALLEY_ROAD_MESH_DATA=%s" % ROAD_DATA_OUTPUT)
         for item in terrain_inventory:
             print("GOLD_VALLEY_TERRAIN_MESH=%s" % JSON.stringify(item))
         quit(0)
@@ -123,7 +128,7 @@ func _count_meshes(node: Node) -> int:
         total += _count_meshes(child)
     return total
 
-func _collect_mesh_inventory(node: Node, parent_transform: Transform3D, records: Array[Dictionary]) -> void:
+func _collect_mesh_inventory(node: Node, parent_transform: Transform3D, records: Array[Dictionary], road_data: Array[Dictionary]) -> void:
     var node_transform := parent_transform
     if node is Node3D:
         node_transform = parent_transform * (node as Node3D).transform
@@ -135,16 +140,47 @@ func _collect_mesh_inventory(node: Node, parent_transform: Transform3D, records:
                 var material := mesh_instance.mesh.surface_get_material(surface_index)
                 materials.append(material.resource_name if material != null else "<none>")
             var bounds: AABB = mesh_instance.mesh.get_aabb() * node_transform
+            var surface_arrays := mesh_instance.mesh.surface_get_arrays(0)
+            var vertices: PackedVector3Array = surface_arrays[Mesh.ARRAY_VERTEX]
+            var indices: PackedInt32Array = surface_arrays[Mesh.ARRAY_INDEX]
+            var triangle_count := int(indices.size() / 3) if not indices.is_empty() else int(vertices.size() / 3)
+            var material_name := materials[0] if not materials.is_empty() else "<none>"
             records.append({
                 "node": mesh_instance.name,
                 "mesh_resource": mesh_instance.mesh.resource_name,
                 "surface_count": mesh_instance.mesh.get_surface_count(),
+                "vertex_count": vertices.size(),
+                "triangle_count": triangle_count,
                 "materials": materials,
                 "bounds_min": [bounds.position.x, bounds.position.y, bounds.position.z],
                 "bounds_max": [bounds.end.x, bounds.end.y, bounds.end.z]
             })
+            var is_road_candidate := false
+            for keyword in ROAD_MATERIAL_KEYWORDS:
+                if material_name.contains(keyword):
+                    is_road_candidate = true
+                    break
+            if is_road_candidate:
+                var world_vertices: Array = []
+                for vertex in vertices:
+                    var world_vertex: Vector3 = node_transform * vertex
+                    world_vertices.append([world_vertex.x, world_vertex.y, world_vertex.z])
+                var triangle_indices: Array = []
+                if indices.is_empty():
+                    for vertex_index in range(vertices.size()):
+                        triangle_indices.append(vertex_index)
+                else:
+                    for index_value in indices:
+                        triangle_indices.append(index_value)
+                road_data.append({
+                    "terrain_mesh_index": records.size() - 1,
+                    "node": mesh_instance.name,
+                    "material": material_name,
+                    "vertices": world_vertices,
+                    "indices": triangle_indices
+                })
     for child in node.get_children():
-        _collect_mesh_inventory(child, node_transform, records)
+        _collect_mesh_inventory(child, node_transform, records, road_data)
 
 func _collect_collision(node: Node, parent_transform: Transform3D, body: StaticBody3D) -> int:
     var node_transform := parent_transform
