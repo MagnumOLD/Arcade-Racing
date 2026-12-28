@@ -4,6 +4,8 @@ const PROP_SCRIPT := preload("res://game/scripts/environment/destructible_prop.g
 const SIGN_JOIN_DISTANCE := 0.05
 const FENCE_CELL_SIZE := 5.0
 const POSITION_QUANTIZATION := 10000.0
+const COLLISION_MATCH_CELL_SIZE := 0.1
+const COLLISION_MATCH_DISTANCE_SQUARED := 0.01
 
 
 func build(track_root: Node3D) -> Dictionary:
@@ -106,11 +108,19 @@ func _remove_static_prop_collision(track_root: Node3D, sign_data: Dictionary, fe
         push_warning("Gold Valley destructibles: static collision body was not found.")
         return 0
 
-    var target_vertices: Dictionary = {}
+    var target_grid: Dictionary = {}
+    var target_exact: Dictionary = {}
     for data in [sign_data, fence_data]:
         for triangle in data["triangles"]:
             for point in triangle["points"]:
-                target_vertices[_position_key(point)] = true
+                var exact_key := _position_key(point)
+                if target_exact.has(exact_key):
+                    continue
+                target_exact[exact_key] = true
+                var cell := _collision_grid_cell(point)
+                if not target_grid.has(cell):
+                    target_grid[cell] = []
+                target_grid[cell].append(point)
 
     var removed_triangles := 0
     var collision_shapes := road_body.find_children("*", "CollisionShape3D", true, false)
@@ -131,9 +141,9 @@ func _remove_static_prop_collision(track_root: Node3D, sign_data: Dictionary, fe
             var p1 := shape_transform * source_data[vertex_index + 1]
             var p2 := shape_transform * source_data[vertex_index + 2]
             var belongs_to_prop := (
-                target_vertices.has(_position_key(p0))
-                and target_vertices.has(_position_key(p1))
-                and target_vertices.has(_position_key(p2))
+                _is_target_vertex(p0, target_grid, target_exact)
+                and _is_target_vertex(p1, target_grid, target_exact)
+                and _is_target_vertex(p2, target_grid, target_exact)
             )
             if belongs_to_prop:
                 removed_triangles += 1
@@ -152,13 +162,34 @@ func _remove_static_prop_collision(track_root: Node3D, sign_data: Dictionary, fe
     return removed_triangles
 
 
+func _collision_grid_cell(point: Vector3) -> Vector3i:
+    return Vector3i(
+        floori(point.x / COLLISION_MATCH_CELL_SIZE),
+        floori(point.y / COLLISION_MATCH_CELL_SIZE),
+        floori(point.z / COLLISION_MATCH_CELL_SIZE)
+    )
+
+
+func _is_target_vertex(point: Vector3, target_grid: Dictionary, target_exact: Dictionary) -> bool:
+    if target_exact.has(_position_key(point)):
+        return true
+    var cell := _collision_grid_cell(point)
+    for x in range(-1, 2):
+        for y in range(-1, 2):
+            for z in range(-1, 2):
+                var bucket: Array = target_grid.get(cell + Vector3i(x, y, z), [])
+                for target_point in bucket:
+                    if point.distance_squared_to(target_point) <= COLLISION_MATCH_DISTANCE_SQUARED:
+                        return true
+    return false
+
+
 func _position_key(point: Vector3) -> Vector3i:
     return Vector3i(
         roundi(point.x * 1000.0),
         roundi(point.y * 1000.0),
         roundi(point.z * 1000.0)
     )
-
 
 func _cluster_sign_triangles(data: Dictionary) -> Array:
     var triangles: Array = data["triangles"]
@@ -276,10 +307,22 @@ func _create_prop(
         var source: Dictionary = surfaces[surface_id]
         var source_arrays: Array = source["arrays"]
         var source_vertices: PackedVector3Array = source_arrays[Mesh.ARRAY_VERTEX]
-        var source_normals: PackedVector3Array = source_arrays[Mesh.ARRAY_NORMAL]
-        var source_uvs: PackedVector2Array = source_arrays[Mesh.ARRAY_TEX_UV]
-        var source_tangents: PackedFloat32Array = source_arrays[Mesh.ARRAY_TANGENT]
-        var source_colors: PackedColorArray = source_arrays[Mesh.ARRAY_COLOR]
+        var source_normals := PackedVector3Array()
+        var source_uvs := PackedVector2Array()
+        var source_tangents := PackedFloat32Array()
+        var source_colors := PackedColorArray()
+        var normals_variant: Variant = source_arrays[Mesh.ARRAY_NORMAL]
+        var uvs_variant: Variant = source_arrays[Mesh.ARRAY_TEX_UV]
+        var tangents_variant: Variant = source_arrays[Mesh.ARRAY_TANGENT]
+        var colors_variant: Variant = source_arrays[Mesh.ARRAY_COLOR]
+        if normals_variant is PackedVector3Array:
+            source_normals = normals_variant
+        if uvs_variant is PackedVector2Array:
+            source_uvs = uvs_variant
+        if tangents_variant is PackedFloat32Array:
+            source_tangents = tangents_variant
+        if colors_variant is PackedColorArray:
+            source_colors = colors_variant
         var transform: Transform3D = source["transform"]
 
         var output_vertices := PackedVector3Array()
