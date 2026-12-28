@@ -106,3 +106,56 @@ Not yet tested:
 - Prima Official Need for Speed Carbon guide, Gold Valley Run sprint map and 3.4-mile track listing: https://ogxbox.co.uk/media/com_eshop/attachments/Need_for_Speed_Carbon_Strategy_Guide_Book.pdf#page=85
 - Godot 4.8 ConcavePolygonShape3D: https://docs.godotengine.org/en/4.8/classes/class_concavepolygonshape3d.html
 - Godot 4.8 running editor scripts: https://docs.godotengine.org/en/4.8/tutorials/plugins/running_code_in_the_editor.html
+
+
+---
+
+## 8. Current Arcade-Racing integration status — verified 2026-12-28
+
+This section supersedes earlier staging/runtime statements in this audit where they said that the source assets were absent from the repository or that Godot 4.8 import had not been run.
+
+### Repository transfer and engine import
+
+The complete source project is now committed under `GoldValleyRun/SourceProject/` on `resource-preparation`. The branch contains 15 GLBs, 94 PNG textures and the source project reports. The nested source settings file is named `project.goldvalley.godot`: Godot skips nested directories containing a second `project.godot`, so keeping that exact filename prevented the root project from importing any Gold Valley GLB files. The settings content was preserved under the new name, allowing the root project to scan and import the assets.
+
+Godot 4.8 stable import completed for the root Arcade-Racing project and Gold Valley resources. The editor process exhibited the known headless shutdown abort after logging `Finalizing Asset Import`; the workflow explicitly tolerates only that exit-134 signature after import finalization, then runs separate runtime and resource checks.
+
+### Godot 4.8 validation results
+
+Dedicated validation workflow run: [52271809887](https://github.com/MagnumOLD/Arcade-Racing/actions/runs/52271809887) — success.
+
+Verified results:
+- 13 environment instances loaded from the Arcade-Racing Gold Valley scene.
+- 108 visual MeshInstance3D objects loaded in the placed environment.
+- 21 terrain mesh objects loaded and inventoried in `GoldValleyRun/GoldValleyGeometryInventory.json`.
+- All 13 referenced visual GLBs loaded as PackedScenes.
+- 22 concave collision shapes generated from the source collision GLB.
+- 505,065 face vertices in the generated collision shapes (168,355 triangles).
+- Every generated concave shape has back-face collision enabled.
+- Generated collision root is `RoadSurface_StaticBody`, collision layer 1, with first child `CollisionShape`.
+- Generated scene saved and committed as `GoldValleyRun/GoldValleyCollisionBody.tscn`.
+- Gold Valley preview scene launched headlessly without script, parse or resource-loading errors.
+
+The generated collision scene is approximately 16.1 MB because it stores the triangle geometry. This is expected for the current unoptimized source collision.
+
+### Road geometry observations
+
+The terrain GLB imports as 21 separate mesh objects. The runtime inventory identifies candidate road/pavement materials, including:
+- `TRN_CDPAVB_WDIAL` (white road marking/pavement family).
+- `TRN_CDPAVB_YL` (yellow-line pavement family).
+- `TRT_PAVB_GRAVELA` (gravel pavement family).
+- `TRN_CDCONC_WLSHOULDER` and `TRN_CDCONC_YL` (concrete shoulder/road family).
+- `TRN_CONC_WDIAL` and expansion-joint material.
+
+These are candidate drivable-surface groups, not yet a proven complete road route. Their full topology, overlaps and connected components still need to be traced before placing a centreline.
+
+### Remaining unverified items
+
+- Visual appearance under normal desktop rendering, including GTA alpha/emissive material differences.
+- Which terrain submeshes form the complete drivable road versus shoulders, markings and nearby concrete.
+- Ordered road centreline, route direction and measured length.
+- Original NFS Carbon scale match.
+- Vehicle wheel contact, high-speed collision and full-route drive.
+- Start/finish markers and game-session integration.
+
+Canyon03 remains unchanged and is still the active route. No vehicle physics or current race scene has been modified.
