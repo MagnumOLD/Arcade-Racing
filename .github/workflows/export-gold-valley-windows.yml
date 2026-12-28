@@ -97,11 +97,14 @@ jobs:
       - name: Import project and validate Gold Valley plus preserved Canyon03
         shell: pwsh
         run: |
-          & $env:GODOT_EXE --headless --editor --path "$PWD\assembled" --import
-          if ($LASTEXITCODE -ne 0) { throw "Godot import failed: $LASTEXITCODE" }
-          $importLog = Get-Content "$PWD\assembled\.godot\editor\filesystem_cache10" -ErrorAction SilentlyContinue
-          if (-not (Test-Path "$PWD\assembled\GoldValleyRun\GoldValleyCollisionBody.tscn")) { throw "Gold Valley collision scene is missing." }
-          if (-not (Test-Path "$PWD\assembled\CTTOUGED_candidate.tscn")) { throw "Canyon03 scene disappeared during import." }
+          $importLog = "$PWD\\portable-import.log"
+          $importErrorLog = "$PWD\\portable-import-error.log"
+          $import = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--editor", "--path", "$PWD\\assembled", "--import", "--verbose") -Wait -PassThru -NoNewWindow -RedirectStandardOutput $importLog -RedirectStandardError $importErrorLog
+          Get-Content $importLog -ErrorAction SilentlyContinue | Write-Host
+          Get-Content $importErrorLog -ErrorAction SilentlyContinue | Write-Host
+          if ($import.ExitCode -ne 0) { throw "Godot import failed with exit code $($import.ExitCode)." }
+          if (-not (Test-Path "$PWD\\assembled\\GoldValleyRun\\GoldValleyCollisionBody.tscn")) { throw "Gold Valley collision scene is missing." }
+          if (-not (Test-Path "$PWD\\assembled\\CTTOUGED_candidate.tscn")) { throw "Canyon03 scene disappeared during import." }
 
       - name: Export Windows portable executable
         shell: pwsh
