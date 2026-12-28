@@ -63,6 +63,12 @@ func _run_exported_game_self_test() -> void:
         var vehicle := race.get_node_or_null(String(vehicle_case["id"])) if race != null else null
         var track := race.get_node_or_null("CTTOUGED_Canyon") if race != null else null
         var start_marker := track.get_node_or_null("Route_Markers/RaceStart") as Marker3D if track != null else null
+        var camera_rig := race.get_node_or_null("PlayerChaseCamera") as Node3D if race != null else null
+        var chase_camera := camera_rig.get_node_or_null("ChaseCamera") as Camera3D if camera_rig != null else null
+        var hud := race.get_node_or_null("RaceHUD") as CanvasLayer if race != null else null
+        var camera_target_bound := camera_rig != null and camera_rig.get("target") == vehicle
+        var hud_bound := hud != null and hud.get("_vehicle") == vehicle
+
         var telemetry: Dictionary = vehicle.call("get_telemetry") if vehicle != null else {}
         var velocity: Vector3 = telemetry.get("linear_velocity", Vector3.ZERO)
         var road_body := track.find_child("RoadSurface_StaticBody", true, false) as StaticBody3D if track != null else null
@@ -72,16 +78,35 @@ func _run_exported_game_self_test() -> void:
             road_backface_collision = (road_shape.shape as ConcavePolygonShape3D).backface_collision
 
         var height_error := absf(vehicle.global_position.y - start_marker.global_position.y) if vehicle != null and start_marker != null else INF
+        var settled_wheel_contacts := int(telemetry.get("wheel_contacts", 0))
+        var settled_vertical_speed := absf(velocity.y)
+
+        var movement_speed_kmh := 0.0
+        if vehicle != null:
+            vehicle.input_enabled = false
+            vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
+            for _frame in range(240):
+                await get_tree().physics_frame
+            telemetry = vehicle.get_telemetry()
+            movement_speed_kmh = float(telemetry.get("speed_kmh", 0.0))
+            vehicle.set_controls(0.0, 1.0, 0.0, 1.0)
+
         var report := {
             "vehicle": vehicle_case["name"],
             "race_scene": race.scene_file_path if race != null else "",
             "track_loaded": track != null,
             "vehicle_spawned": vehicle != null,
+            "camera_exists": chase_camera != null,
+            "camera_current": chase_camera != null and chase_camera.current,
+            "camera_target_bound": camera_target_bound,
+            "hud_exists": hud != null,
+            "hud_bound": hud_bound,
             "race_start_y": start_marker.global_position.y if start_marker != null else 0.0,
             "vehicle_y": vehicle.global_position.y if vehicle != null else 0.0,
             "spawn_height_error_m": height_error,
-            "vertical_speed_mps": absf(velocity.y),
-            "wheel_contacts": int(telemetry.get("wheel_contacts", 0)),
+            "vertical_speed_mps": settled_vertical_speed,
+            "wheel_contacts": settled_wheel_contacts,
+            "movement_speed_kmh_after_2s": movement_speed_kmh,
             "wheel_contact_details": telemetry.get("wheel_contact_details", []),
             "road_body_found": road_body != null,
             "road_collision_layer": road_body.collision_layer if road_body != null else 0,
@@ -92,12 +117,18 @@ func _run_exported_game_self_test() -> void:
 
         if vehicle == null or track == null or start_marker == null:
             failures.append(String(vehicle_case["name"]) + " failed to load the actual race scene, track, vehicle, or start marker.")
+        if chase_camera == null or not chase_camera.current or not camera_target_bound:
+            failures.append(String(vehicle_case["name"]) + " failed to create and activate the chase camera bound to the vehicle.")
+        if hud == null or not hud_bound:
+            failures.append(String(vehicle_case["name"]) + " failed to create the race HUD or bind it to the vehicle.")
         if road_body == null or road_shape == null:
             failures.append(String(vehicle_case["name"]) + " exported race scene is missing the road collision body or shape.")
         if not road_backface_collision:
             failures.append(String(vehicle_case["name"]) + " exported road collision does not have backface_collision enabled.")
-        if height_error > 1.5 or int(telemetry.get("wheel_contacts", 0)) < 3 or absf(velocity.y) > 1.5:
+        if height_error > 1.5 or settled_wheel_contacts < 3 or settled_vertical_speed > 1.5:
             failures.append(String(vehicle_case["name"]) + " fell or failed to settle on the exported road collision.")
+        if movement_speed_kmh < 1.0:
+            failures.append(String(vehicle_case["name"]) + " did not move under throttle during the runtime test.")
 
     print("ARCADE_RACING_EXPORTED_RUNTIME_SELF_TEST_RESULT=" + ("FAIL" if not failures.is_empty() else "PASS"))
     for failure in failures:
