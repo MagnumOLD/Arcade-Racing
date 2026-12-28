@@ -1,0 +1,186 @@
+extends SceneTree
+
+const RACE_SCENE := "res://game/scenes/gold_valley_race_test.tscn"
+const TARGET_SPEED_MAX_KMH := 48.0
+const TARGET_SPEED_MIN_KMH := 26.0
+const MAX_FRAMES_PER_CAR := 60 * 60 * 12
+const LOOKAHEAD_MIN_M := 12.0
+const LOOKAHEAD_MAX_M := 24.0
+const WHEELBASE_M := 3.0
+const MAX_STEER_ANGLE_RAD := 0.61
+
+func _initialize() -> void:
+    call_deferred("_run")
+
+func _run() -> void:
+    var results: Array[Dictionary] = []
+    for vehicle_id in ["rx7_fd3s", "challenger_concept"]:
+        var result: Dictionary = await _drive_vehicle(vehicle_id)
+        results.append(result)
+        if not bool(result.get("passed", false)):
+            print("GOLD_VALLEY_FULL_DRIVE_FAIL_VEHICLE=%s" % str(result.get("vehicle", vehicle_id)))
+            quit(1)
+            return
+    print("GOLD_VALLEY_FULL_DRIVE_RESULTS=%s" % JSON.stringify(results))
+    print("GOLD_VALLEY_FULL_ROUTE_DRIVE_PASS")
+    quit(0)
+
+func _drive_vehicle(vehicle_id: String) -> Dictionary:
+    GameSession.selected_vehicle_id = vehicle_id
+    var packed := load(RACE_SCENE) as PackedScene
+    if packed == null:
+        return {"vehicle": vehicle_id, "passed": false, "reason": "Gold Valley race test scene could not load."}
+
+    var race := packed.instantiate() as Node3D
+    root.add_child(race)
+    for i in range(30):
+        await process_frame
+        if race.get_node_or_null("PlayerVehicle") != null:
+            break
+
+    var vehicle := race.get_node_or_null("PlayerVehicle") as Node3D
+    var track := race.get_node_or_null("GoldValleyRun") as Node3D
+    if vehicle == null or track == null:
+        race.queue_free()
+        await process_frame
+        return {"vehicle": vehicle_id, "passed": false, "reason": "Vehicle or GoldValleyRun node missing."}
+
+    var path := track.get_node_or_null("RoadCenterline") as Path3D
+    if path == null or path.curve == null:
+        race.queue_free()
+        await process_frame
+        return {"vehicle": vehicle_id, "passed": false, "reason": "RoadCenterline Path3D missing."}
+
+    vehicle.call("set_input_enabled", false)
+    for i in range(360):
+        vehicle.call("set_controls", 0.0, 0.0, 0.0, 0.0)
+        await physics_frame
+        if bool(race.call("is_race_started")):
+            break
+
+    if not bool(race.call("is_race_started")):
+        race.queue_free()
+        await process_frame
+        return {"vehicle": vehicle_id, "passed": false, "reason": "Race countdown did not start."}
+
+    var telemetry: Dictionary = vehicle.call("get_telemetry")
+    if int(telemetry.get("wheel_contacts", 0)) < 4:
+        race.queue_free()
+        await process_frame
+        return {"vehicle": vehicle_id, "passed": false, "reason": "Vehicle did not settle on four wheels."}
+
+    var curve: Curve3D = path.curve
+    var route_length := curve.get_baked_length()
+    var progress := maxf(float(telemetry.get("route_progress_m", 0.0)), curve.get_closest_offset(path.to_local(vehicle.global_position)))
+    var start_progress := progress
+    var max_lateral_error := 0.0
+    var max_speed := 0.0
+    var off_track_frames := 0
+    var stalled_frames := 0
+    var previous_progress := progress
+    var frames := 0
+    var max_height_deviation := 0.0
+
+    print("GOLD_VALLEY_FULL_DRIVE_START vehicle=%s progress=%.1f route=%.1f" % [vehicle_id, progress, route_length])
+
+    while frames < MAX_FRAMES_PER_CAR:
+        var local_vehicle := path.to_local(vehicle.global_position)
+        var closest_offset := curve.get_closest_offset(local_vehicle)
+        if closest_offset >= progress - 20.0 and closest_offset <= progress + 60.0:
+            progress = maxf(progress, closest_offset)
+
+        var current_speed := float(vehicle.call("get_telemetry").get("speed_kmh", 0.0))
+        var lookahead := clampf(LOOKAHEAD_MIN_M + current_speed * 0.18, LOOKAHEAD_MIN_M, LOOKAHEAD_MAX_M)
+        var target_offset := minf(progress + lookahead, route_length)
+        var target_local_curve := curve.sample_baked(target_offset)
+        var target_global := path.to_global(target_local_curve)
+        var target_vehicle_local := vehicle.to_local(target_global)
+        var lookahead_distance := maxf(Vector2(target_vehicle_local.x, target_vehicle_local.z).length(), 1.0)
+        var alpha := atan2(target_vehicle_local.x, -target_vehicle_local.z)
+        var curvature := 2.0 * sin(alpha) / lookahead_distance
+        var steer_angle := atan(WHEELBASE_M * curvature)
+        var steering := clampf(steer_angle / MAX_STEER_ANGLE_RAD, -1.0, 1.0)
+
+        var p0 := curve.sample_baked(minf(progress + 5.0, route_length))
+        var p1 := curve.sample_baked(minf(progress + 25.0, route_length))
+        var p2 := curve.sample_baked(minf(progress + 45.0, route_length))
+        var v1 := Vector2(p1.x - p0.x, p1.z - p0.z).normalized()
+        var v2 := Vector2(p2.x - p1.x, p2.z - p1.z).normalized()
+        var turn_cross := v1.x * v2.y - v1.y * v2.x
+        var turn_angle := absf(atan2(turn_cross, v1.dot(v2)))
+        var target_speed := clampf(TARGET_SPEED_MAX_KMH - turn_angle * 20.0, TARGET_SPEED_MIN_KMH, TARGET_SPEED_MAX_KMH)
+
+        var speed_error := target_speed - current_speed
+        var throttle := clampf(speed_error / 18.0, 0.0, 1.0)
+        var brake := clampf(-speed_error / 14.0, 0.0, 1.0)
+        vehicle.call("set_controls", throttle, brake, steering, 0.0)
+
+        var nearest_global := path.to_global(curve.sample_baked(progress))
+        var lateral_error := Vector2(
+            vehicle.global_position.x - nearest_global.x,
+            vehicle.global_position.z - nearest_global.z
+        ).length()
+        max_lateral_error = maxf(max_lateral_error, lateral_error)
+        max_speed = maxf(max_speed, current_speed)
+        var height_deviation := absf(vehicle.global_position.y - nearest_global.y)
+        max_height_deviation = maxf(max_height_deviation, height_deviation)
+
+        if lateral_error > 12.0:
+            off_track_frames += 1
+        else:
+            off_track_frames = 0
+        if progress - previous_progress < 0.1:
+            stalled_frames += 1
+        else:
+            stalled_frames = 0
+        previous_progress = progress
+
+        if frames % 600 == 0:
+            print("GOLD_VALLEY_FULL_DRIVE_PROGRESS vehicle=%s progress=%.1f/%.1f speed=%.1f lateral=%.2f target=%.1f" % [
+                vehicle_id, progress - start_progress, route_length - start_progress,
+                current_speed, lateral_error, target_speed
+            ])
+
+        if bool(race.call("is_race_finished")):
+            var final_telemetry: Dictionary = vehicle.call("get_telemetry")
+            var result := {
+                "vehicle": vehicle_id,
+                "passed": true,
+                "progress_m": round(progress - start_progress, 1),
+                "route_m": round(route_length - start_progress, 1),
+                "max_speed_kmh": round(max_speed, 1),
+                "max_lateral_error_m": round(max_lateral_error, 2),
+                "max_height_deviation_m": round(max_height_deviation, 2),
+                "finish_time_s": float(race.call("get_race_time")),
+                "finish_triggered": true,
+                "wheel_contacts_at_finish": int(final_telemetry.get("wheel_contacts", 0))
+            }
+            print("GOLD_VALLEY_FULL_DRIVE_VEHICLE_PASS=%s" % JSON.stringify(result))
+            race.queue_free()
+            await process_frame
+            return result
+
+        if off_track_frames > 180:
+            race.queue_free()
+            await process_frame
+            return {"vehicle": vehicle_id, "passed": false, "reason": "Vehicle stayed more than 12m from centreline for 3 seconds.", "progress_m": round(progress - start_progress, 1), "max_lateral_error_m": round(max_lateral_error, 2)}
+        if stalled_frames > 60 * 30:
+            race.queue_free()
+            await process_frame
+            return {"vehicle": vehicle_id, "passed": false, "reason": "Vehicle made no route progress for 30 seconds.", "progress_m": round(progress - start_progress, 1), "max_lateral_error_m": round(max_lateral_error, 2)}
+        if height_deviation > 12.0 and off_track_frames > 60:
+            race.queue_free()
+            await process_frame
+            return {"vehicle": vehicle_id, "passed": false, "reason": "Vehicle left the road and fell away from the route.", "progress_m": round(progress - start_progress, 1), "max_height_deviation_m": round(max_height_deviation, 2)}
+
+        frames += 1
+        await physics_frame
+
+    race.queue_free()
+    await process_frame
+    return {"vehicle": vehicle_id, "passed": false, "reason": "Full-route drive timed out.", "progress_m": round(progress - start_progress, 1), "max_lateral_error_m": round(max_lateral_error, 2)}
+
+func _fail(message: String) -> void:
+    push_error(message)
+    print("GOLD_VALLEY_FULL_ROUTE_DRIVE_FAIL")
+    quit(1)
