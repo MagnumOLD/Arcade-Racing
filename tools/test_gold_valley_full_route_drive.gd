@@ -18,6 +18,7 @@ func _run() -> void:
         var result: Dictionary = await _drive_vehicle(vehicle_id)
         results.append(result)
         if not bool(result.get("passed", false)):
+            print("GOLD_VALLEY_FULL_DRIVE_FAILURE_DETAILS=%s" % JSON.stringify(result))
             print("GOLD_VALLEY_FULL_DRIVE_FAIL_VEHICLE=%s" % str(result.get("vehicle", vehicle_id)))
             quit(1)
             return
