@@ -16,7 +16,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh0_mat0",
 			"node": "gvr_terrain_ydr_high_model0_mesh0_mat0",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 1301,
+			"vertex_count": 3903
 		},
 		{
 			"bounds_max": [
@@ -34,7 +36,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh1_mat1",
 			"node": "gvr_terrain_ydr_high_model0_mesh1_mat1",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 757,
+			"vertex_count": 2271
 		},
 		{
 			"bounds_max": [
@@ -52,7 +56,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh2_mat2",
 			"node": "gvr_terrain_ydr_high_model0_mesh2_mat2",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 5222,
+			"vertex_count": 15666
 		},
 		{
 			"bounds_max": [
@@ -70,7 +76,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh3_mat3",
 			"node": "gvr_terrain_ydr_high_model0_mesh3_mat3",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 2832,
+			"vertex_count": 8496
 		},
 		{
 			"bounds_max": [
@@ -88,7 +96,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh4_mat4",
 			"node": "gvr_terrain_ydr_high_model0_mesh4_mat4",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 18504,
+			"vertex_count": 55512
 		},
 		{
 			"bounds_max": [
@@ -106,7 +116,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh5_mat5",
 			"node": "gvr_terrain_ydr_high_model0_mesh5_mat5",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 562,
+			"vertex_count": 1686
 		},
 		{
 			"bounds_max": [
@@ -124,7 +136,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh6_mat6",
 			"node": "gvr_terrain_ydr_high_model0_mesh6_mat6",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 491,
+			"vertex_count": 1473
 		},
 		{
 			"bounds_max": [
@@ -142,7 +156,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh7_mat7",
 			"node": "gvr_terrain_ydr_high_model0_mesh7_mat7",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 10736,
+			"vertex_count": 32208
 		},
 		{
 			"bounds_max": [
@@ -160,7 +176,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh8_mat8",
 			"node": "gvr_terrain_ydr_high_model0_mesh8_mat8",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 2495,
+			"vertex_count": 7485
 		},
 		{
 			"bounds_max": [
@@ -178,7 +196,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh9_mat9",
 			"node": "gvr_terrain_ydr_high_model0_mesh9_mat9",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 1729,
+			"vertex_count": 5187
 		},
 		{
 			"bounds_max": [
@@ -196,7 +216,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh10_mat10",
 			"node": "gvr_terrain_ydr_high_model0_mesh10_mat10",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 846,
+			"vertex_count": 2538
 		},
 		{
 			"bounds_max": [
@@ -214,7 +236,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh11_mat11",
 			"node": "gvr_terrain_ydr_high_model0_mesh11_mat11",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 3676,
+			"vertex_count": 11028
 		},
 		{
 			"bounds_max": [
@@ -232,7 +256,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh12_mat12",
 			"node": "gvr_terrain_ydr_high_model0_mesh12_mat12",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 3676,
+			"vertex_count": 11028
 		},
 		{
 			"bounds_max": [
@@ -250,7 +276,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh13_mat13",
 			"node": "gvr_terrain_ydr_high_model0_mesh13_mat13",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 470,
+			"vertex_count": 1410
 		},
 		{
 			"bounds_max": [
@@ -268,7 +296,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh14_mat14",
 			"node": "gvr_terrain_ydr_high_model0_mesh14_mat14",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 1668,
+			"vertex_count": 5004
 		},
 		{
 			"bounds_max": [
@@ -286,7 +316,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh15_mat15",
 			"node": "gvr_terrain_ydr_high_model0_mesh15_mat15",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 1668,
+			"vertex_count": 5004
 		},
 		{
 			"bounds_max": [
@@ -304,7 +336,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh16_mat16",
 			"node": "gvr_terrain_ydr_high_model0_mesh16_mat16",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 520,
+			"vertex_count": 1560
 		},
 		{
 			"bounds_max": [
@@ -322,7 +356,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh17_mat17",
 			"node": "gvr_terrain_ydr_high_model0_mesh17_mat17",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 520,
+			"vertex_count": 1560
 		},
 		{
 			"bounds_max": [
@@ -340,7 +376,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh18_mat18",
 			"node": "gvr_terrain_ydr_high_model0_mesh18_mat18",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 170,
+			"vertex_count": 510
 		},
 		{
 			"bounds_max": [
@@ -358,7 +396,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh19_mat19",
 			"node": "gvr_terrain_ydr_high_model0_mesh19_mat19",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 46,
+			"vertex_count": 138
 		},
 		{
 			"bounds_max": [
@@ -376,7 +416,9 @@
 			],
 			"mesh_resource": "gvr_terrain_gvr_terrain_ydr_high_model0_mesh20_mat20",
 			"node": "gvr_terrain_ydr_high_model0_mesh20_mat20",
-			"surface_count": 1
+			"surface_count": 1,
+			"triangle_count": 270,
+			"vertex_count": 810
 		}
 	]
 }
