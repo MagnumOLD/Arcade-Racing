@@ -66,13 +66,15 @@ func _run_test() -> void:
 
         if signs.size() > 1 and fences.size() > 0:
             var weak_sign := signs[1] as RigidBody3D
-            vehicle.linear_velocity = Vector3(0.0, 0.0, 2.0)
+            vehicle.linear_velocity = Vector3(0.0, 0.0, 0.8)
             vehicle.call("_on_body_entered", weak_sign)
             if not weak_sign.freeze:
-                _failures.append("A weak impact incorrectly broke a road sign.")
+                _failures.append("A very light touch incorrectly broke a road sign.")
 
-            await _test_impact(vehicle, signs[0] as RigidBody3D)
-            await _test_impact(vehicle, fences[0] as RigidBody3D)
+            await _test_impact(vehicle, signs[0] as RigidBody3D, 3.0)
+            await _test_impact(vehicle, fences[0] as RigidBody3D, 3.0)
+            await _test_impact(vehicle, signs[2] as RigidBody3D, 8.0)
+            await _test_impact(vehicle, fences[1] as RigidBody3D, 8.0)
 
     race.queue_free()
     await process_frame
@@ -85,12 +87,12 @@ func _run_test() -> void:
         _finish()
 
 
-func _test_impact(vehicle: VehicleController, prop: RigidBody3D) -> void:
+func _test_impact(vehicle: VehicleController, prop: RigidBody3D, impact_speed: float) -> void:
     if prop == null:
         _failures.append("Impact test received a missing prop.")
         return
     vehicle.global_position = prop.global_position + Vector3(0.0, 0.0, -4.0)
-    vehicle.linear_velocity = Vector3(0.0, 0.0, 12.0)
+    vehicle.linear_velocity = Vector3(0.0, 0.0, impact_speed)
     vehicle.call("_on_body_entered", prop)
     if bool(prop.get("freeze")):
         _failures.append("Prop did not become dynamic after a vehicle impact: " + prop.name)
