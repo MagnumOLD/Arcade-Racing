@@ -1,5 +1,7 @@
 extends Node3D
 
+@export_file("*.tscn") var track_scene_path: String = "res://CTTOUGED_candidate.tscn"
+
 var _track: Node3D
 var _vehicle: VehicleController
 var _start_transform: Transform3D
@@ -35,9 +37,9 @@ func get_elapsed_race_seconds() -> float:
 
 
 func _build_world() -> void:
-    var track_scene := load("res://CTTOUGED_candidate.tscn") as PackedScene
+    var track_scene := load(track_scene_path) as PackedScene
     if track_scene == null:
-        push_error("CTTOUGED candidate scene is missing. Build the canyon asset package first.")
+        push_error("Track scene is missing: " + track_scene_path)
         return
 
     _track = track_scene.instantiate() as Node3D

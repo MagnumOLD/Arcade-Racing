@@ -1,5 +1,9 @@
 extends Node
 
+@export_file("*.tscn") var race_scene_path: String = "res://game/scenes/race.tscn"
+@export var expected_track_node_name: String = "CTTOUGED_Canyon"
+@export var validate_canyon_route_surface: bool = true
+
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -9,12 +13,13 @@ func _ready() -> void:
 func _run_test() -> void:
     var failures: Array[String] = []
     _validate_input_actions(failures)
-    var route_report: Dictionary = await _validate_route_surface()
-    print("ARCADE_RACING_ROUTE_SURFACE=" + JSON.stringify(route_report))
-    if int(route_report.get("hit_count", 0)) != int(route_report.get("marker_count", -1)):
-        failures.append("Not every ordered catseye marker has road collision beneath it.")
-    if not bool(route_report.get("direction_matches_centerline_endpoints", false)):
-        failures.append("RaceStart/RaceFinish do not match the reversed route centerline endpoints.")
+    if validate_canyon_route_surface:
+        var route_report: Dictionary = await _validate_route_surface()
+        print("ARCADE_RACING_ROUTE_SURFACE=" + JSON.stringify(route_report))
+        if int(route_report.get("hit_count", 0)) != int(route_report.get("marker_count", -1)):
+            failures.append("Not every ordered catseye marker has road collision beneath it.")
+        if not bool(route_report.get("direction_matches_centerline_endpoints", false)):
+            failures.append("RaceStart/RaceFinish do not match the reversed route centerline endpoints.")
     var reports: Array[Dictionary] = []
     var vehicle_cases := [
         { "id": &"rx7_fd3s", "name": "RX-7" },
@@ -150,7 +155,7 @@ func _validate_route_surface() -> Dictionary:
 
 func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
     GameSession.selected_vehicle_id = vehicle_id
-    var race_scene := load("res://game/scenes/race.tscn") as PackedScene
+    var race_scene := load(race_scene_path) as PackedScene
     if race_scene == null:
         return { "vehicle": label, "error": "Race scene failed to load." }
 
@@ -161,7 +166,7 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
     var vehicle := race.get_node_or_null(String(vehicle_id)) as VehicleController
     var camera := race.get_node_or_null("PlayerChaseCamera/ChaseCamera") as Camera3D
     var hud := race.get_node_or_null("RaceHUD") as CanvasLayer
-    var track := race.get_node_or_null("CTTOUGED_Canyon")
+    var track := race.get_node_or_null(expected_track_node_name)
     var audio_player := race.get_node_or_null(
         String(vehicle_id) + "/VehicleAudio/ProceduralVehicleAudio"
     ) as AudioStreamPlayer3D

@@ -61,14 +61,16 @@ func _run() -> void:
     var start := Marker3D.new()
     start.name = "RaceStart"
     start.position = points[0]
-    start.basis = Basis.looking_at((points[1] - points[0]).normalized(), Vector3.UP)
+    var start_tangent := points[1] - points[0]
+    start.rotation.y = atan2(-start_tangent.x, -start_tangent.z)
     markers_root.add_child(start)
     start.owner = route_root
 
     var finish := Marker3D.new()
     finish.name = "RaceFinish"
     finish.position = points[points.size() - 1]
-    finish.basis = Basis.looking_at((points[points.size() - 1] - points[points.size() - 2]).normalized(), Vector3.UP)
+    var finish_tangent := points[points.size() - 1] - points[points.size() - 2]
+    finish.rotation.y = atan2(-finish_tangent.x, -finish_tangent.z)
     markers_root.add_child(finish)
     finish.owner = route_root
 
@@ -85,7 +87,8 @@ func _run() -> void:
         marker.position = Vector3(float(p[0]), float(p[1]), float(p[2]))
         marker.set_meta("distance_m", float(checkpoint["distance_m"]))
         var nearest_index := clampi(int(round(float(checkpoint["distance_m"]) / float(parsed["sample_spacing_m"]))), 1, points.size() - 2)
-        marker.basis = Basis.looking_at((points[nearest_index + 1] - points[nearest_index - 1]).normalized(), Vector3.UP)
+        var checkpoint_tangent := points[nearest_index + 1] - points[nearest_index - 1]
+        marker.rotation.y = atan2(-checkpoint_tangent.x, -checkpoint_tangent.z)
         checkpoints_root.add_child(marker)
         marker.owner = route_root
 
