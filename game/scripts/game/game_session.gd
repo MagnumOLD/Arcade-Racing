@@ -2,6 +2,7 @@ extends Node
 
 var selected_vehicle_id: StringName = &"rx7_fd3s"
 var race_started_from_menu: bool = false
+var selected_track_scene_path: String = "res://GoldValleyRun/GoldValleyRaceTrack.tscn"
 
 
 func _ready() -> void:
@@ -61,7 +62,9 @@ func _run_exported_game_self_test() -> void:
 
         var race := get_tree().current_scene as Node3D
         var vehicle := race.get_node_or_null(String(vehicle_case["id"])) if race != null else null
-        var track := race.get_node_or_null("CTTOUGED_Canyon") if race != null else null
+        var track := race.get_node_or_null("GoldValleyRun") if race != null else null
+        if track == null and race != null:
+            track = race.get_node_or_null("CTTOUGED_Canyon")
         var start_marker := track.get_node_or_null("Route_Markers/RaceStart") as Marker3D if track != null else null
         var camera_rig := race.get_node_or_null("PlayerChaseCamera") as Node3D if race != null else null
         var chase_camera := camera_rig.get_node_or_null("ChaseCamera") as Camera3D if camera_rig != null else null
