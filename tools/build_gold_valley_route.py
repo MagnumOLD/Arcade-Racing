@@ -232,21 +232,27 @@ def main():
     distances_3d = np.concatenate(([0.0], np.cumsum(segment_lengths_3d)))
     route_length_3d = float(distances_3d[-1])
 
+    race_start_index = min(25, len(points) - 2)
+    race_start_distance = float(distances_3d[race_start_index])
+    race_length_3d = route_length_3d - race_start_distance
+
     checkpoints = []
     checkpoint_distance = 500.0
     checkpoint_index = 1
-    while checkpoint_distance < route_length_3d - 100.0:
+    while checkpoint_distance < race_length_3d - 100.0:
         checkpoints.append(
             {
                 "id": checkpoint_index,
                 "distance_m": round(checkpoint_distance, 1),
-                "position": interpolate_point(points, distances_3d, checkpoint_distance),
+                "position": interpolate_point(
+                    points, distances_3d, race_start_distance + checkpoint_distance
+                ),
             }
         )
         checkpoint_index += 1
         checkpoint_distance += 500.0
 
-    scale_candidate = OFFICIAL_LENGTH_M / route_length_3d
+    scale_candidate = OFFICIAL_LENGTH_M / race_length_3d
     output = {
         "track": "Gold Valley Run",
         "source": "Gold Valley Run GTA V conversion of the NFS Carbon canyon sprint",
@@ -257,10 +263,14 @@ def main():
         "raw_skeleton_length_m": round(raw_length, 2),
         "estimated_plan_length_m": round(plan_length, 2),
         "estimated_centerline_length_m": round(route_length_3d, 2),
+        "race_start_index": race_start_index,
+        "race_start_distance_m": round(race_start_distance, 2),
+        "race_length_m": round(race_length_3d, 2),
         "official_reference_length_m": round(OFFICIAL_LENGTH_M, 2),
         "uniform_scale_candidate_to_match_reference": round(scale_candidate, 6),
         "scale_candidate_applied": False,
-        "start_position": points[0],
+        "route_origin_position": points[0],
+        "race_start_position": points[race_start_index],
         "finish_position": points[-1],
         "checkpoint_count": len(checkpoints),
         "checkpoints": checkpoints,
@@ -273,6 +283,8 @@ def main():
     print(f"GOLD_VALLEY_ROUTE_POINTS={len(points)}")
     print(f"GOLD_VALLEY_ROUTE_PLAN_LENGTH_M={plan_length:.2f}")
     print(f"GOLD_VALLEY_ROUTE_LENGTH_3D_M={route_length_3d:.2f}")
+    print(f"GOLD_VALLEY_RACE_START_OFFSET_M={race_start_distance:.2f}")
+    print(f"GOLD_VALLEY_RACE_LENGTH_3D_M={race_length_3d:.2f}")
     print(f"GOLD_VALLEY_ROUTE_OFFICIAL_REFERENCE_M={OFFICIAL_LENGTH_M:.2f}")
     print(f"GOLD_VALLEY_ROUTE_SCALE_CANDIDATE={scale_candidate:.6f}")
     print(f"GOLD_VALLEY_ROUTE_CHECKPOINTS={len(checkpoints)}")

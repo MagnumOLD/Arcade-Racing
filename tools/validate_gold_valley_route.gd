@@ -61,6 +61,16 @@ func _run() -> void:
     if path.curve.get_point_count() != data["points"].size():
         _fail("Curve point count does not match route data.")
         return
+    var expected_start: Array = data["race_start_position"]
+    var expected_finish: Array = data["finish_position"]
+    var expected_start_position := Vector3(float(expected_start[0]), float(expected_start[1]), float(expected_start[2]))
+    var expected_finish_position := Vector3(float(expected_finish[0]), float(expected_finish[1]), float(expected_finish[2]))
+    if start.position.distance_to(expected_start_position) > 0.01:
+        _fail("RaceStart marker does not match the collision-backed start position.")
+        return
+    if finish.position.distance_to(expected_finish_position) > 0.01:
+        _fail("RaceFinish marker does not match the route finish position.")
+        return
     if checkpoints.get_child_count() != int(data["checkpoint_count"]):
         _fail("Checkpoint count does not match route data.")
         return
@@ -91,6 +101,26 @@ func _run() -> void:
             if early_error <= 1.5 and first_valid_start_index < 0:
                 first_valid_start_index = sample_index
     print("GOLD_VALLEY_FIRST_VALID_START_INDEX=%d" % first_valid_start_index)
+    var late_finish_indices := [
+        route_points.size() - 1, route_points.size() - 2, route_points.size() - 5,
+        route_points.size() - 10, route_points.size() - 20, route_points.size() - 30
+    ]
+    var last_valid_finish_index := -1
+    for sample_index in late_finish_indices:
+        if sample_index < 0:
+            continue
+        var late_point: Array = route_points[sample_index]
+        var late_position := Vector3(float(late_point[0]), float(late_point[1]), float(late_point[2]))
+        var late_query := PhysicsRayQueryParameters3D.create(late_position + Vector3.UP * 15.0, late_position - Vector3.UP * 15.0, 1)
+        var late_hit := space.intersect_ray(late_query)
+        if late_hit.is_empty():
+            print("GOLD_VALLEY_FINISH_SCAN=%d MISS" % sample_index)
+        else:
+            var late_error := absf(float(late_hit["position"].y) - late_position.y)
+            print("GOLD_VALLEY_FINISH_SCAN=%d HEIGHT_ERROR_M=%.3f" % [sample_index, late_error])
+            if late_error <= 1.5 and last_valid_finish_index < 0:
+                last_valid_finish_index = sample_index
+    print("GOLD_VALLEY_LAST_VALID_FINISH_INDEX=%d" % last_valid_finish_index)
 
     var sample_indices := [
         int(route_points.size() * 0.1),
@@ -119,6 +149,8 @@ func _run() -> void:
 
     print("GOLD_VALLEY_ROUTE_VALIDATION_PASS")
     print("GOLD_VALLEY_ROUTE_BAKED_LENGTH_M=%.2f" % baked_length)
+    print("GOLD_VALLEY_ROUTE_RACE_START_OFFSET_M=%.2f" % float(data["race_start_distance_m"]))
+    print("GOLD_VALLEY_ROUTE_RACE_LENGTH_M=%.2f" % float(data["race_length_m"]))
     print("GOLD_VALLEY_ROUTE_CHECKPOINTS=%d" % checkpoints.get_child_count())
     print("GOLD_VALLEY_COLLISION_SHAPES=%d" % collision_body.get_child_count())
     print("GOLD_VALLEY_COLLISION_RAYCASTS=3/3")

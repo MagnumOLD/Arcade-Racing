@@ -33,6 +33,8 @@ func _run() -> void:
     route_root.name = "GoldValleyRoute"
     route_root.set_meta("estimated_centerline_length_m", float(parsed["estimated_centerline_length_m"]))
     route_root.set_meta("official_reference_length_m", float(parsed["official_reference_length_m"]))
+    route_root.set_meta("race_start_distance_m", float(parsed["race_start_distance_m"]))
+    route_root.set_meta("race_length_m", float(parsed["race_length_m"]))
     route_root.set_meta("uniform_scale_candidate", float(parsed["uniform_scale_candidate_to_match_reference"]))
     route_root.set_meta("scale_candidate_applied", false)
     route_root.set_meta("extraction_method", str(parsed["extraction_method"]))
@@ -60,8 +62,9 @@ func _run() -> void:
 
     var start := Marker3D.new()
     start.name = "RaceStart"
-    start.position = points[0]
-    var start_tangent := points[1] - points[0]
+    var race_start_index := clampi(int(parsed["race_start_index"]), 1, points.size() - 2)
+    start.position = points[race_start_index]
+    var start_tangent := points[race_start_index + 1] - points[race_start_index - 1]
     start.rotation.y = atan2(-start_tangent.x, -start_tangent.z)
     markers_root.add_child(start)
     start.owner = route_root
@@ -86,7 +89,8 @@ func _run() -> void:
         var p: Array = checkpoint["position"]
         marker.position = Vector3(float(p[0]), float(p[1]), float(p[2]))
         marker.set_meta("distance_m", float(checkpoint["distance_m"]))
-        var nearest_index := clampi(int(round(float(checkpoint["distance_m"]) / float(parsed["sample_spacing_m"]))), 1, points.size() - 2)
+        var absolute_checkpoint_distance := float(parsed["race_start_distance_m"]) + float(checkpoint["distance_m"])
+        var nearest_index := clampi(int(round(absolute_checkpoint_distance / float(parsed["sample_spacing_m"]))), 1, points.size() - 2)
         var checkpoint_tangent := points[nearest_index + 1] - points[nearest_index - 1]
         marker.rotation.y = atan2(-checkpoint_tangent.x, -checkpoint_tangent.z)
         checkpoints_root.add_child(marker)
