@@ -325,6 +325,13 @@ jobs:
           if (-not (Test-Path "$PWD\portable\Arcade Racing.exe")) { throw "Portable executable was not created." }
           $size = (Get-Item "$PWD\portable\Arcade Racing.exe").Length
           if ($size -lt 10000000) { throw "Exported executable is unexpectedly small ($size bytes)." }
+          $portableStdout = "$env:RUNNER_TEMP\portable-self-test.stdout.log"
+          $portableStderr = "$env:RUNNER_TEMP\portable-self-test.stderr.log"
+          $portableTest = Start-Process -FilePath "$PWD\portable\Arcade Racing.exe" -ArgumentList @("--headless", "--audio-driver", "Dummy", "--", "--arcade-self-test") -PassThru -NoNewWindow -RedirectStandardOutput $portableStdout -RedirectStandardError $portableStderr
+          if (-not $portableTest.WaitForExit(180000)) { $portableTest.Kill(); throw "Exported Windows portable runtime self-test timed out." }
+          Get-Content $portableStdout
+          Get-Content $portableStderr
+          if ($portableTest.ExitCode -ne 0) { throw "Exported Windows portable runtime self-test failed with exit code $($portableTest.ExitCode)." }
           @"
           Arcade Racing — Canyon03 (Windows portable)
           
