@@ -15,6 +15,8 @@ var _race_timer_running: bool = false
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
+    if GameSession.race_started_from_menu and not GameSession.selected_track_scene_path.is_empty():
+        track_scene_path = GameSession.selected_track_scene_path
     _build_world()
     # Let the newly instanced road StaticBody3D enter the physics space before vehicle spawn.
     await get_tree().physics_frame
