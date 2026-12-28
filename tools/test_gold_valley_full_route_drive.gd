@@ -4,7 +4,7 @@ const RACE_SCENE := "res://game/scenes/gold_valley_race_test.tscn"
 const TARGET_SPEED_MAX_KMH := 48.0
 const TARGET_SPEED_MIN_KMH := 26.0
 const MAX_FRAMES_PER_CAR := 60 * 60 * 12
-const DEBUG_START_PROGRESS_M := 3300.0
+const DEBUG_START_PROGRESS_M := 5000.0
 const VEHICLES_TO_TEST := ["rx7_fd3s"]
 const LOOKAHEAD_MIN_M := 12.0
 const LOOKAHEAD_MAX_M := 24.0
@@ -228,7 +228,7 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
             if physics_world != null:
                 var space := physics_world.direct_space_state
                 var forward := -vehicle.global_transform.basis.z.normalized()
-                for ray_height in [0.5, 1.0, 1.5, 2.0]:
+                for ray_height in [-0.2, 0.0, 0.2, 0.5, 0.8, 1.2, 1.5, 2.0]:
                     var ray_from: Vector3 = vehicle.global_position + forward * 1.5 + Vector3.UP * ray_height
                     var ray_to: Vector3 = vehicle.global_position + forward * 8.0 + Vector3.UP * ray_height
                     var ray_query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
@@ -260,6 +260,16 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
                 "steering": float(stuck_telemetry.get("steering", 0.0)),
                 "slip_angle_deg": float(stuck_telemetry.get("slip_angle_deg", 0.0)),
                 "yaw_rate": float(stuck_telemetry.get("yaw_rate", 0.0)),
+                "handbrake": float(stuck_telemetry.get("handbrake", 0.0)),
+                "reverse_latched": bool(stuck_telemetry.get("reverse_latched", false)),
+                "drive_torque_nm": float(stuck_telemetry.get("drive_torque_nm", 0.0)),
+                "average_driven_slip_ratio": float(stuck_telemetry.get("average_driven_slip_ratio", 0.0)),
+                "traction_control_scale": float(stuck_telemetry.get("traction_control_scale", 0.0)),
+                "body_forward": [
+                    vehicle.global_transform.basis.xform(Vector3.FORWARD).x,
+                    vehicle.global_transform.basis.xform(Vector3.FORWARD).y,
+                    vehicle.global_transform.basis.xform(Vector3.FORWARD).z
+                ],
                 "colliding_bodies": stuck_bodies,
                 "front_ray_hits": front_ray_hits,
                 "wheel_details": wheel_summary
