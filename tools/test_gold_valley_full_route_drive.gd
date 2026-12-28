@@ -214,11 +214,12 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
                 stuck_bodies.append(colliding_body.name)
             var wheel_summary: Array[Dictionary] = []
             for wheel_detail in stuck_telemetry.get("wheel_contact_details", []):
+                var anchor: Vector3 = wheel_detail.get("anchor_local", Vector3.ZERO)
                 wheel_summary.append({
                     "wheel": str(wheel_detail.get("wheel", "")),
                     "contact": bool(wheel_detail.get("contact", false)),
                     "collider": str(wheel_detail.get("collider_name", "")),
-                    "anchor_local": wheel_detail.get("anchor_local", Vector3.ZERO)
+                    "anchor_local": [anchor.x, anchor.y, anchor.z]
                 })
             var stuck_position := vehicle.global_position
             var stuck_nearest := path.to_global(curve.sample_baked(progress))
