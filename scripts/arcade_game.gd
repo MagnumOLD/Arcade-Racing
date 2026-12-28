@@ -275,7 +275,7 @@ func _create_car() -> void:
 	car.name = "PlayerCar"
 	car.position = spawn_position
 	car.collision_layer = 1
-	car.collision_mask = 3
+	car.collision_mask = 1
 	car.floor_snap_length = 0.45
 	car.floor_max_angle = deg_to_rad(48.0)
 	var collision := CollisionShape3D.new()
