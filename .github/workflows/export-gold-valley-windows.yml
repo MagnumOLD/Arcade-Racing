@@ -122,6 +122,21 @@ jobs:
           Game data is embedded in Arcade Racing.exe.
           "@ | Set-Content "$PWD\portable\README.txt" -Encoding UTF8
 
+      - name: Runtime-test the exported executable through the main menu
+        shell: pwsh
+        run: |
+          $exe = "$PWD\\portable\\Arcade Racing.exe"
+          $stdout = "$PWD\\portable\\runtime-self-test.log"
+          $stderr = "$PWD\\portable\\runtime-self-test-error.log"
+          $process = Start-Process -FilePath $exe -ArgumentList @("--headless", "--", "--arcade-self-test") -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          $runtimeLog = if (Test-Path $stdout) { Get-Content $stdout -Raw } else { "" }
+          $runtimeErrors = if (Test-Path $stderr) { Get-Content $stderr -Raw } else { "" }
+          $runtimeLog | Write-Host
+          $runtimeErrors | Write-Host
+          if ($process.ExitCode -ne 0) { throw "Exported game runtime self-test failed with exit code $($process.ExitCode)." }
+          if ($runtimeLog -notmatch "ARCADE_RACING_EXPORTED_RUNTIME_SELF_TEST_RESULT=PASS") { throw "Exported game did not report a passing runtime self-test." }
+          if ($runtimeLog -notmatch '"track_loaded":true') { throw "Gold Valley track was not loaded from the exported main-menu flow." }
+
       - name: Upload Gold Valley Windows portable build
         uses: actions/upload-artifact@v4
         with:
