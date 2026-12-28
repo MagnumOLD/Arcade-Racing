@@ -3,7 +3,7 @@
 **Date:** 2026-12-28  
 **Repository:** `MagnumOLD/Arcade-Racing`  
 **Branch:** `resource-preparation`  
-**Current HEAD:** `181c4647d8c61463763145693264605d8b38baab`
+**Branch:** `resource-preparation` (the report is maintained on this branch).
 
 ## Source package verified
 
