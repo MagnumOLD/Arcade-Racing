@@ -68,6 +68,15 @@ func _build_world() -> void:
 
     add_child(_track)
 
+    var signs_root := _track.get_node_or_null("GoldValleyEnvironment/gvr_signs_07")
+    var fence_root := _track.get_node_or_null("GoldValleyEnvironment/gvr_metal_fence_03")
+    if signs_root != null and fence_root != null:
+        var destructible_manager := Node.new()
+        destructible_manager.name = "DestructibleEnvironment"
+        destructible_manager.set_script(load("res://game/scripts/environment/destructible_environment.gd"))
+        _track.add_child(destructible_manager)
+        destructible_manager.call("build", _track)
+
     var environment_node := WorldEnvironment.new()
     environment_node.name = "RaceWorldEnvironment"
     var environment := Environment.new()

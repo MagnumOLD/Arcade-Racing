@@ -1,0 +1,90 @@
+extends SceneTree
+
+var _failures: Array[String] = []
+
+
+func _initialize() -> void:
+    call_deferred("_run_test")
+
+
+func _run_test() -> void:
+    GameSession.selected_track_scene_path = "res://GoldValleyRun/GoldValleyRaceTrack.tscn"
+    GameSession.race_started_from_menu = true
+    GameSession.selected_vehicle_id = &"rx7_fd3s"
+
+    var race_scene := load("res://game/scenes/race.tscn") as PackedScene
+    if race_scene == null:
+        _failures.append("Race scene could not be loaded.")
+        _finish()
+        return
+
+    var race := race_scene.instantiate() as Node3D
+    root.add_child(race)
+    await process_frame
+    await physics_frame
+
+    var props: Array[Node] = []
+    for node in race.find_children("*", "RigidBody3D", true, false):
+        if node.has_method("receive_vehicle_impact"):
+            props.append(node)
+
+    var signs: Array[Node] = []
+    var fences: Array[Node] = []
+    for prop in props:
+        if StringName(prop.get("prop_kind")) == &"sign":
+            signs.append(prop)
+        elif StringName(prop.get("prop_kind")) == &"fence":
+            fences.append(prop)
+        if not bool(prop.get("freeze")):
+            _failures.append("A destructible prop was not initially frozen: " + prop.name)
+        if prop.find_child("PropCollision", true, false) == null:
+            _failures.append("A destructible prop has no collision shape: " + prop.name)
+        if prop.find_child("PropVisual", true, false) == null:
+            _failures.append("A destructible prop has no visual mesh: " + prop.name)
+
+    if signs.size() != 157:
+        _failures.append("Expected 157 individual signs, found " + str(signs.size()) + ".")
+    if fences.size() <= 5 or fences.size() > 300:
+        _failures.append("Fence segmentation count is outside the expected range: " + str(fences.size()) + ".")
+
+    var vehicle := race.get_node_or_null("rx7_fd3s") as VehicleController
+    if vehicle == null:
+        _failures.append("RX-7 vehicle was not spawned in the Gold Valley race.")
+    elif not signs.is_empty() and not fences.is_empty():
+        vehicle.input_enabled = false
+        _test_impact(vehicle, signs[0] as RigidBody3D)
+        _test_impact(vehicle, fences[0] as RigidBody3D)
+
+    await physics_frame
+    await physics_frame
+    if race != null and is_instance_valid(race):
+        race.queue_free()
+    await process_frame
+
+    if _failures.is_empty():
+        print("GOLD_VALLEY_DESTRUCTIBLE_SMOKE_TEST_PASS signs=" + str(signs.size()) + " fence_sections=" + str(fences.size()))
+        quit(0)
+    else:
+        for failure in _failures:
+            push_error(failure)
+        quit(1)
+
+
+func _test_impact(vehicle: VehicleController, prop: RigidBody3D) -> void:
+    if prop == null:
+        _failures.append("Impact test received a missing prop.")
+        return
+    vehicle.global_position = prop.global_position + Vector3(0.0, 0.0, -4.0)
+    vehicle.linear_velocity = Vector3(0.0, 0.0, 12.0)
+    vehicle.call("_on_body_entered", prop)
+    if bool(prop.get("freeze")):
+        _failures.append("Prop did not become dynamic after a vehicle impact: " + prop.name)
+    await physics_frame
+    if prop.linear_velocity.length() < 0.1:
+        _failures.append("Prop did not receive an impulse after a vehicle impact: " + prop.name)
+
+
+func _finish() -> void:
+    for failure in _failures:
+        push_error(failure)
+    quit(1)
