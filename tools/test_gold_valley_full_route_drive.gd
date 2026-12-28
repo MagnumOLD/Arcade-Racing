@@ -229,8 +229,8 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
                 var space := physics_world.direct_space_state
                 var forward := -vehicle.global_transform.basis.z.normalized()
                 for ray_height in [0.5, 1.0, 1.5, 2.0]:
-                    var ray_from := vehicle.global_position + forward * 1.5 + Vector3.UP * ray_height
-                    var ray_to := vehicle.global_position + forward * 8.0 + Vector3.UP * ray_height
+                    var ray_from: Vector3 = vehicle.global_position + forward * 1.5 + Vector3.UP * ray_height
+                    var ray_to: Vector3 = vehicle.global_position + forward * 8.0 + Vector3.UP * ray_height
                     var ray_query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
                     var ray_hit := space.intersect_ray(ray_query)
                     if not ray_hit.is_empty():
