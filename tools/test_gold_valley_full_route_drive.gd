@@ -26,7 +26,10 @@ func _run() -> void:
     quit(0)
 
 func _drive_vehicle(vehicle_id: String) -> Dictionary:
-    GameSession.selected_vehicle_id = vehicle_id
+    var game_session := root.get_node_or_null("GameSession")
+    if game_session == null:
+        return {"vehicle": vehicle_id, "passed": false, "reason": "GameSession autoload is unavailable."}
+    game_session.set("selected_vehicle_id", vehicle_id)
     var packed := load(RACE_SCENE) as PackedScene
     if packed == null:
         return {"vehicle": vehicle_id, "passed": false, "reason": "Gold Valley race test scene could not load."}
