@@ -74,6 +74,24 @@ func _run() -> void:
         return
     var space := world.direct_space_state
     var route_points: Array = data["points"]
+    var early_start_indices := [0, 1, 2, 5, 10, 20, 30, 50, 75, 100]
+    var first_valid_start_index := -1
+    for sample_index in early_start_indices:
+        if sample_index >= route_points.size():
+            continue
+        var early_point: Array = route_points[sample_index]
+        var early_position := Vector3(float(early_point[0]), float(early_point[1]), float(early_point[2]))
+        var early_query := PhysicsRayQueryParameters3D.create(early_position + Vector3.UP * 15.0, early_position - Vector3.UP * 15.0, 1)
+        var early_hit := space.intersect_ray(early_query)
+        if early_hit.is_empty():
+            print("GOLD_VALLEY_START_SCAN=%d MISS" % sample_index)
+        else:
+            var early_error := absf(float(early_hit["position"].y) - early_position.y)
+            print("GOLD_VALLEY_START_SCAN=%d HEIGHT_ERROR_M=%.3f" % [sample_index, early_error])
+            if early_error <= 1.5 and first_valid_start_index < 0:
+                first_valid_start_index = sample_index
+    print("GOLD_VALLEY_FIRST_VALID_START_INDEX=%d" % first_valid_start_index)
+
     var sample_indices := [
         int(route_points.size() * 0.1),
         int(route_points.size() * 0.5),
