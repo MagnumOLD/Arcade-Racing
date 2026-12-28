@@ -55,6 +55,12 @@ func _run() -> void:
         else:
             inventory_file.store_string(JSON.stringify({"terrain_meshes": terrain_inventory}, "\t"))
             inventory_file.close()
+        var road_file := FileAccess.open(ROAD_DATA_OUTPUT, FileAccess.WRITE)
+        if road_file == null:
+            failures.append("Could not write road candidate mesh data.")
+        else:
+            road_file.store_string(JSON.stringify({"road_candidate_meshes": road_mesh_data}, "\t"))
+            road_file.close()
 
     var collision_packed := load(COLLISION_SOURCE) as PackedScene
     if collision_packed == null:
