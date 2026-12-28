@@ -33,6 +33,7 @@ func _run() -> void:
     var route_instance := route_packed.instantiate()
     for child in route_instance.get_children().duplicate():
         route_instance.remove_child(child)
+        child.owner = null
         root_node.add_child(child)
         _set_owner_recursive(child, root_node)
     route_instance.free()

@@ -19,6 +19,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: write
 
 concurrency:
@@ -34,6 +35,25 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: resource-preparation
+
+      - name: Download processed vehicle models
+        uses: actions/download-artifact@v4
+        with:
+          name: arcade-racing-actual-vehicle-processing
+          path: /tmp/vehicle-package
+          repository: MagnumOLD/Arcade-Racing
+          run-id: 52068023362
+          github-token: ${{ github.token }}
+
+      - name: Stage vehicle models for Gold Valley gameplay test
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/vehicles/mazda_rx7 assets/vehicles/dodge_challenger
+          cp /tmp/vehicle-package/assets/rx7/vehicles/mazda_rx7/RX7_uv_firstpass.glb assets/vehicles/mazda_rx7/RX7.glb
+          cp /tmp/vehicle-package/assets/challenger/CHALLENGERN_maxdrop_diagnostic.glb assets/vehicles/dodge_challenger/Challenger.glb
+          test "$(stat -c%s assets/vehicles/mazda_rx7/RX7.glb)" -gt 1000000
+          test "$(stat -c%s assets/vehicles/dodge_challenger/Challenger.glb)" -gt 1000000
 
       - name: Download Godot 4.8 stable
         shell: bash
