@@ -254,6 +254,12 @@ def main():
         checkpoint_distance += 500.0
 
     scale_candidate = OFFICIAL_LENGTH_M / race_length_3d
+    race_start_surface_position = points[race_start_index]
+    race_start_position = [
+        race_start_surface_position[0],
+        round(race_start_surface_position[1] + RACE_START_HEIGHT_OFFSET_M, 3),
+        race_start_surface_position[2],
+    ]
     output = {
         "track": "Gold Valley Run",
         "source": "Gold Valley Run GTA V conversion of the NFS Carbon canyon sprint",
@@ -291,7 +297,7 @@ def main():
     print(f"GOLD_VALLEY_ROUTE_OFFICIAL_REFERENCE_M={OFFICIAL_LENGTH_M:.2f}")
     print(f"GOLD_VALLEY_ROUTE_SCALE_CANDIDATE={scale_candidate:.6f}")
     print(f"GOLD_VALLEY_ROUTE_CHECKPOINTS={len(checkpoints)}")
-    print(f"GOLD_VALLEY_ROUTE_START={points[0]}")
+    print(f"GOLD_VALLEY_ROUTE_START={race_start_position}")
     print(f"GOLD_VALLEY_ROUTE_FINISH={points[-1]}")
     print(f"GOLD_VALLEY_ROUTE_DATA={OUTPUT}")
 
