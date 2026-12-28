@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: gold-valley-godot-validation-${{ github.ref }}
@@ -50,13 +50,30 @@ jobs:
           set -o pipefail
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tools/validate_gold_valley.gd 2>&1 | tee validation-logs/gold-valley-validation.log
           grep -q 'GOLD_VALLEY_GODOT_VALIDATION_PASS' validation-logs/gold-valley-validation.log
-          test -s GoldValleyRun/GoldValleyCollisionBody.generated.tscn
+          test -s GoldValleyRun/GoldValleyCollisionBody.tscn
+          test -s GoldValleyRun/GoldValleyGeometryInventory.json
 
       - name: Launch Gold Valley preview scene
         shell: bash
         run: |
           set -o pipefail
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . res://GoldValleyRun/GoldValleyPreviewStage.tscn --quit-after 3 2>&1 | tee validation-logs/gold-valley-preview-runtime.log
+          if grep -Eq 'SCRIPT ERROR|Parse Error|ERROR:' validation-logs/gold-valley-preview-runtime.log; then
+            echo "Gold Valley preview runtime errors detected." >&2
+            exit 1
+          fi
+
+      - name: Commit generated collision scene and geometry inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add GoldValleyRun/GoldValleyCollisionBody.tscn GoldValleyRun/GoldValleyGeometryInventory.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Build Gold Valley collision scene and geometry inventory"
+            git push origin HEAD:resource-preparation
+          fi
 
       - name: Upload validation logs and generated collision scene
         if: always()
@@ -65,6 +82,7 @@ jobs:
           name: gold-valley-godot48-validation
           path: |
             validation-logs/
-            GoldValleyRun/GoldValleyCollisionBody.generated.tscn
+            GoldValleyRun/GoldValleyCollisionBody.tscn
+            GoldValleyRun/GoldValleyGeometryInventory.json
           if-no-files-found: warn
           retention-days: 14
