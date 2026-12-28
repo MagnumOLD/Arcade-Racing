@@ -66,8 +66,8 @@ func _run_exported_game_self_test() -> void:
         var camera_rig := race.get_node_or_null("PlayerChaseCamera") as Node3D if race != null else null
         var chase_camera := camera_rig.get_node_or_null("ChaseCamera") as Camera3D if camera_rig != null else null
         var hud := race.get_node_or_null("RaceHUD") as CanvasLayer if race != null else null
-        var camera_target_bound := camera_rig != null and camera_rig.get("target") == vehicle
-        var hud_bound := hud != null and hud.get("_vehicle") == vehicle
+        var camera_target_bound: bool = camera_rig != null and camera_rig.get("target") == vehicle
+        var hud_bound: bool = hud != null and hud.get("_vehicle") == vehicle
 
         var telemetry: Dictionary = vehicle.call("get_telemetry") if vehicle != null else {}
         var velocity: Vector3 = telemetry.get("linear_velocity", Vector3.ZERO)
