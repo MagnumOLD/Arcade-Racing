@@ -159,3 +159,61 @@ These are candidate drivable-surface groups, not yet a proven complete road rout
 - Start/finish markers and game-session integration.
 
 Canyon03 remains unchanged and is still the active route. No vehicle physics or current race scene has been modified.
+
+
+---
+
+## 9. Route reconstruction and vehicle gameplay validation — verified 2026-12-28
+
+This section supersedes earlier statements in sections 3, 5, 6, 7 and 8 where they say that the ordered route, start/finish markers, vehicle startup or collision alignment have not been established. The full-route drive and normal desktop visual review remain unverified.
+
+### Generated route
+
+The route was reconstructed from the imported road/pavement meshes rather than traced manually from the guide image:
+
+- Rasterized candidate road surfaces in XZ at 0.5 m resolution.
+- Extracted a medial-axis skeleton and selected the longest endpoint-to-endpoint geodesic.
+- Smoothed the path and interpolated Y from the source road triangles.
+- Exported 581 points and built a Godot 4.8 `Path3D`.
+
+Verified measurements:
+- Curve baked 3D length: 5,829.28 m.
+- RaceStart is 249.73 m along the geometric route from the lead-in origin.
+- Timed RaceStart-to-RaceFinish length: 5,579.53 m.
+- 10 ordered checkpoints.
+- RaceStart marker is 0.8 m above the source road surface to provide suspension clearance.
+- RaceFinish is at the route endpoint.
+
+The first approximately 200 m of the visible lead-in has a collision/visual height mismatch: raycasts from the centreline at indices 0–10 hit surfaces 7–9 m below the visible road. The first matching road collision occurs at approximately 200 m. The timed start is placed at 249.73 m, inside the collision-backed section. This is a spawn/route-start decision; vehicle physics parameters were not changed.
+
+The NFS Carbon guide reference is 3.4 miles (5,471.77 m). The timed route is about 1.97% longer. A candidate uniform scale of 0.980686 would match that reference, but it is not applied. More original landmarks are required before changing the scale of the environment and collision.
+
+### Composite race scene
+
+`GoldValleyRun/GoldValleyRaceTrack.tscn` combines:
+- 13 YMAP environment placements / 108 visual mesh instances.
+- `RoadSurface_StaticBody` with 22 `ConcavePolygonShape3D` children on collision layer 1.
+- `RoadCenterline` Path3D.
+- `Route_Markers/RaceStart`, `RaceFinish` and 10 checkpoints.
+
+The composite root is `GoldValleyRun`, and the hierarchy matches the current race loader contract. The collision body is approximately 16.1 MB. Route collision checks passed:
+- RaceStart raycast height error: 0.798 m (intentional marker elevation).
+- RaceFinish raycast height error: 0.004 m.
+- Three centreline samples at 10%, 50% and 90%: errors 0.000 m, 0.003 m and 0.000 m.
+
+### Vehicle gameplay validation
+
+Dedicated workflow [52276835959](https://github.com/MagnumOLD/Arcade-Racing/actions/runs/52276835959) completed successfully on Godot 4.8 stable.
+
+Both vehicles passed the isolated Gold Valley startup test:
+- RX-7: 4 wheel contacts, spawn height error 0.375 m, settled vertical speed 0.036 m/s, 30.6 km/h after short acceleration.
+- Challenger: 4 wheel contacts, spawn height error 0.281 m, settled vertical speed 0.044 m/s, 25.4 km/h after short acceleration.
+- Both: vehicle spawn, camera, HUD, audio playback, pause/resume, timer reset/restart and finish trigger passed.
+
+The test does not continuously drive the full route. It validates spawning, short acceleration and race-session systems; it is not evidence that the whole route can yet be driven without leaving the road.
+
+### Isolated integration and active-track safety
+
+`game/scripts/game/race.gd` now exposes an exported `track_scene_path`. The default remains `res://CTTOUGED_candidate.tscn`; the new `game/scenes/gold_valley_race_test.tscn` overrides it to `GoldValleyRaceTrack.tscn`. The dedicated gameplay test runs against this isolated scene.
+
+Canyon03 remains intact and remains the active race route. No vehicle physics values were changed. Do not switch the default race scene or remove Canyon03 until a continuous full-route drive and desktop visual review pass.

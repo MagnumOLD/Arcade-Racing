@@ -11,13 +11,18 @@
 - Собственная модульная физическая модель, исследующая и воспроизводящая принципы NFS Underground 1.
 - Максимальное использование штатных возможностей Godot 4.8 без дублирования движка.
 
-## Текущий этап: восстановление Canyon_03 и интеграция в Godot 4.8
+## Текущий этап: Canyon03 активен, Gold Valley Run проходит изолированную интеграцию
+
+Canyon03 остаётся основной трассой. Параллельно подготовлен кандидат Gold Valley Run: импорт, геометрия, 22 коллизионные формы, маршрут Path3D, старт/финиш и 10 контрольных точек. В изолированном тесте Godot 4.8 обе машины — RX-7 и Challenger — проходят проверку появления, контакта всех четырёх колёс, короткого разгона и систем гонки.
+
+Полный проезд Gold Valley Run ещё не проверен, поэтому активная сцена не переключена и Canyon03 не удаляется. [Отчёт по Gold Valley Run](docs/resources/gold_valley_run_staging_status.md).
 
 См. [техническую документацию](docs/README.md).
 
 - [Инвентаризация ресурсов](docs/resources/asset_inventory.md)
 - [Аудит каньона](docs/resources/canyon_audit.md)
 - [Восстановление оригинального окружения Canyon_03](docs/resources/canyon03_recovery_report.md)
+- [Аудит Gold Valley Run](docs/resources/gold_valley_run_integration_audit.md)
 - [Модель физики NFSU1](docs/nfsu1_physics/physics_model.md)
 - [Архитектура физики Godot](docs/godot_physics/port_architecture.md)
 - [Спецификации автомобилей](docs/vehicle_specs/vehicle_specs.md)
