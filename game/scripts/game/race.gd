@@ -50,6 +50,18 @@ func _build_world() -> void:
         if preview_node != null:
             _track.remove_child(preview_node)
             preview_node.free()
+
+    # Road collision must be double-sided: wheel suspension rays and vehicle
+    # contact can approach reconstructed canyon surfaces from either side.
+    var road_body := _track.find_child("RoadSurface_StaticBody", true, false) as StaticBody3D
+    var road_collision := road_body.find_child("CollisionShape", true, false) as CollisionShape3D if road_body != null else null
+    if road_collision != null and road_collision.shape is ConcavePolygonShape3D:
+        var double_sided_shape := (road_collision.shape as ConcavePolygonShape3D).duplicate() as ConcavePolygonShape3D
+        double_sided_shape.backface_collision = true
+        road_collision.shape = double_sided_shape
+    elif road_collision == null:
+        push_warning("Canyon road collision shape was not found; wheel contact may fail.")
+
     add_child(_track)
 
     var environment_node := WorldEnvironment.new()
@@ -141,6 +153,7 @@ func is_race_finished() -> bool:
 
 func _create_camera_and_hud() -> void:
     if _vehicle == null:
+        _create_missing_vehicle_fallback()
         return
 
     var audio_node := Node3D.new()
@@ -164,6 +177,42 @@ func _create_camera_and_hud() -> void:
     _hud.set_script(load("res://game/scripts/ui/race_hud.gd"))
     add_child(_hud)
     _hud.call("bind_vehicle", _vehicle)
+
+
+func _create_missing_vehicle_fallback() -> void:
+    var start_marker := _track.get_node_or_null("Route_Markers/RaceStart") as Marker3D if _track != null else null
+    var camera := Camera3D.new()
+    camera.name = "StartupFallbackCamera"
+    camera.fov = 75.0
+    add_child(camera)
+    if start_marker != null:
+        camera.global_position = start_marker.global_position + start_marker.global_transform.basis.z * 14.0 + Vector3.UP * 6.0
+        camera.look_at(start_marker.global_position + Vector3.UP, Vector3.UP)
+    else:
+        camera.position = Vector3(0.0, 20.0, 20.0)
+        camera.look_at(Vector3.ZERO, Vector3.UP)
+    camera.current = true
+
+    var overlay := CanvasLayer.new()
+    overlay.name = "StartupDiagnosticOverlay"
+    overlay.layer = 100
+    add_child(overlay)
+
+    var panel := PanelContainer.new()
+    panel.position = Vector2(24.0, 24.0)
+    panel.custom_minimum_size = Vector2(620.0, 0.0)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.025, 0.03, 0.04, 0.92)
+    panel_style.set_content_margin_all(18.0)
+    panel.add_theme_stylebox_override("panel", panel_style)
+    overlay.add_child(panel)
+
+    var label := Label.new()
+    label.text = "VEHICLE MODEL FAILED TO LOAD\\n" + VehicleFactory.vehicle_model_path(GameSession.selected_vehicle_id)
+    label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    label.add_theme_font_size_override("font_size", 18)
+    label.add_theme_color_override("font_color", Color(1.0, 0.68, 0.48))
+    panel.add_child(label)
 
 
 func _unhandled_input(event: InputEvent) -> void:
