@@ -72,7 +72,7 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
         await process_frame
         return {"vehicle": vehicle_id, "passed": false, "reason": "RoadCenterline Path3D missing."}
 
-    vehicle.call("set_input_enabled", false)
+    vehicle.set("input_enabled", false)
     for i in range(360):
         vehicle.call("set_controls", 0.0, 0.0, 0.0, 0.0)
         await physics_frame
