@@ -40,6 +40,12 @@ static func vehicle_ids() -> Array[StringName]:
     return [&"rx7_fd3s", &"challenger_concept"]
 
 
+static func vehicle_model_path(vehicle_id: StringName) -> String:
+    if not VEHICLES.has(vehicle_id):
+        return ""
+    return String(VEHICLES[vehicle_id]["model"])
+
+
 static func vehicle_display_name(vehicle_id: StringName) -> String:
     if not VEHICLES.has(vehicle_id):
         return String(vehicle_id)
