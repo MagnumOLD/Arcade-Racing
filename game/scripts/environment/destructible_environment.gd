@@ -384,10 +384,12 @@ func _create_prop(
     prop.name = "%s_%04d" % [String(kind), index]
     prop.set_script(PROP_SCRIPT)
     prop.set("prop_kind", kind)
-    prop.set("minimum_impact_speed_mps", 3.2 if kind == &"sign" else 4.2)
-    prop.mass = 8.0 if kind == &"sign" else 24.0
-    prop.linear_damp = 0.12
-    prop.angular_damp = 0.2
+    prop.set("minimum_impact_speed_mps", 1.2 if kind == &"sign" else 1.6)
+    prop.set("impulse_scale", 0.95 if kind == &"sign" else 0.85)
+    prop.set("upward_impulse_scale", 0.11 if kind == &"sign" else 0.09)
+    prop.mass = 1.0 if kind == &"sign" else 3.5
+    prop.linear_damp = 0.04
+    prop.angular_damp = 0.08
     prop.can_sleep = true
     prop.continuous_cd = true
     prop.collision_layer = 8
