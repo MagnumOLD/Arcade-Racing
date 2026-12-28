@@ -110,8 +110,13 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "$PWD\portable" | Out-Null
-          & $env:GODOT_EXE --headless --path "$PWD\assembled" --export-release "Windows Desktop" "$PWD\portable\Arcade Racing.exe"
-          if ($LASTEXITCODE -ne 0) { throw "Windows export failed: $LASTEXITCODE" }
+          $exportLog = "$PWD\portable-export.log"
+          $exportErrorLog = "$PWD\portable-export-error.log"
+          $exportArgs = @("--headless", "--path", "$PWD\assembled", "--export-release", "Windows Desktop", "$PWD\portable\Arcade Racing.exe")
+          $export = Start-Process -FilePath $env:GODOT_EXE -ArgumentList $exportArgs -Wait -PassThru -NoNewWindow -RedirectStandardOutput $exportLog -RedirectStandardError $exportErrorLog
+          Get-Content $exportLog -ErrorAction SilentlyContinue | Write-Host
+          Get-Content $exportErrorLog -ErrorAction SilentlyContinue | Write-Host
+          if ($export.ExitCode -ne 0) { throw "Windows export failed with exit code $($export.ExitCode)." }
           $exe = "$PWD\portable\Arcade Racing.exe"
           if (-not (Test-Path $exe)) { throw "Portable EXE was not created." }
           $size = (Get-Item $exe).Length
