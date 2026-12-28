@@ -11,6 +11,10 @@ on:
       - 'tools/build_gold_valley_route.gd'
       - 'tools/validate_gold_valley_route.gd'
       - 'tools/build_gold_valley_race_track.gd'
+      - 'game/scripts/game/race.gd'
+      - 'game/scripts/testing/gameplay_startup_test.gd'
+      - 'game/scenes/gold_valley_race_test.tscn'
+      - 'game/scenes/testing/gold_valley_gameplay_startup_test.tscn'
       - '.github/workflows/gold-valley-godot-validation.yml'
   workflow_dispatch:
 
@@ -105,6 +109,13 @@ jobs:
           set -o pipefail
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tools/validate_gold_valley_route.gd 2>&1 | tee validation-logs/route-physics-validation.log
           grep -q 'GOLD_VALLEY_ROUTE_VALIDATION_PASS' validation-logs/route-physics-validation.log
+
+      - name: Test RX-7 and Challenger on Gold Valley track
+        shell: bash
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . res://game/scenes/testing/gold_valley_gameplay_startup_test.tscn 2>&1 | tee validation-logs/gold-valley-gameplay-test.log
+          grep -q 'ARCADE_RACING_GAMEPLAY_STARTUP_PASS' validation-logs/gold-valley-gameplay-test.log
 
       - name: Launch Gold Valley preview scene
         shell: bash
