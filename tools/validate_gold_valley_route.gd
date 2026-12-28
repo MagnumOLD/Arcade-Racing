@@ -173,6 +173,40 @@ func _run() -> void:
             return
         print("GOLD_VALLEY_ROUTE_RAY_SAMPLE=%d HEIGHT_ERROR_M=%.3f" % [sample_index, height_error])
 
+    var full_scan_hits := 0
+    var full_scan_misses := 0
+    var full_scan_max_error := 0.0
+    var full_scan_max_error_offset := 0.0
+    var scan_offset := float(data["race_start_distance_m"])
+    while scan_offset <= baked_length:
+        var scan_position := path.to_global(path.curve.sample_baked(scan_offset))
+        var scan_query := PhysicsRayQueryParameters3D.create(
+            scan_position + Vector3.UP * 15.0,
+            scan_position - Vector3.UP * 15.0,
+            1
+        )
+        var scan_hit := space.intersect_ray(scan_query)
+        if scan_hit.is_empty():
+            full_scan_misses += 1
+            if full_scan_misses <= 10:
+                print("GOLD_VALLEY_FULL_SCAN_MISS_OFFSET=%.1f" % scan_offset)
+        else:
+            full_scan_hits += 1
+            var scan_error := absf(float(scan_hit["position"].y) - scan_position.y)
+            if scan_error > full_scan_max_error:
+                full_scan_max_error = scan_error
+                full_scan_max_error_offset = scan_offset
+        scan_offset += 5.0
+
+    print("GOLD_VALLEY_FULL_SCAN_HITS=%d" % full_scan_hits)
+    print("GOLD_VALLEY_FULL_SCAN_MISSES=%d" % full_scan_misses)
+    print("GOLD_VALLEY_FULL_SCAN_MAX_HEIGHT_ERROR_M=%.3f" % full_scan_max_error)
+    print("GOLD_VALLEY_FULL_SCAN_MAX_ERROR_OFFSET_M=%.1f" % full_scan_max_error_offset)
+    if full_scan_misses > 0 or full_scan_max_error > 1.5:
+        _fail("Full route collision scan failed: %d misses, %.3fm max height error." % [full_scan_misses, full_scan_max_error])
+        track.queue_free()
+        return
+
     print("GOLD_VALLEY_ROUTE_VALIDATION_PASS")
     print("GOLD_VALLEY_ROUTE_BAKED_LENGTH_M=%.2f" % baked_length)
     print("GOLD_VALLEY_ROUTE_RACE_START_OFFSET_M=%.2f" % float(data["race_start_distance_m"]))
