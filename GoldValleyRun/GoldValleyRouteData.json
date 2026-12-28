@@ -6,9 +6,10 @@
   "smoothing_sigma_m": 2.0,
   "sample_spacing_m": 10.0,
   "raw_skeleton_length_m": 6115.31,
-  "estimated_centerline_length_m": 5794.76,
+  "estimated_plan_length_m": 5794.76,
+  "estimated_centerline_length_m": 5829.26,
   "official_reference_length_m": 5471.77,
-  "uniform_scale_candidate_to_match_reference": 0.944262,
+  "uniform_scale_candidate_to_match_reference": 0.938673,
   "scale_candidate_applied": false,
   "start_position": [
     -1064.0,
@@ -26,99 +27,99 @@
       "id": 1,
       "distance_m": 500.0,
       "position": [
-        -743.217,
-        257.475,
-        -455.882
+        -743.536,
+        257.485,
+        -455.669
       ]
     },
     {
       "id": 2,
       "distance_m": 1000.0,
       "position": [
-        -525.233,
-        208.483,
-        -834.196
+        -528.854,
+        209.143,
+        -833.853
       ]
     },
     {
       "id": 3,
       "distance_m": 1500.0,
       "position": [
-        -218.144,
-        144.384,
-        -490.872
+        -218.01,
+        146.143,
+        -500.071
       ]
     },
     {
       "id": 4,
       "distance_m": 2000.0,
       "position": [
-        24.546,
-        86.33,
-        -372.765
+        28.6,
+        87.932,
+        -384.749
       ]
     },
     {
       "id": 5,
       "distance_m": 2500.0,
       "position": [
-        144.964,
-        55.938,
-        -354.594
+        142.299,
+        56.244,
+        -340.762
       ]
     },
     {
       "id": 6,
       "distance_m": 3000.0,
       "position": [
-        291.067,
-        0.763,
-        -47.853
+        284.723,
+        2.581,
+        -63.962
       ]
     },
     {
       "id": 7,
       "distance_m": 3500.0,
       "position": [
-        424.519,
-        -46.907,
-        36.528
+        412.016,
+        -45.26,
+        52.381
       ]
     },
     {
       "id": 8,
       "distance_m": 4000.0,
       "position": [
-        590.501,
-        -94.76,
-        -338.476
+        585.029,
+        -94.044,
+        -315.509
       ]
     },
     {
       "id": 9,
       "distance_m": 4500.0,
       "position": [
-        733.69,
-        -135.868,
-        -73.267
+        757.49,
+        -134.314,
+        -81.955
       ]
     },
     {
       "id": 10,
       "distance_m": 5000.0,
       "position": [
-        923.687,
-        -190.21,
-        271.285
+        903.663,
+        -186.702,
+        251.331
       ]
     },
     {
       "id": 11,
       "distance_m": 5500.0,
       "position": [
-        690.873,
-        -251.951,
-        690.005
+        707.584,
+        -252.412,
+        659.446
       ]
     }
   ],

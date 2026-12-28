@@ -8,64 +8,64 @@ _data = {
 }
 point_count = 581
 
-[node name="GoldValleyRoute" type="Node3D" unique_id=1277693983]
-metadata/estimated_centerline_length_m = 5794.76
+[node name="GoldValleyRoute" type="Node3D" unique_id=129098632]
+metadata/estimated_centerline_length_m = 5829.26
 metadata/official_reference_length_m = 5471.77
-metadata/uniform_scale_candidate = 0.944262
+metadata/uniform_scale_candidate = 0.938673
 metadata/scale_candidate_applied = false
 metadata/extraction_method = "0.5m XZ raster of imported road/pavement material meshes, medial-axis skeleton, longest endpoint-to-endpoint geodesic, 2m Gaussian smoothing, road-triangle height interpolation"
 
-[node name="RoadCenterline" type="Path3D" parent="." unique_id=1835118118]
+[node name="RoadCenterline" type="Path3D" parent="." unique_id=883259441]
 curve = SubResource("Curve3D_lwhuv")
 
-[node name="RaceStart" type="Marker3D" parent="." unique_id=2003528293]
+[node name="RaceStart" type="Marker3D" parent="." unique_id=2084691978]
 transform = Transform3D(0.9406448, 0.00010407473, -0.33939263, 0, 0.99999994, 0.00030664992, 0.33939266, -0.00028844865, 0.94064474, -1064, 279.574, -117.5)
 
-[node name="RaceFinish" type="Marker3D" parent="." unique_id=1792566911]
+[node name="RaceFinish" type="Marker3D" parent="." unique_id=2043577331]
 transform = Transform3D(0.5987537, 0, 0.80093324, 0, 1, 0, -0.80093324, 0, 0.5987537, 658, -251.635, 936.5)
 
-[node name="Checkpoints" type="Node3D" parent="." unique_id=523617707]
+[node name="Checkpoints" type="Node3D" parent="." unique_id=257599473]
 
-[node name="Checkpoint_01" type="Marker3D" parent="Checkpoints" unique_id=752547234]
-transform = Transform3D(0.5645386, 0.020918278, -0.8251416, 0, 0.99967885, 0.025342997, 0.8254067, -0.0143071, 0.5643573, -743.217, 257.475, -455.882)
+[node name="Checkpoint_01" type="Marker3D" parent="Checkpoints" unique_id=1419298252]
+transform = Transform3D(0.5645386, 0.020918278, -0.8251416, 0, 0.99967885, 0.025342997, 0.8254067, -0.0143071, 0.5643573, -743.536, 257.485, -455.669)
 metadata/distance_m = 500.0
 
-[node name="Checkpoint_02" type="Marker3D" parent="Checkpoints" unique_id=694816232]
-transform = Transform3D(0.062455494, 0.17786592, -0.9820708, 0, 0.9839918, 0.17821383, 0.99804777, -0.0111304335, 0.061455693, -525.233, 208.483, -834.196)
+[node name="Checkpoint_02" type="Marker3D" parent="Checkpoints" unique_id=1754073608]
+transform = Transform3D(0.062455494, 0.17786592, -0.9820708, 0, 0.9839918, 0.17821383, 0.99804777, -0.0111304335, 0.061455693, -528.854, 209.143, -833.853)
 metadata/distance_m = 1000.0
 
-[node name="Checkpoint_03" type="Marker3D" parent="Checkpoints" unique_id=1499020806]
-transform = Transform3D(-0.9996846, -0.004836833, 0.024644434, 0, 0.98127925, 0.1925905, -0.025114598, 0.19252975, -0.9809697, -218.144, 144.384, -490.872)
+[node name="Checkpoint_03" type="Marker3D" parent="Checkpoints" unique_id=1292137522]
+transform = Transform3D(-0.9996846, -0.004836833, 0.024644434, 0, 0.98127925, 0.1925905, -0.025114598, 0.19252975, -0.9809697, -218.01, 146.143, -500.071)
 metadata/distance_m = 1500.0
 
-[node name="Checkpoint_04" type="Marker3D" parent="Checkpoints" unique_id=254782485]
-transform = Transform3D(-0.92963094, -0.045392912, 0.36568534, 0, 0.99238366, 0.12318564, -0.36849192, 0.11451718, -0.92255056, 24.546, 86.33, -372.765)
+[node name="Checkpoint_04" type="Marker3D" parent="Checkpoints" unique_id=941104466]
+transform = Transform3D(-0.92963094, -0.045392912, 0.36568534, 0, 0.99238366, 0.12318564, -0.36849192, 0.11451718, -0.92255056, 28.6, 87.932, -384.749)
 metadata/distance_m = 2000.0
 
-[node name="Checkpoint_05" type="Marker3D" parent="Checkpoints" unique_id=1015531112]
-transform = Transform3D(0.9662507, 0.004863502, -0.25755757, 0, 0.9998218, 0.018879801, 0.25760347, -0.018242622, 0.9660785, 144.964, 55.938, -354.594)
+[node name="Checkpoint_05" type="Marker3D" parent="Checkpoints" unique_id=2118507104]
+transform = Transform3D(0.9662507, 0.004863502, -0.25755757, 0, 0.9998218, 0.018879801, 0.25760347, -0.018242622, 0.9660785, 142.299, 56.244, -340.762)
 metadata/distance_m = 2500.0
 
-[node name="Checkpoint_06" type="Marker3D" parent="Checkpoints" unique_id=1749951252]
-transform = Transform3D(-0.9096574, 0.0522142, -0.41206434, 0, 0.9920672, 0.12570852, 0.4153593, 0.11435169, -0.9024414, 291.067, 0.763, -47.853)
+[node name="Checkpoint_06" type="Marker3D" parent="Checkpoints" unique_id=1693912438]
+transform = Transform3D(-0.9096574, 0.0522142, -0.41206434, 0, 0.9920672, 0.12570852, 0.4153593, 0.11435169, -0.9024414, 284.723, 2.581, -63.962)
 metadata/distance_m = 3000.0
 
-[node name="Checkpoint_07" type="Marker3D" parent="Checkpoints" unique_id=1376471191]
-transform = Transform3D(0.68949234, 0.061124936, -0.72170913, 0, 0.9964326, 0.084392555, 0.724293, -0.05818802, 0.68703264, 424.519, -46.907, 36.528)
+[node name="Checkpoint_07" type="Marker3D" parent="Checkpoints" unique_id=461024521]
+transform = Transform3D(0.68949234, 0.061124936, -0.72170913, 0, 0.9964326, 0.084392555, 0.724293, -0.05818802, 0.68703264, 412.016, -45.26, 52.381)
 metadata/distance_m = 3500.0
 
-[node name="Checkpoint_08" type="Marker3D" parent="Checkpoints" unique_id=549131916]
-transform = Transform3D(0.9619079, 0.0067111626, -0.27329108, 0, 0.9996986, 0.02454943, 0.27337345, -0.023614291, 0.96161807, 590.501, -94.76, -338.476)
+[node name="Checkpoint_08" type="Marker3D" parent="Checkpoints" unique_id=649973768]
+transform = Transform3D(0.9619079, 0.0067111626, -0.27329108, 0, 0.9996986, 0.02454943, 0.27337345, -0.023614291, 0.96161807, 585.029, -94.044, -315.509)
 metadata/distance_m = 4000.0
 
-[node name="Checkpoint_09" type="Marker3D" parent="Checkpoints" unique_id=106879362]
-transform = Transform3D(-0.27170816, -0.06624892, 0.9600968, 0, 0.9976278, 0.068838656, -0.9623797, 0.018704025, -0.27106363, 733.69, -135.868, -73.267)
+[node name="Checkpoint_09" type="Marker3D" parent="Checkpoints" unique_id=237254667]
+transform = Transform3D(-0.27170816, -0.06624892, 0.9600968, 0, 0.9976278, 0.068838656, -0.9623797, 0.018704025, -0.27106363, 757.49, -134.314, -81.955)
 metadata/distance_m = 4500.0
 
-[node name="Checkpoint_10" type="Marker3D" parent="Checkpoints" unique_id=1390353968]
-transform = Transform3D(-0.7948459, 0.07305973, -0.60239714, 0, 0.9927255, 0.120399415, 0.60681134, 0.09569898, -0.7890638, 923.687, -190.21, 271.285)
+[node name="Checkpoint_10" type="Marker3D" parent="Checkpoints" unique_id=1746033705]
+transform = Transform3D(-0.7948459, 0.07305973, -0.60239714, 0, 0.9927255, 0.120399415, 0.60681134, 0.09569898, -0.7890638, 903.663, -186.702, 251.331)
 metadata/distance_m = 5000.0
 
-[node name="Checkpoint_11" type="Marker3D" parent="Checkpoints" unique_id=1404406749]
-transform = Transform3D(-0.9036634, 0.005484442, 0.42820835, 0, 0.99991804, -0.012806833, -0.42824346, -0.011573066, -0.9035893, 690.873, -251.951, 690.005)
+[node name="Checkpoint_11" type="Marker3D" parent="Checkpoints" unique_id=922898556]
+transform = Transform3D(-0.9036634, 0.005484442, 0.42820835, 0, 0.99991804, -0.012806833, -0.42824346, -0.011573066, -0.9035893, 707.584, -252.412, 659.446)
 metadata/distance_m = 5500.0
