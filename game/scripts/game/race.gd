@@ -208,7 +208,7 @@ func _create_missing_vehicle_fallback() -> void:
     overlay.add_child(panel)
 
     var label := Label.new()
-    label.text = "VEHICLE MODEL FAILED TO LOAD\\n" + VehicleFactory.vehicle_model_path(GameSession.selected_vehicle_id)
+    label.text = "VEHICLE MODEL FAILED TO LOAD\n" + VehicleFactory.vehicle_model_path(GameSession.selected_vehicle_id)
     label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     label.add_theme_font_size_override("font_size", 18)
     label.add_theme_color_override("font_color", Color(1.0, 0.68, 0.48))
