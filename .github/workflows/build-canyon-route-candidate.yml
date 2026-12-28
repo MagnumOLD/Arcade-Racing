@@ -319,7 +319,8 @@ jobs:
           if (-not $smoke.WaitForExit(60000)) { $smoke.Kill(); throw "Windows full-game smoke test timed out." }
           if ($smoke.ExitCode -ne 0) { throw "Windows full-game smoke test failed with exit code $($smoke.ExitCode)." }
           New-Item -ItemType Directory -Force -Path "$PWD\portable" | Out-Null
-          $export = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--path", "$PWD\game", "--export-release", "Windows Desktop", "$PWD\portable\Arcade Racing.exe") -Wait -PassThru -NoNewWindow
+          $exportArgs = '--headless --path "{0}" --export-release "Windows Desktop" "{1}"' -f "$PWD\game", "$PWD\portable\Arcade Racing.exe"
+          $export = Start-Process -FilePath $env:GODOT_EXE -ArgumentList $exportArgs -Wait -PassThru -NoNewWindow
           if ($export.ExitCode -ne 0) { throw "Windows export failed with exit code $($export.ExitCode)." }
           if (-not (Test-Path "$PWD\portable\Arcade Racing.exe")) { throw "Portable executable was not created." }
           $size = (Get-Item "$PWD\portable\Arcade Racing.exe").Length
