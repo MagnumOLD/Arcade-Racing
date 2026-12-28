@@ -73,16 +73,14 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
         return {"vehicle": vehicle_id, "passed": false, "reason": "RoadCenterline Path3D missing."}
 
     vehicle.set("input_enabled", false)
-    for i in range(360):
+    for i in range(240):
         vehicle.call("set_controls", 0.0, 0.0, 0.0, 0.0)
         await physics_frame
-        if bool(race.call("is_race_started")):
-            break
 
-    if not bool(race.call("is_race_started")):
+    if float(race.call("get_elapsed_race_seconds")) <= 0.0:
         race.queue_free()
         await process_frame
-        return {"vehicle": vehicle_id, "passed": false, "reason": "Race countdown did not start."}
+        return {"vehicle": vehicle_id, "passed": false, "reason": "Race timer did not start."}
 
     var telemetry: Dictionary = vehicle.call("get_telemetry")
     if int(telemetry.get("wheel_contacts", 0)) < 4:
@@ -172,7 +170,7 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
                 "max_speed_kmh": snappedf(max_speed, 0.1),
                 "max_lateral_error_m": snappedf(max_lateral_error, 0.01),
                 "max_height_deviation_m": snappedf(max_height_deviation, 0.01),
-                "finish_time_s": float(race.call("get_race_time")),
+                "finish_time_s": float(race.call("get_elapsed_race_seconds")),
                 "finish_triggered": true,
                 "wheel_contacts_at_finish": int(final_telemetry.get("wheel_contacts", 0))
             }
