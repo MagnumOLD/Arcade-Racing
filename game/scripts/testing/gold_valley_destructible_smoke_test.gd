@@ -8,10 +8,6 @@ func _initialize() -> void:
 
 
 func _run_test() -> void:
-    GameSession.selected_track_scene_path = "res://GoldValleyRun/GoldValleyRaceTrack.tscn"
-    GameSession.race_started_from_menu = true
-    GameSession.selected_vehicle_id = &"rx7_fd3s"
-
     var race_scene := load("res://game/scenes/race.tscn") as PackedScene
     if race_scene == null:
         _failures.append("Race scene could not be loaded.")
@@ -19,6 +15,7 @@ func _run_test() -> void:
         return
 
     var race := race_scene.instantiate() as Node3D
+    race.set("track_scene_path", "res://GoldValleyRun/GoldValleyRaceTrack.tscn")
     root.add_child(race)
     await process_frame
     await physics_frame
@@ -47,13 +44,18 @@ func _run_test() -> void:
     if fences.size() <= 5 or fences.size() > 300:
         _failures.append("Fence segmentation count is outside the expected range: " + str(fences.size()) + ".")
 
+    var manager := race.find_child("DestructibleEnvironment", true, false)
+    var build_report: Dictionary = manager.get_meta("build_report", {}) if manager != null else {}
+    if int(build_report.get("collision_triangles_removed", 0)) <= 0:
+        _failures.append("Static collision still contains no verified destructible-prop triangles.")
+
     var vehicle := race.get_node_or_null("rx7_fd3s") as VehicleController
     if vehicle == null:
         _failures.append("RX-7 vehicle was not spawned in the Gold Valley race.")
     elif not signs.is_empty() and not fences.is_empty():
         vehicle.input_enabled = false
-        _test_impact(vehicle, signs[0] as RigidBody3D)
-        _test_impact(vehicle, fences[0] as RigidBody3D)
+        await _test_impact(vehicle, signs[0] as RigidBody3D)
+        await _test_impact(vehicle, fences[0] as RigidBody3D)
 
     await physics_frame
     await physics_frame

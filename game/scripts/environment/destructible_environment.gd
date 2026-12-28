@@ -26,6 +26,7 @@ func build(track_root: Node3D) -> Dictionary:
         sign_index += 1
 
     var fence_data := _collect_triangles(fence_root)
+    var collision_triangles_removed := _remove_static_prop_collision(track_root, sign_data, fence_data)
     var fence_groups := _partition_fence_triangles(fence_data["triangles"])
     var fence_index := 0
     for group in fence_groups:
@@ -40,7 +41,9 @@ func build(track_root: Node3D) -> Dictionary:
         "fence_sections": fence_index,
         "source_sign_triangles": sign_data["triangles"].size(),
         "source_fence_triangles": fence_data["triangles"].size(),
+        "collision_triangles_removed": collision_triangles_removed,
     }
+    set_meta("build_report", report)
     print("GOLD_VALLEY_DESTRUCTIBLES_BUILT=" + JSON.stringify(report))
     return report
 
@@ -95,6 +98,66 @@ func _collect_triangles(source_root: Node3D) -> Dictionary:
                 })
 
     return {"surfaces": surfaces, "triangles": triangles}
+
+
+func _remove_static_prop_collision(track_root: Node3D, sign_data: Dictionary, fence_data: Dictionary) -> int:
+    var road_body := track_root.get_node_or_null("RoadSurface_StaticBody") as StaticBody3D
+    if road_body == null:
+        push_warning("Gold Valley destructibles: static collision body was not found.")
+        return 0
+
+    var target_vertices: Dictionary = {}
+    for data in [sign_data, fence_data]:
+        for triangle in data["triangles"]:
+            for point in triangle["points"]:
+                target_vertices[_position_key(point)] = true
+
+    var removed_triangles := 0
+    var collision_shapes := road_body.find_children("*", "CollisionShape3D", true, false)
+    for node in collision_shapes:
+        var collision := node as CollisionShape3D
+        if collision == null or not collision.shape is ConcavePolygonShape3D:
+            continue
+
+        var source_shape := collision.shape as ConcavePolygonShape3D
+        var source_data: PackedVector3Array = source_shape.data
+        if source_data.size() < 3:
+            continue
+
+        var filtered_data := PackedVector3Array()
+        var shape_transform := collision.global_transform
+        for vertex_index in range(0, source_data.size() - 2, 3):
+            var p0 := shape_transform * source_data[vertex_index]
+            var p1 := shape_transform * source_data[vertex_index + 1]
+            var p2 := shape_transform * source_data[vertex_index + 2]
+            var belongs_to_prop := (
+                target_vertices.has(_position_key(p0))
+                and target_vertices.has(_position_key(p1))
+                and target_vertices.has(_position_key(p2))
+            )
+            if belongs_to_prop:
+                removed_triangles += 1
+            else:
+                filtered_data.append(source_data[vertex_index])
+                filtered_data.append(source_data[vertex_index + 1])
+                filtered_data.append(source_data[vertex_index + 2])
+
+        if filtered_data.size() != source_data.size():
+            var filtered_shape := source_shape.duplicate() as ConcavePolygonShape3D
+            filtered_shape.data = filtered_data
+            collision.shape = filtered_shape
+
+    if removed_triangles == 0:
+        push_warning("Gold Valley destructibles: no matching static prop collision triangles were removed.")
+    return removed_triangles
+
+
+func _position_key(point: Vector3) -> Vector3i:
+    return Vector3i(
+        roundi(point.x * 1000.0),
+        roundi(point.y * 1000.0),
+        roundi(point.z * 1000.0)
+    )
 
 
 func _cluster_sign_triangles(data: Dictionary) -> Array:
