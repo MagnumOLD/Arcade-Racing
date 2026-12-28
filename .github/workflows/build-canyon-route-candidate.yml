@@ -16,8 +16,6 @@ on:
       - "tools/render_cttouged_preview.gd"
       - "tools/audit_canyon03_collada_manifest.py"
       - "Canyon03/**"
-      - "game/**"
-      - "assets/**"
   workflow_dispatch:
 
 permissions:
