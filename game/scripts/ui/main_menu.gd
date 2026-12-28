@@ -18,7 +18,7 @@ func _build_menu() -> void:
     add_child(center)
 
     var panel := PanelContainer.new()
-    panel.custom_minimum_size = Vector2(430.0, 360.0)
+    panel.custom_minimum_size = Vector2(430.0, 450.0)
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color(0.075, 0.09, 0.105, 0.96)
     panel_style.border_color = Color(0.22, 0.27, 0.31, 1.0)
@@ -68,6 +68,21 @@ func _build_menu() -> void:
     vehicle_select.select(0)
     column.add_child(vehicle_select)
 
+    var track_label := Label.new()
+    track_label.text = "TRACK"
+    track_label.add_theme_font_size_override("font_size", 12)
+    track_label.add_theme_color_override("font_color", Color(0.68, 0.74, 0.79, 1.0))
+    column.add_child(track_label)
+
+    var track_select := OptionButton.new()
+    track_select.name = "TrackSelect"
+    track_select.custom_minimum_size.y = 46.0
+    track_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    track_select.add_item("Gold Valley Run")
+    track_select.add_item("Canyon03 (legacy)")
+    track_select.select(0)
+    column.add_child(track_select)
+
     var start_button := Button.new()
     start_button.name = "StartButton"
     start_button.text = "START RACE"
@@ -84,6 +99,7 @@ func _build_menu() -> void:
 
     start_button.pressed.connect(func() -> void:
         GameSession.selected_vehicle_id = &"rx7_fd3s" if vehicle_select.selected == 0 else &"challenger_concept"
+        GameSession.selected_track_scene_path = "res://GoldValleyRun/GoldValleyRaceTrack.tscn" if track_select.selected == 0 else "res://CTTOUGED_candidate.tscn"
         GameSession.race_started_from_menu = true
         get_tree().change_scene_to_file("res://game/scenes/race.tscn")
     )
