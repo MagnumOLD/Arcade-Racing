@@ -223,6 +223,26 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
                 })
             var stuck_position := vehicle.global_position
             var stuck_nearest := path.to_global(curve.sample_baked(progress))
+            var front_ray_hits: Array[Dictionary] = []
+            var physics_world := vehicle.get_world_3d()
+            if physics_world != null:
+                var space := physics_world.direct_space_state
+                var forward := -vehicle.global_transform.basis.z.normalized()
+                for ray_height in [0.5, 1.0, 1.5, 2.0]:
+                    var ray_from := vehicle.global_position + forward * 1.5 + Vector3.UP * ray_height
+                    var ray_to := vehicle.global_position + forward * 8.0 + Vector3.UP * ray_height
+                    var ray_query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
+                    var ray_hit := space.intersect_ray(ray_query)
+                    if not ray_hit.is_empty():
+                        var hit_position: Vector3 = ray_hit["position"]
+                        var hit_normal: Vector3 = ray_hit["normal"]
+                        front_ray_hits.append({
+                            "height": ray_height,
+                            "distance": snappedf(ray_from.distance_to(hit_position), 0.01),
+                            "position": [hit_position.x, hit_position.y, hit_position.z],
+                            "normal": [hit_normal.x, hit_normal.y, hit_normal.z],
+                            "collider": str(ray_hit["collider"].name)
+                        })
             var stuck_result := {
                 "vehicle": vehicle_id,
                 "passed": false,
@@ -241,6 +261,7 @@ func _drive_vehicle(vehicle_id: String) -> Dictionary:
                 "slip_angle_deg": float(stuck_telemetry.get("slip_angle_deg", 0.0)),
                 "yaw_rate": float(stuck_telemetry.get("yaw_rate", 0.0)),
                 "colliding_bodies": stuck_bodies,
+                "front_ray_hits": front_ray_hits,
                 "wheel_details": wheel_summary
             }
             print("GOLD_VALLEY_FULL_DRIVE_STUCK_DETAILS=%s" % JSON.stringify(stuck_result))
