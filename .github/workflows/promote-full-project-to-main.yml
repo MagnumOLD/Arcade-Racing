@@ -41,14 +41,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          outer=$(find downloaded-artifact -maxdepth 1 -type f -name '*.zip' -print -quit)
-          if [ -z "$outer" ]; then echo "Outer artifact ZIP not found"; exit 1; fi
-          mkdir outer-unpacked
-          unzip -q "$outer" -d outer-unpacked
-          inner=$(find outer-unpacked -type f -name 'Arcade-Racing-Godot-Project.zip' -print -quit)
-          if [ -z "$inner" ]; then echo "Inner project ZIP not found"; find outer-unpacked -maxdepth 3 -type f; exit 1; fi
+          archive=$(find downloaded-artifact -type f -name 'Arcade-Racing-Godot-Project.zip' -print -quit)
+          if [ -z "$archive" ]; then echo "Project ZIP not found in downloaded artifact"; find downloaded-artifact -maxdepth 3 -type f; exit 1; fi
           mkdir project-unpacked
-          unzip -q "$inner" -d project-unpacked
+          unzip -q "$archive" -d project-unpacked
           python3 - <<'PY'
           from pathlib import Path
           import shutil
@@ -65,8 +61,7 @@ jobs:
               print(f"CHECK {rel}: {p.is_file()}", flush=True)
               if not p.is_file():
                   raise SystemExit(f"Missing required file: {rel}")
-          canyon = root / "Canyon03"
-          if not canyon.is_dir():
+          if not (root / "Canyon03").is_dir():
               raise SystemExit("Canyon03 directory is missing")
           count = sum(1 for p in root.rglob("*") if p.is_file())
           print(f"Verified project files: {count}", flush=True)
