@@ -1,36 +1,32 @@
-# Gold Valley Run — Arcade-Racing staging
+# Gold Valley Run — Arcade-Racing integration
 
-This folder contains the Arcade-Racing-side scene scaffolding for the supplied Gold Valley Run resource project.
-
-## Expected source assets
-
-The original Godot resource project must be staged at:
-
-`GoldValleyRun/SourceProject/`
-
-It must include `project.godot`, `godot_glb/`, `textures/`, `tools/GenerateCollision.gd` and the supplied audit reports.
-
-The environment and collision-preview scenes reference those assets directly; they do not contain duplicate GLB files.
+The source resource project is stored under `GoldValleyRun/SourceProject/`. Its original project settings are preserved as `project.goldvalley.godot`: a nested `project.godot` makes Godot skip the entire directory while scanning the Arcade-Racing root project.
 
 ## Preview
 
-After staging the source project and allowing Godot 4.8 to import the GLBs, open:
+Open the main `Arcade Racing` project in Godot 4.8, allow the import to finish, then open:
 
-- `GoldValleyRun/GoldValleyPreviewStage.tscn` — visual environment.
-- `GoldValleyRun/GoldValleyCollisionPreview.tscn` — source collision mesh inspection.
+- `GoldValleyRun/GoldValleyPreviewStage.tscn` — placed canyon environment with preview lighting and camera.
+- `GoldValleyRun/GoldValleyCollisionPreview.tscn` — source collision mesh shown visually for inspection.
 
-## Generate game collision
+The environment preview instantiates 13 YMAP environment placements and imports 108 visual mesh instances. The two missing base-game billboard structures and two promotional overlays are intentionally not part of the canyon environment.
 
-Open `tools/build_gold_valley_collision.gd` in the Godot Script Editor and run **File → Run**.
+## Generated physics collision
 
-The script writes `GoldValleyRun/GoldValleyCollisionBody.tscn` with:
+`GoldValleyRun/GoldValleyCollisionBody.tscn` is generated from `SourceProject/godot_glb/gvr_collision.glb` and validated in Godot 4.8.
 
-- Root body name `RoadSurface_StaticBody`, matching the current race loader and physics smoke test.
-- Collision layer 1, matching the vehicle wheel-ray mask.
-- One concave shape per source collision mesh.
-- Back-face collision enabled on every generated shape.
-- The first shape named `CollisionShape`, matching the current race loader's lookup.
+- Root: `RoadSurface_StaticBody`.
+- Collision layer: 1.
+- 22 `ConcavePolygonShape3D` children.
+- Back-face collision enabled on every shape.
+- First child: `CollisionShape`, matching the current race loader contract.
 
-The generated scene has not yet been executed in Godot 4.8. The route centreline and RaceStart/RaceFinish positions are also not yet established, so this is not yet a playable race scene.
+To regenerate it manually, run `tools/build_gold_valley_collision.gd` from the Godot Script Editor (**File → Run**). The automated workflow also regenerates and commits the scene after successful validation.
 
-See `docs/resources/gold_valley_run_integration_audit.md` for the verified asset inventory, compatibility findings and remaining validation requirements.
+## Current limitations
+
+This is not yet a playable race. The ordered drivable-road centreline, validated NFS Carbon scale, start/finish transforms, vehicle spawn, checkpoint route and full-drive physics test are not yet established. The collision scene has passed import and serialization checks, but it has not yet passed a moving-vehicle test.
+
+Canyon03 remains untouched and remains the active race route until Gold Valley Run passes the complete gameplay tests.
+
+See `docs/resources/gold_valley_run_integration_audit.md` and `GoldValleyGeometryInventory.json` for current findings.
