@@ -3,7 +3,7 @@
 **Date:** 2026-12-28  
 **Repository:** `MagnumOLD/Arcade-Racing`  
 **Branch:** `resource-preparation`  
-**Current HEAD:** `cfed1437524008cc0435f6bb6d78fa5251f8f205`
+**Current HEAD:** `181c4647d8c61463763145693264605d8b38baab`
 
 ## Source package verified
 
@@ -51,7 +51,7 @@ The builder has not yet been executed by Godot 4.8 against the staged source ass
 
 GitHub Actions run `52266168707` completed successfully for commit `cfed1437524008cc0435f6bb6d78fa5251f8f205`. It imported the current root project and launched the existing main scene. It did **not** import or run Gold Valley Run because the binary source assets are not in the repository.
 
-The earlier successful run `52264601975` tested commit `a56a6e79c47696eef17c4c6ee9477e1b5b8b4cc`, not the later documentation-only commit `4071dc46493cd2ceb1d1af256e3d10d8031ed21c`.
+The earlier successful run `52264601975` tested commit `a56a6e79c47696eef17c4c6ee947d5ed17fd293a`, not the later documentation-only commit `4071dc46493cd2ceb1d1af256e3d10d8031ed21c`.
 
 The archive has been downloaded and statically audited in the working environment, but the available GitHub write path in this session has not transferred the 116 MiB binary source project into the repository. No claim of successful in-project Godot import or playable driving test is made.
 
