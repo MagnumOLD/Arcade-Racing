@@ -10,14 +10,14 @@ on:
       - "tools/smoke_test_canyon03_game.gd"
       - "Main.tscn"
       - "project.godot"
-      - "game/scripts/game/game_session.gd"
       - "tools/build_cttouged_candidate.gd"
       - "tools/build_canyon03_procedural_ground.py"
       - "tools/validate_cttouged_candidate.gd"
       - "tools/render_cttouged_preview.gd"
       - "tools/audit_canyon03_collada_manifest.py"
       - "Canyon03/**"
-      - ".github/workflows/build-canyon-route-candidate.yml"
+      - "game/**"
+      - "assets/**"
   workflow_dispatch:
 
 permissions:
