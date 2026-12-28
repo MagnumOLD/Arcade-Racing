@@ -10,6 +10,7 @@ on:
       - 'tools/build_gold_valley_route.py'
       - 'tools/build_gold_valley_route.gd'
       - 'tools/validate_gold_valley_route.gd'
+      - 'tools/build_gold_valley_race_track.gd'
       - '.github/workflows/gold-valley-godot-validation.yml'
   workflow_dispatch:
 
@@ -90,6 +91,14 @@ jobs:
           grep -q 'GOLD_VALLEY_ROUTE_SCENE_PASS' validation-logs/route-scene-build.log
           test -s GoldValleyRun/GoldValleyRoute.tscn
 
+      - name: Build composite Gold Valley race track
+        shell: bash
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tools/build_gold_valley_race_track.gd 2>&1 | tee validation-logs/race-track-build.log
+          grep -q 'GOLD_VALLEY_RACE_TRACK_BUILD_PASS' validation-logs/race-track-build.log
+          test -s GoldValleyRun/GoldValleyRaceTrack.tscn
+
       - name: Validate route and physics collision alignment
         shell: bash
         run: |
@@ -111,7 +120,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . res://GoldValleyRun/GoldValleyRoute.tscn --quit-after 3 2>&1 | tee validation-logs/gold-valley-route-runtime.log
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . res://GoldValleyRun/GoldValleyRaceTrack.tscn --quit-after 3 2>&1 | tee validation-logs/gold-valley-route-runtime.log
           if grep -Eq 'SCRIPT ERROR|Parse Error|ERROR:' validation-logs/gold-valley-route-runtime.log; then
             echo "Gold Valley route runtime errors detected." >&2
             exit 1
@@ -123,7 +132,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add GoldValleyRun/GoldValleyCollisionBody.tscn GoldValleyRun/GoldValleyGeometryInventory.json GoldValleyRun/GoldValleyRoadMeshData.json GoldValleyRun/GoldValleyRouteData.json GoldValleyRun/GoldValleyRoute.tscn
+          git add GoldValleyRun/GoldValleyCollisionBody.tscn GoldValleyRun/GoldValleyGeometryInventory.json GoldValleyRun/GoldValleyRoadMeshData.json GoldValleyRun/GoldValleyRouteData.json GoldValleyRun/GoldValleyRoute.tscn GoldValleyRun/GoldValleyRaceTrack.tscn
           if ! git diff --cached --quiet; then
             git commit -m "Build Gold Valley collision scene and geometry inventory"
             git push origin HEAD:resource-preparation
@@ -141,5 +150,6 @@ jobs:
             GoldValleyRun/GoldValleyRoadMeshData.json
             GoldValleyRun/GoldValleyRouteData.json
             GoldValleyRun/GoldValleyRoute.tscn
+            GoldValleyRun/GoldValleyRaceTrack.tscn
           if-no-files-found: warn
           retention-days: 14
