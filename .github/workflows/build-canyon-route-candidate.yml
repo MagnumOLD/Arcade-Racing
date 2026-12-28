@@ -322,11 +322,11 @@ jobs:
       - name: Import project and export Windows executable
         shell: pwsh
         run: |
-          & $env:GODOT_EXE --headless --editor --path "$PWD\game" --import
-          if ($LASTEXITCODE -ne 0) { throw "Godot import failed with exit code $LASTEXITCODE." }
+          $import = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--editor", "--path", "$PWD\game", "--import", "--quit") -Wait -PassThru -NoNewWindow
+          if ($import.ExitCode -ne 0) { throw "Godot import failed with exit code $($import.ExitCode)." }
           New-Item -ItemType Directory -Force -Path "$PWD\portable" | Out-Null
-          & $env:GODOT_EXE --headless --path "$PWD\game" --export-release "Windows Desktop" "$PWD\portable\Arcade Racing.exe"
-          if ($LASTEXITCODE -ne 0) { throw "Windows export failed with exit code $LASTEXITCODE." }
+          $export = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--path", "$PWD\game", "--export-release", "Windows Desktop", "$PWD\portable\Arcade Racing.exe") -Wait -PassThru -NoNewWindow
+          if ($export.ExitCode -ne 0) { throw "Windows export failed with exit code $($export.ExitCode)." }
           if (-not (Test-Path "$PWD\portable\Arcade Racing.exe")) { throw "Portable executable was not created." }
           $size = (Get-Item "$PWD\portable\Arcade Racing.exe").Length
           if ($size -lt 10000000) { throw "Exported executable is unexpectedly small ($size bytes)." }
