@@ -112,7 +112,10 @@ jobs:
           New-Item -ItemType Directory -Force -Path "$PWD\portable" | Out-Null
           $exportLog = "$PWD\portable-export.log"
           $exportErrorLog = "$PWD\portable-export-error.log"
-          $exportArgs = @("--headless", "--path", "$PWD\assembled", "--export-release", "Windows Desktop", "$PWD\portable\Arcade Racing.exe")
+          $projectArg = '"' + (Join-Path $PWD "assembled") + '"'
+          $presetArg = '"Windows Desktop"'
+          $outputArg = '"' + (Join-Path $PWD "portable\\Arcade Racing.exe") + '"'
+          $exportArgs = "--headless --path $projectArg --export-release $presetArg $outputArg"
           $export = Start-Process -FilePath $env:GODOT_EXE -ArgumentList $exportArgs -Wait -PassThru -NoNewWindow -RedirectStandardOutput $exportLog -RedirectStandardError $exportErrorLog
           Get-Content $exportLog -ErrorAction SilentlyContinue | Write-Host
           Get-Content $exportErrorLog -ErrorAction SilentlyContinue | Write-Host
