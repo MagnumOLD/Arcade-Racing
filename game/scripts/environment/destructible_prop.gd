@@ -34,7 +34,7 @@ func receive_vehicle_impact(
         normal = -normal
 
     # A frozen prop can reduce the car's velocity to almost zero before
-    # body_entered is delivered. Choose the strongest recent velocity sample.
+    # body_entered is delivered; choose the strongest recent velocity sample.
     var impact_velocity := vehicle_body.linear_velocity
     var best_impact_speed := absf((impact_velocity - linear_velocity).dot(normal))
     for sample in incoming_velocity_samples:
