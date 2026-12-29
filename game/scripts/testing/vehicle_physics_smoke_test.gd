@@ -548,6 +548,7 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
         arch_body.global_transform = arch_mesh.global_transform
         arch_bodies.append(arch_body)
 
+    await physics_frame
     var errors := arch_errors.duplicate()
     var results := {}
     var probe := SphereShape3D.new()
@@ -571,7 +572,8 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
         if tire == null or tire.mesh == null or steer_pivot == null or spin_pivot == null:
             errors.append(wheel_name + " tyre or wheel pivots are missing")
             continue
-        var anchor_world: Vector3 = vehicle.global_transform * (wheel["anchor_local"] as Vector3)
+        var anchor_local: Vector3 = wheel["anchor_local"]
+        var anchor_world: Vector3 = vehicle.global_transform * anchor_local
         var original_transform := steer_pivot.global_transform
         var original_spin_basis := spin_pivot.basis
         var scenarios: Array[Dictionary] = [
