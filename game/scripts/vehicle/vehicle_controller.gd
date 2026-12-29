@@ -29,6 +29,10 @@ var _shift_timer: float = 0.0
 var _rear_assist_ramp: float = 1.0
 var _last_steer_angle: float = 0.0
 var wheel_visuals_found: int = 0
+var default_config: VehicleConfig
+var runtime_front_grip_multiplier: float = 1.0
+var runtime_rear_grip_multiplier: float = 1.0
+var runtime_rear_grip_assist_strength: float = 1.0
 
 
 func _ready() -> void:
@@ -37,7 +41,7 @@ func _ready() -> void:
         set_physics_process(false)
         return
 
-    mass = config.mass_kg
+    _apply_config_to_body()
     center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
     center_of_mass = config.center_of_mass_offset
     linear_damp = config.linear_damp
@@ -298,11 +302,13 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
                 )
                 var assist_allowed := not (handbrake_input >= 0.5 and absf(body_slip_angle) < deg_to_rad(20.0))
                 if assist_allowed:
-                    rear_grip_scale += minf(0.25, (absf(body_slip_angle) + assist) * _rear_assist_ramp)
+                    rear_grip_scale += minf(0.25, (absf(body_slip_angle) + assist) * _rear_assist_ramp) * runtime_rear_grip_assist_strength
                 rear_grip_scale *= lerpf(1.0, 0.48, handbrake_input)
 
-            var static_mu: float = config.tire_static_friction * surface_friction * rear_grip_scale
-            var sliding_mu: float = config.tire_sliding_friction * surface_friction * rear_grip_scale
+            var axle_grip_multiplier := runtime_front_grip_multiplier if is_front else runtime_rear_grip_multiplier
+            var global_grip_multiplier := PhysicsRuntimeConfig.surface_grip_multiplier
+            var static_mu: float = config.tire_static_friction * surface_friction * rear_grip_scale * axle_grip_multiplier * global_grip_multiplier
+            var sliding_mu: float = config.tire_sliding_friction * surface_friction * rear_grip_scale * axle_grip_multiplier * global_grip_multiplier
             var long_slide_mix: float = clampf(
                 (absf(long_slip) - config.tire_peak_slip_ratio)
                 / maxf(config.tire_slide_slip_ratio - config.tire_peak_slip_ratio, 0.001),
@@ -613,9 +619,9 @@ func _apply_aerodynamics(
     forward_speed: float
 ) -> void:
     var speed_squared: float = forward_speed * absf(forward_speed)
-    var drag_magnitude: float = 0.5 * 1.225 * config.drag_coefficient * config.frontal_area_m2 * speed_squared
+    var drag_magnitude: float = 0.5 * 1.225 * PhysicsRuntimeConfig.air_density_multiplier * config.drag_coefficient * config.frontal_area_m2 * speed_squared
     state.apply_central_force(-forward * drag_magnitude)
-    var downforce_magnitude: float = 0.5 * 1.225 * config.downforce_coefficient * config.frontal_area_m2 * forward_speed * forward_speed
+    var downforce_magnitude: float = 0.5 * 1.225 * PhysicsRuntimeConfig.air_density_multiplier * config.downforce_coefficient * config.frontal_area_m2 * forward_speed * forward_speed
     state.apply_central_force(-up * downforce_magnitude)
 
 
@@ -648,3 +654,92 @@ func _apply_yaw_assist(
 
 func get_telemetry() -> Dictionary:
     return telemetry.duplicate(true)
+
+
+func _apply_config_to_body() -> void:
+    if config == null:
+        return
+    mass = config.mass_kg
+    center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+    center_of_mass = config.center_of_mass_offset
+    linear_damp = config.linear_damp
+    angular_damp = config.angular_damp
+    var chassis := get_node_or_null("ChassisCollision") as CollisionShape3D
+    if chassis != null and chassis.shape is BoxShape3D:
+        var box := (chassis.shape as BoxShape3D).duplicate() as BoxShape3D
+        box.size = config.collision_size
+        chassis.shape = box
+        chassis.position = config.collision_offset
+
+
+func get_runtime_tuning() -> Dictionary:
+    return {
+        "mass_kg": config.mass_kg,
+        "engine_torque_multiplier": config.engine_torque_multiplier,
+        "spring_stiffness_n_m": config.spring_stiffness_n_m,
+        "damper_compression_n_s_m": config.damper_compression_n_s_m,
+        "damper_rebound_n_s_m": config.damper_rebound_n_s_m,
+        "anti_roll_stiffness_n_m": config.anti_roll_stiffness_n_m,
+        "front_grip_multiplier": runtime_front_grip_multiplier,
+        "rear_grip_multiplier": runtime_rear_grip_multiplier,
+        "max_steer_angle_rad": config.max_steer_angle_rad,
+        "max_brake_torque_nm": config.max_brake_torque_nm,
+        "handbrake_torque_nm": config.handbrake_torque_nm,
+        "drag_coefficient": config.drag_coefficient,
+        "downforce_coefficient": config.downforce_coefficient,
+        "traction_control_strength": config.traction_control_strength,
+        "rear_grip_assist_strength": runtime_rear_grip_assist_strength,
+        "yaw_assist_strength": config.yaw_assist_strength,
+    }
+
+
+func apply_runtime_tuning(values: Dictionary) -> void:
+    if config == null:
+        return
+    for key in values:
+        var value := float(values[key])
+        match String(key):
+            "mass_kg":
+                config.mass_kg = clampf(value, 700.0, 2600.0)
+            "engine_torque_multiplier":
+                config.engine_torque_multiplier = clampf(value, 0.5, 2.0)
+            "spring_stiffness_n_m":
+                config.spring_stiffness_n_m = clampf(value, 8000.0, 50000.0)
+            "damper_compression_n_s_m":
+                config.damper_compression_n_s_m = clampf(value, 500.0, 10000.0)
+            "damper_rebound_n_s_m":
+                config.damper_rebound_n_s_m = clampf(value, 500.0, 10000.0)
+            "anti_roll_stiffness_n_m":
+                config.anti_roll_stiffness_n_m = clampf(value, 0.0, 14000.0)
+            "front_grip_multiplier":
+                runtime_front_grip_multiplier = clampf(value, 0.5, 1.8)
+            "rear_grip_multiplier":
+                runtime_rear_grip_multiplier = clampf(value, 0.5, 1.8)
+            "max_steer_angle_rad":
+                config.max_steer_angle_rad = clampf(value, 0.15, 0.85)
+            "max_brake_torque_nm":
+                config.max_brake_torque_nm = clampf(value, 1000.0, 9000.0)
+            "handbrake_torque_nm":
+                config.handbrake_torque_nm = clampf(value, 1000.0, 12000.0)
+            "drag_coefficient":
+                config.drag_coefficient = clampf(value, 0.1, 0.9)
+            "downforce_coefficient":
+                config.downforce_coefficient = clampf(value, 0.0, 1.8)
+            "traction_control_strength":
+                config.traction_control_strength = clampf(value, 0.0, 1.0)
+            "rear_grip_assist_strength":
+                runtime_rear_grip_assist_strength = clampf(value, 0.0, 2.0)
+            "yaw_assist_strength":
+                config.yaw_assist_strength = clampf(value, 0.0, 5.0)
+    _apply_config_to_body()
+
+
+func reset_runtime_tuning() -> void:
+    if default_config == null:
+        return
+    config = default_config.duplicate(true) as VehicleConfig
+    runtime_front_grip_multiplier = 1.0
+    runtime_rear_grip_multiplier = 1.0
+    runtime_rear_grip_assist_strength = 1.0
+    _apply_config_to_body()
+

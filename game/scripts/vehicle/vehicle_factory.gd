@@ -30,7 +30,8 @@ static func create_vehicle(vehicle_id: StringName, player_controlled: bool = tru
 
     var vehicle := VehicleController.new()
     vehicle.name = String(config_resource.vehicle_id)
-    vehicle.config = config_resource
+    vehicle.config = config_resource.duplicate(true) as VehicleConfig
+    vehicle.default_config = config_resource.duplicate(true) as VehicleConfig
     vehicle.model_scene = model_resource
     vehicle.input_enabled = player_controlled
     return vehicle

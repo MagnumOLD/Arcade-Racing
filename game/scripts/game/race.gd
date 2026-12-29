@@ -11,6 +11,7 @@ var _race_finished: bool = false
 var _pause_layer: CanvasLayer
 var _elapsed_race_seconds: float = 0.0
 var _race_timer_running: bool = false
+var _physics_tuner: CanvasLayer
 
 
 func _ready() -> void:
@@ -18,6 +19,7 @@ func _ready() -> void:
     if GameSession.race_started_from_menu and not GameSession.selected_track_scene_path.is_empty():
         track_scene_path = GameSession.selected_track_scene_path
     _build_world()
+    PhysicsRuntimeConfig.bind_space(get_world_3d().space)
     # Let the newly instanced road StaticBody3D enter the physics space before vehicle spawn.
     await get_tree().physics_frame
     _spawn_player_vehicle()
@@ -191,6 +193,12 @@ func _create_camera_and_hud() -> void:
     add_child(_hud)
     _hud.call("bind_vehicle", _vehicle)
 
+    _physics_tuner = CanvasLayer.new()
+    _physics_tuner.name = "PhysicsTuner"
+    _physics_tuner.set_script(load("res://game/scripts/ui/physics_tuner.gd"))
+    add_child(_physics_tuner)
+    _physics_tuner.call("bind_vehicle", _vehicle)
+
 
 func _create_missing_vehicle_fallback() -> void:
     var start_marker := _track.get_node_or_null("Route_Markers/RaceStart") as Marker3D if _track != null else null
@@ -229,6 +237,11 @@ func _create_missing_vehicle_fallback() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F6:
+        if _physics_tuner != null:
+            _physics_tuner.call("toggle_panel")
+        get_viewport().set_input_as_handled()
+        return
     if event.is_action_pressed("pause"):
         if get_tree().paused:
             _resume_race()
@@ -346,3 +359,7 @@ func _reset_vehicle() -> void:
     _vehicle.angular_velocity = Vector3.ZERO
     _vehicle.sleeping = false
     _vehicle.freeze = false
+
+
+func _exit_tree() -> void:
+    PhysicsRuntimeConfig.release_space()

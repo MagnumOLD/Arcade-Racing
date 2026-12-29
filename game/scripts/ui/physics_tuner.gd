@@ -1,0 +1,417 @@
+extends CanvasLayer
+
+const PROFILE_PATH := "user://physics_tuner_profiles.cfg"
+
+var _vehicle: VehicleController
+var _panel: PanelContainer
+var _profile_selector: OptionButton
+var _profile_name: LineEdit
+var _controls_by_key: Dictionary = {}
+var _previous_mouse_mode: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
+
+
+func _ready() -> void:
+    process_mode = Node.PROCESS_MODE_ALWAYS
+    layer = 30
+
+
+func bind_vehicle(vehicle: VehicleController) -> void:
+    _vehicle = vehicle
+    _build_interface()
+    _refresh_profile_list()
+
+
+func toggle_panel() -> void:
+    if _panel == null:
+        return
+    set_panel_open(not _panel.visible)
+
+
+func set_panel_open(open: bool) -> void:
+    if _panel == null:
+        return
+    _panel.visible = open
+    if open:
+        _previous_mouse_mode = Input.mouse_mode
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    else:
+        Input.mouse_mode = _previous_mouse_mode
+
+
+func _build_interface() -> void:
+    var root := Control.new()
+    root.name = "PhysicsTunerRoot"
+    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(root)
+
+    _panel = PanelContainer.new()
+    _panel.name = "PhysicsTunerPanel"
+    _panel.position = Vector2(24.0, 64.0)
+    _panel.custom_minimum_size = Vector2(390.0, 590.0)
+    _panel.visible = false
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.035, 0.045, 0.06, 0.96)
+    panel_style.border_color = Color(0.18, 0.24, 0.31, 1.0)
+    panel_style.set_border_width_all(1)
+    panel_style.set_corner_radius_all(8)
+    panel_style.set_content_margin_all(12.0)
+    _panel.add_theme_stylebox_override("panel", panel_style)
+    root.add_child(_panel)
+
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 8)
+    _panel.add_child(column)
+
+    var header := HBoxContainer.new()
+    column.add_child(header)
+    var title := Label.new()
+    title.text = "PHYSICS TUNER"
+    title.add_theme_font_size_override("font_size", 19)
+    title.add_theme_color_override("font_color", Color(0.86, 0.93, 1.0))
+    title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    header.add_child(title)
+
+    var live := Label.new()
+    live.text = "LIVE"
+    live.add_theme_color_override("font_color", Color(0.35, 0.9, 0.58))
+    live.add_theme_font_size_override("font_size", 12)
+    header.add_child(live)
+
+    var vehicle_label := Label.new()
+    vehicle_label.text = "VEHICLE  •  " + _vehicle.config.display_name
+    vehicle_label.add_theme_font_size_override("font_size", 11)
+    vehicle_label.add_theme_color_override("font_color", Color(0.62, 0.7, 0.78))
+    column.add_child(vehicle_label)
+
+    var tabs := TabContainer.new()
+    tabs.name = "PhysicsTabs"
+    tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    column.add_child(tabs)
+
+    var vehicle_scroll := _create_tab_scroll("Автомобиль", tabs)
+    var vehicle_box := _create_tab_content(vehicle_scroll)
+    var current := _vehicle.get_runtime_tuning()
+    _add_section_title(vehicle_box, "ДВИГАТЕЛЬ")
+    _add_parameter(vehicle_box, "Мощность двигателя", "engine_torque_multiplier", 0.5, 2.0, 0.01, float(current.engine_torque_multiplier), "×", false)
+    _add_section_title(vehicle_box, "КУЗОВ")
+    _add_parameter(vehicle_box, "Масса", "mass_kg", 700.0, 2600.0, 10.0, float(current.mass_kg), "кг", false)
+    _add_section_title(vehicle_box, "ПОДВЕСКА")
+    _add_parameter(vehicle_box, "Жёсткость пружин", "spring_stiffness_n_m", 8000.0, 50000.0, 500.0, float(current.spring_stiffness_n_m), "Н/м", false)
+    _add_parameter(vehicle_box, "Амортизатор сжатия", "damper_compression_n_s_m", 500.0, 10000.0, 100.0, float(current.damper_compression_n_s_m), "Н·с/м", false)
+    _add_parameter(vehicle_box, "Амортизатор отбоя", "damper_rebound_n_s_m", 500.0, 10000.0, 100.0, float(current.damper_rebound_n_s_m), "Н·с/м", false)
+    _add_parameter(vehicle_box, "Стабилизатор", "anti_roll_stiffness_n_m", 0.0, 14000.0, 100.0, float(current.anti_roll_stiffness_n_m), "Н/м", false)
+    _add_section_title(vehicle_box, "СЦЕПЛЕНИЕ ШИН")
+    _add_parameter(vehicle_box, "Передняя ось", "front_grip_multiplier", 0.5, 1.8, 0.01, float(current.front_grip_multiplier), "×", false)
+    _add_parameter(vehicle_box, "Задняя ось", "rear_grip_multiplier", 0.5, 1.8, 0.01, float(current.rear_grip_multiplier), "×", false)
+    _add_section_title(vehicle_box, "РУЛЕВОЕ И ТОРМОЗА")
+    _add_parameter(vehicle_box, "Максимальный угол", "max_steer_angle_rad", 0.15, 0.85, 0.01, float(current.max_steer_angle_rad), "рад", false)
+    _add_parameter(vehicle_box, "Тормозное усилие", "max_brake_torque_nm", 1000.0, 9000.0, 100.0, float(current.max_brake_torque_nm), "Н·м", false)
+    _add_parameter(vehicle_box, "Ручной тормоз", "handbrake_torque_nm", 1000.0, 12000.0, 100.0, float(current.handbrake_torque_nm), "Н·м", false)
+    _add_section_title(vehicle_box, "АЭРОДИНАМИКА")
+    _add_parameter(vehicle_box, "Сопротивление", "drag_coefficient", 0.1, 0.9, 0.01, float(current.drag_coefficient), "Cd", false)
+    _add_parameter(vehicle_box, "Прижимная сила", "downforce_coefficient", 0.0, 1.8, 0.01, float(current.downforce_coefficient), "Cl", false)
+
+    var world_scroll := _create_tab_scroll("Общие", tabs)
+    var world_box := _create_tab_content(world_scroll)
+    var world := PhysicsRuntimeConfig.get_world_values()
+    _add_section_title(world_box, "ФИЗИКА МИРА")
+    _add_parameter(world_box, "Гравитация", "gravity_mps2", 4.0, 15.0, 0.1, float(world.gravity_mps2), "м/с²", true)
+    _add_section_title(world_box, "ОБЩИЕ СИЛЫ")
+    _add_parameter(world_box, "Сцепление поверхностей", "surface_grip_multiplier", 0.5, 1.5, 0.01, float(world.surface_grip_multiplier), "×", true)
+    _add_parameter(world_box, "Плотность воздуха", "air_density_multiplier", 0.5, 1.5, 0.01, float(world.air_density_multiplier), "×", true)
+    var world_note := _create_note("Эти параметры действуют на все автомобили в текущем заезде. Частоту физического тика и параметры, требующие перезапуска мира, здесь не меняем.")
+    world_box.add_child(world_note)
+    var reset_world := Button.new()
+    reset_world.text = "Сбросить общую физику"
+    reset_world.pressed.connect(_reset_world)
+    world_box.add_child(reset_world)
+
+    var assists_scroll := _create_tab_scroll("Помощники", tabs)
+    var assists_box := _create_tab_content(assists_scroll)
+    _add_section_title(assists_box, "ЭЛЕКТРОННЫЕ СИСТЕМЫ")
+    _add_parameter(assists_box, "Traction Control", "traction_control_strength", 0.0, 1.0, 0.01, float(current.traction_control_strength), "", false)
+    _add_parameter(assists_box, "Rear Grip Assist", "rear_grip_assist_strength", 0.0, 2.0, 0.01, float(current.rear_grip_assist_strength), "×", false)
+    _add_parameter(assists_box, "Yaw Assist", "yaw_assist_strength", 0.0, 5.0, 0.05, float(current.yaw_assist_strength), "×", false)
+    var assist_note := _create_note("Ноль полностью отключает соответствующего помощника. Изменения применяются к выбранной машине.")
+    assists_box.add_child(assist_note)
+
+    var divider := HSeparator.new()
+    column.add_child(divider)
+    var profile_title := Label.new()
+    profile_title.text = "ПРОФИЛИ ФИЗИКИ"
+    profile_title.add_theme_font_size_override("font_size", 11)
+    profile_title.add_theme_color_override("font_color", Color(0.68, 0.77, 0.86))
+    column.add_child(profile_title)
+
+    var profile_row := HBoxContainer.new()
+    column.add_child(profile_row)
+    _profile_selector = OptionButton.new()
+    _profile_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    profile_row.add_child(_profile_selector)
+    _profile_name = LineEdit.new()
+    _profile_name.placeholder_text = "Имя профиля"
+    _profile_name.text = String(_vehicle.config.vehicle_id) + "_custom"
+    _profile_name.custom_minimum_size.x = 130.0
+    profile_row.add_child(_profile_name)
+
+    var action_row := HBoxContainer.new()
+    column.add_child(action_row)
+    var save_button := Button.new()
+    save_button.text = "Сохранить профиль"
+    save_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    save_button.pressed.connect(_save_profile)
+    action_row.add_child(save_button)
+    var load_button := Button.new()
+    load_button.text = "Загрузить"
+    load_button.pressed.connect(_load_profile)
+    action_row.add_child(load_button)
+
+    var footer := HBoxContainer.new()
+    column.add_child(footer)
+    var reset_vehicle := Button.new()
+    reset_vehicle.text = "Сбросить автомобиль"
+    reset_vehicle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    reset_vehicle.pressed.connect(_reset_vehicle)
+    footer.add_child(reset_vehicle)
+    var close_button := Button.new()
+    close_button.text = "Закрыть  F6"
+    close_button.pressed.connect(func(): set_panel_open(false))
+    footer.add_child(close_button)
+
+
+func _create_tab_scroll(tab_name: String, tabs: TabContainer) -> ScrollContainer:
+    var scroll := ScrollContainer.new()
+    scroll.name = tab_name
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    tabs.add_child(scroll)
+    scroll.set_meta("tab_title", tab_name)
+    return scroll
+
+
+func _create_tab_content(scroll: ScrollContainer) -> VBoxContainer:
+    var box := VBoxContainer.new()
+    box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    box.add_theme_constant_override("separation", 7)
+    scroll.add_child(box)
+    return box
+
+
+func _add_section_title(parent: VBoxContainer, title_text: String) -> void:
+    var label := Label.new()
+    label.text = title_text
+    label.add_theme_font_size_override("font_size", 11)
+    label.add_theme_color_override("font_color", Color(0.48, 0.72, 0.9))
+    parent.add_child(label)
+
+
+func _create_note(note_text: String) -> Label:
+    var note := Label.new()
+    note.text = note_text
+    note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    note.add_theme_font_size_override("font_size", 11)
+    note.add_theme_color_override("font_color", Color(0.58, 0.64, 0.71))
+    return note
+
+
+func _add_parameter(
+    parent: VBoxContainer,
+    label_text: String,
+    key: String,
+    minimum: float,
+    maximum: float,
+    step: float,
+    initial_value: float,
+    unit: String,
+    is_world: bool
+) -> void:
+    var group := VBoxContainer.new()
+    group.add_theme_constant_override("separation", 2)
+    parent.add_child(group)
+
+    var heading := HBoxContainer.new()
+    group.add_child(heading)
+    var label := Label.new()
+    label.text = label_text
+    label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    label.add_theme_font_size_override("font_size", 12)
+    heading.add_child(label)
+    var value_label := Label.new()
+    value_label.text = _format_value(initial_value, step, unit)
+    value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    value_label.custom_minimum_size.x = 90.0
+    value_label.add_theme_font_size_override("font_size", 11)
+    value_label.add_theme_color_override("font_color", Color(0.78, 0.86, 0.94))
+    heading.add_child(value_label)
+
+    var controls := HBoxContainer.new()
+    controls.add_theme_constant_override("separation", 8)
+    group.add_child(controls)
+    var slider := HSlider.new()
+    slider.min_value = minimum
+    slider.max_value = maximum
+    slider.step = step
+    slider.value = clampf(initial_value, minimum, maximum)
+    slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    slider.custom_minimum_size.x = 145.0
+    controls.add_child(slider)
+    var spin := SpinBox.new()
+    spin.min_value = minimum
+    spin.max_value = maximum
+    spin.step = step
+    spin.value = clampf(initial_value, minimum, maximum)
+    spin.custom_minimum_size.x = 94.0
+    controls.add_child(spin)
+
+    _controls_by_key[key] = {
+        "slider": slider,
+        "spin": spin,
+        "label": value_label,
+        "unit": unit,
+        "step": step,
+        "is_world": is_world,
+    }
+    slider.value_changed.connect(_on_parameter_changed.bind(key))
+    spin.value_changed.connect(_on_parameter_changed.bind(key))
+
+
+func _format_value(value: float, step: float, unit: String) -> String:
+    var digits := 0
+    if step < 1.0:
+        digits = 1 if step >= 0.1 else 2
+    var formatted := String.num(value, digits)
+    return formatted + (" " + unit if not unit.is_empty() else "")
+
+
+func _on_parameter_changed(value: float, key: String) -> void:
+    if not _controls_by_key.has(key):
+        return
+    var row: Dictionary = _controls_by_key[key]
+    var slider := row.slider as HSlider
+    var spin := row.spin as SpinBox
+    var label := row.label as Label
+    slider.set_value_no_signal(value)
+    spin.set_value_no_signal(value)
+    label.text = _format_value(value, float(row.step), String(row.unit))
+    if bool(row.is_world):
+        PhysicsRuntimeConfig.set_world_parameter(key, value)
+    elif _vehicle != null:
+        _vehicle.apply_runtime_tuning({key: value})
+
+
+func _reset_vehicle() -> void:
+    if _vehicle == null:
+        return
+    _vehicle.reset_runtime_tuning()
+    _sync_vehicle_controls()
+
+
+func _reset_world() -> void:
+    PhysicsRuntimeConfig.apply_world_values({
+        "gravity_mps2": PhysicsRuntimeConfig.DEFAULT_GRAVITY,
+        "surface_grip_multiplier": PhysicsRuntimeConfig.DEFAULT_SURFACE_GRIP,
+        "air_density_multiplier": PhysicsRuntimeConfig.DEFAULT_AIR_DENSITY,
+    })
+    _sync_world_controls()
+
+
+func _sync_vehicle_controls() -> void:
+    if _vehicle == null:
+        return
+    var values := _vehicle.get_runtime_tuning()
+    for key in _controls_by_key:
+        var row: Dictionary = _controls_by_key[key]
+        if bool(row.is_world) or not values.has(key):
+            continue
+        _set_control_value(key, float(values[key]))
+
+
+func _sync_world_controls() -> void:
+    var values := PhysicsRuntimeConfig.get_world_values()
+    for key in values:
+        if _controls_by_key.has(key):
+            _set_control_value(key, float(values[key]))
+
+
+func _set_control_value(key: String, value: float) -> void:
+    if not _controls_by_key.has(key):
+        return
+    var row: Dictionary = _controls_by_key[key]
+    (row.slider as HSlider).set_value_no_signal(value)
+    (row.spin as SpinBox).set_value_no_signal(value)
+    (row.label as Label).text = _format_value(value, float(row.step), String(row.unit))
+
+
+func _save_profile() -> void:
+    var name := _profile_name.text.strip_edges()
+    if name.is_empty():
+        name = String(_vehicle.config.vehicle_id) + "_custom"
+    name = name.replace("/", "_").replace("\\", "_")
+    var section := "profiles/" + name
+    var file := ConfigFile.new()
+    var error := file.load(PROFILE_PATH)
+    if error != OK and error != ERR_FILE_NOT_FOUND:
+        push_warning("Physics profile file could not be read.")
+        return
+    file.set_value(section, "vehicle_id", String(_vehicle.config.vehicle_id))
+    file.set_value(section, "vehicle", _vehicle.get_runtime_tuning())
+    file.set_value(section, "world", PhysicsRuntimeConfig.get_world_values())
+    var save_error := file.save(PROFILE_PATH)
+    if save_error != OK:
+        push_warning("Physics profile could not be saved: " + error_string(save_error))
+        return
+    _refresh_profile_list(name)
+
+
+func _refresh_profile_list(select_name: String = "") -> void:
+    if _profile_selector == null:
+        return
+    _profile_selector.clear()
+    var file := ConfigFile.new()
+    if file.load(PROFILE_PATH) != OK:
+        _profile_selector.add_item("Нет сохранённых профилей")
+        _profile_selector.set_item_disabled(0, true)
+        return
+    var names: Array[String] = []
+    for section in file.get_sections():
+        if section.begins_with("profiles/"):
+            names.append(section.trim_prefix("profiles/"))
+    names.sort()
+    if names.is_empty():
+        _profile_selector.add_item("Нет сохранённых профилей")
+        _profile_selector.set_item_disabled(0, true)
+        return
+    for name in names:
+        _profile_selector.add_item(name)
+    if not select_name.is_empty():
+        var index := names.find(select_name)
+        if index >= 0:
+            _profile_selector.select(index)
+
+
+func _load_profile() -> void:
+    if _profile_selector == null or _profile_selector.item_count == 0:
+        return
+    var profile_name := _profile_selector.get_item_text(_profile_selector.selected)
+    if profile_name.begins_with("Нет "):
+        return
+    var file := ConfigFile.new()
+    if file.load(PROFILE_PATH) != OK:
+        return
+    var section := "profiles/" + profile_name
+    var world_values: Dictionary = file.get_value(section, "world", {})
+    var vehicle_values: Dictionary = file.get_value(section, "vehicle", {})
+    PhysicsRuntimeConfig.apply_world_values(world_values)
+    if String(file.get_value(section, "vehicle_id", "")) == String(_vehicle.config.vehicle_id):
+        _vehicle.apply_runtime_tuning(vehicle_values)
+        _sync_vehicle_controls()
+    else:
+        push_warning("This profile belongs to another vehicle. Only global settings were loaded.")
+    _sync_world_controls()
+
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_PREDELETE:
+        if _panel != null and _panel.visible:
+            Input.mouse_mode = _previous_mouse_mode
