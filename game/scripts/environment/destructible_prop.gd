@@ -34,7 +34,7 @@ func receive_vehicle_impact(
         normal = -normal
 
     # A frozen prop can reduce the car's velocity to almost zero before
-    # body_entered is delivered; choose the strongest recent velocity sample.
+    # body_entered is delivered; retain the last meaningful incoming speed.
     var impact_velocity := incoming_velocity
     if impact_velocity.length_squared() < 0.0001:
         impact_velocity = vehicle_body.linear_velocity
