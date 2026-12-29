@@ -527,7 +527,7 @@ func _setup_wheel_visuals() -> void:
         var anchor_local: Vector3 = to_local(steer_pivot.global_position)
         if config.vehicle_id == &"rx7_fd3s":
             # Keep the RX-7 tyre sidewalls slightly inside the fender envelope.
-            anchor_local.x -= signf(anchor_local.x) * 0.01
+            anchor_local.x -= signf(anchor_local.x) * 0.02
         var is_front: bool = config.front_wheel_names.has(wheel_name)
         var is_driven: bool = config.driven_wheel_names.has(wheel_name)
         _append_wheel_state(wheel_name, anchor_local, is_front, is_driven, steer_pivot, spin_pivot)
