@@ -566,6 +566,7 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
     var space := vehicle.get_world_3d().direct_space_state
     var maximum_samples := 0
     var total_hits := 0
+    var contact_details := {}
 
     for wheel in vehicle._wheel_states:
         var wheel_name := String(wheel["name"])
@@ -648,6 +649,7 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
             steer_pivot.rotation.y = float(scenario["steer"])
             spin_pivot.basis = Basis.IDENTITY
             var hit_samples := 0
+            var scenario_contacts: Array[Dictionary] = []
             for angle_index in range(32):
                 var angle := TAU * float(angle_index) / 32.0
                 for lateral_offset in [-0.12, -0.06, 0.0, 0.06, 0.12]:
@@ -659,7 +661,18 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
                     query.transform = Transform3D(Basis.IDENTITY, tire.global_transform * tire_local_point)
                     if not space.intersect_shape(query, 1).is_empty():
                         hit_samples += 1
-            results[wheel_name + "/" + String(scenario["name"])] = hit_samples
+                        if scenario_contacts.size() < 3:
+                            var rest_info := space.get_rest_info(query)
+                            if not rest_info.is_empty():
+                                scenario_contacts.append({
+                                    "point": rest_info.get("point", Vector3.ZERO),
+                                    "normal": rest_info.get("normal", Vector3.ZERO),
+                                    "tire_sample": tire_local_point,
+                                })
+            var scenario_key := wheel_name + "/" + String(scenario["name"])
+            results[scenario_key] = hit_samples
+            if not scenario_contacts.is_empty():
+                contact_details[scenario_key] = scenario_contacts
             maximum_samples = maxi(maximum_samples, hit_samples)
             total_hits += hit_samples
 
@@ -685,6 +698,7 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
         "total_intersection_samples": total_hits,
         "maximum_intersection_samples_per_scenario": maximum_samples,
         "scenario_samples": results,
+        "contact_details": contact_details,
         "arch_meshes_checked": arch_names,
         "tire_probe": {"circumference_samples": 32, "width_offsets_m": [-0.12, -0.06, 0.0, 0.06, 0.12], "probe_radius_m": probe.radius},
     }
