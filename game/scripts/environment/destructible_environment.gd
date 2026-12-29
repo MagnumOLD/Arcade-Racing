@@ -154,7 +154,8 @@ func _remove_static_prop_collision(track_root: Node3D, sign_data: Dictionary, fe
                 for y in range(-1, 2):
                     for z in range(-1, 2):
                         var candidates: Array = target_grid.get(cell + Vector3i(x, y, z), [])
-                        for target_points in candidates:
+                        for target_points_variant in candidates:
+                            var target_points: PackedVector3Array = target_points_variant
                             if _triangles_match(source_points, target_points):
                                 belongs_to_prop = true
                                 break
@@ -216,6 +217,14 @@ func _triangles_match(first: PackedVector3Array, second: PackedVector3Array) -> 
         first[0].distance_squared_to(second[2]) <= tolerance
         and first[1].distance_squared_to(second[1]) <= tolerance
         and first[2].distance_squared_to(second[0]) <= tolerance
+    )
+
+
+func _position_key(point: Vector3) -> Vector3i:
+    return Vector3i(
+        roundi(point.x * 1000.0),
+        roundi(point.y * 1000.0),
+        roundi(point.z * 1000.0)
     )
 
 
