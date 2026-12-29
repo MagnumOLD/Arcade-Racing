@@ -584,10 +584,13 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
         if bool(wheel["is_front"]):
             scenarios.append({"name": "steer_left", "offset": Vector3.ZERO, "steer": config.max_steer_angle_rad})
             scenarios.append({"name": "steer_right", "offset": Vector3.ZERO, "steer": -config.max_steer_angle_rad})
+            scenarios.append({"name": "full_compression_steer_left", "offset": up * config.suspension_travel, "steer": config.max_steer_angle_rad})
+            scenarios.append({"name": "full_compression_steer_right", "offset": up * config.suspension_travel, "steer": -config.max_steer_angle_rad})
         for slope_degrees in [15.0, 30.0, 45.0]:
             for slope_sign in [-1.0, 1.0]:
-                var normal := up.rotated(right, deg_to_rad(slope_degrees * slope_sign)).normalized()
-                var slope_offset := (normal - up) * config.wheel_radius
+                # The corrected visual wheel center stays on the suspension axis;
+                # slope normal must not introduce a lateral wheel-center offset.
+                var slope_offset := Vector3.ZERO
                 scenarios.append({
                     "name": "slope_%d_%s" % [int(slope_degrees), "left" if slope_sign < 0.0 else "right"],
                     "offset": slope_offset,
