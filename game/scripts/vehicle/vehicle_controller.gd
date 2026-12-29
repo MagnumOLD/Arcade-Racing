@@ -682,7 +682,7 @@ func get_runtime_tuning() -> Dictionary:
         "anti_roll_stiffness_n_m": config.anti_roll_stiffness_n_m,
         "front_grip_multiplier": runtime_front_grip_multiplier,
         "rear_grip_multiplier": runtime_rear_grip_multiplier,
-        "max_steer_angle_rad": config.max_steer_angle_rad,
+        "max_steer_angle_deg": rad_to_deg(config.max_steer_angle_rad),
         "max_brake_torque_nm": config.max_brake_torque_nm,
         "handbrake_torque_nm": config.handbrake_torque_nm,
         "drag_coefficient": config.drag_coefficient,
@@ -715,8 +715,8 @@ func apply_runtime_tuning(values: Dictionary) -> void:
                 runtime_front_grip_multiplier = clampf(value, 0.5, 1.8)
             "rear_grip_multiplier":
                 runtime_rear_grip_multiplier = clampf(value, 0.5, 1.8)
-            "max_steer_angle_rad":
-                config.max_steer_angle_rad = clampf(value, 0.15, 0.85)
+            "max_steer_angle_deg":
+                config.max_steer_angle_rad = deg_to_rad(clampf(value, 10.0, 50.0))
             "max_brake_torque_nm":
                 config.max_brake_torque_nm = clampf(value, 1000.0, 9000.0)
             "handbrake_torque_nm":

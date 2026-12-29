@@ -7,7 +7,7 @@ var _panel: PanelContainer
 var _profile_selector: OptionButton
 var _profile_name: LineEdit
 var _controls_by_key: Dictionary = {}
-var _previous_mouse_mode: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
+var _previous_mouse_mode: int = Input.MOUSE_MODE_VISIBLE
 
 
 func _ready() -> void:
@@ -105,7 +105,7 @@ func _build_interface() -> void:
     _add_parameter(vehicle_box, "Передняя ось", "front_grip_multiplier", 0.5, 1.8, 0.01, float(current.front_grip_multiplier), "×", false)
     _add_parameter(vehicle_box, "Задняя ось", "rear_grip_multiplier", 0.5, 1.8, 0.01, float(current.rear_grip_multiplier), "×", false)
     _add_section_title(vehicle_box, "РУЛЕВОЕ И ТОРМОЗА")
-    _add_parameter(vehicle_box, "Максимальный угол", "max_steer_angle_rad", 0.15, 0.85, 0.01, float(current.max_steer_angle_rad), "рад", false)
+    _add_parameter(vehicle_box, "Максимальный угол", "max_steer_angle_deg", 10.0, 50.0, 0.5, rad_to_deg(float(current.max_steer_angle_rad)), "°", false)
     _add_parameter(vehicle_box, "Тормозное усилие", "max_brake_torque_nm", 1000.0, 9000.0, 100.0, float(current.max_brake_torque_nm), "Н·м", false)
     _add_parameter(vehicle_box, "Ручной тормоз", "handbrake_torque_nm", 1000.0, 12000.0, 100.0, float(current.handbrake_torque_nm), "Н·м", false)
     _add_section_title(vehicle_box, "АЭРОДИНАМИКА")
@@ -391,7 +391,7 @@ func _refresh_profile_list(select_name: String = "") -> void:
 
 
 func _load_profile() -> void:
-    if _profile_selector == null or _profile_selector.item_count == 0:
+    if _profile_selector == null or _profile_selector.item_count == 0 or _profile_selector.selected < 0:
         return
     var profile_name := _profile_selector.get_item_text(_profile_selector.selected)
     if profile_name.begins_with("Нет "):
