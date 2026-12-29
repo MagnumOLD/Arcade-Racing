@@ -71,13 +71,16 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $commit = "$env:GITHUB_SHA"
-          if ($commit -notmatch '^[0-9a-f]{40}
+          if ($commit -notmatch "^[0-9a-f]{40}$") { throw "GITHUB_SHA is not a full commit SHA." }
+          $content = "extends RefCounted" + [Environment]::NewLine + [Environment]::NewLine + "const COMMIT_SHA := `"" + $commit + "`"" + [Environment]::NewLine
+          [System.IO.File]::WriteAllText("game/scripts/build_info.gd", $content, [System.Text.UTF8Encoding]::new($false))
+      - name: Download Godot 4.8 Windows editor
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip" -OutFile "$env:TEMP\godot-windows.zip"
-          Expand-Archive -Path "$env:TEMP\godot-windows.zip" -DestinationPath "$env:TEMP\godot-windows" -Force
-          $godot = Get-ChildItem "$env:TEMP\godot-windows" -Filter "Godot_v4.8-stable_win64.exe" -Recurse | Select-Object -First 1
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip" -OutFile "$env:TEMP/godot-windows.zip"
+          Expand-Archive -Path "$env:TEMP/godot-windows.zip" -DestinationPath "$env:TEMP/godot-windows" -Force
+          $godot = Get-ChildItem "$env:TEMP/godot-windows" -Filter "Godot_v4.8-stable_win64.exe" -Recurse | Select-Object -First 1
           if ($null -eq $godot) { throw "Godot 4.8 Windows executable was not found." }
           "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Install Windows export template
