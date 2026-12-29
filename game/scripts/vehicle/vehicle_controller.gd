@@ -178,8 +178,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         if config.vehicle_id == &"rx7_fd3s":
             # A small forward arc models the RX-7 control-arm path under compression.
             var compression_ratio := clampf(previous_compression / config.suspension_travel, 0.0, 1.0)
-            var longitudinal_arc_direction := -1.0 if bool(wheel["is_front"]) else 1.0
-            mount_local.z += longitudinal_arc_direction * 0.02 * compression_ratio
+            if bool(wheel["is_front"]):
+                mount_local.z -= 0.015 * sin(PI * compression_ratio)
+            else:
+                mount_local.z += 0.02 * compression_ratio
         var mount_world: Vector3 = state.transform * mount_local
         var ray_origin: Vector3 = mount_world
         var ray_end: Vector3 = mount_world - up * (config.suspension_rest_length + config.suspension_travel + config.wheel_radius)
