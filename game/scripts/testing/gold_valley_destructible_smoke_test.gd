@@ -174,9 +174,13 @@ func _run_test() -> void:
                 challenger.set_controls(0.0, 0.0, 0.0, 0.0)
                 await _test_physical_impact(challenger, props, signs[2] as RigidBody3D, 8.0)
                 await _test_physical_impact(challenger, props, fences[1] as RigidBody3D, 8.0)
+                await _test_vehicle_physical_collision(challenger, props, signs[5] as RigidBody3D, 8.0)
+                await _test_vehicle_physical_collision(challenger, props, fences[5] as RigidBody3D, 8.0)
                 await _test_nonblocking_probe(props, fences[2] as RigidBody3D, 8.0)
                 await _test_physical_collision_probe(signs[3] as RigidBody3D, 8.0)
                 await _test_physical_collision_probe(fences[3] as RigidBody3D, 8.0)
+                await _test_vehicle_physical_collision(vehicle, props, signs[4] as RigidBody3D, 8.0)
+                await _test_vehicle_physical_collision(vehicle, props, fences[4] as RigidBody3D, 8.0)
 
     race.queue_free()
     await process_frame
@@ -443,6 +447,109 @@ func _test_physical_collision_probe(prop: RigidBody3D, impact_speed: float) -> v
 
     probe.queue_free()
     await process_frame
+
+
+
+func _test_vehicle_physical_collision(
+    vehicle: VehicleController,
+    props: Array[Node],
+    prop: RigidBody3D,
+    impact_speed: float
+) -> void:
+    if vehicle == null or prop == null:
+        _failures.append("Vehicle physical collision test received a missing vehicle or prop.")
+        return
+
+    var sensor := prop.get_node_or_null("ImpactSensor") as Area3D
+    if sensor == null:
+        _failures.append("Vehicle physical collision test could not find the prop sensor geometry: " + prop.name)
+        return
+    var sensor_shapes := sensor.find_children("*", "CollisionShape3D", false, false)
+    var physical_shapes: Array[CollisionShape3D] = []
+    for child in prop.get_children():
+        if child is CollisionShape3D:
+            physical_shapes.append(child as CollisionShape3D)
+    if sensor_shapes.size() != physical_shapes.size():
+        _failures.append("Vehicle physical collision test found mismatched physical and sensor shapes: " + prop.name)
+        return
+
+    var selected_index := -1
+    var direction := Vector3.ZERO
+    for index in range(sensor_shapes.size()):
+        var sensor_shape := sensor_shapes[index] as CollisionShape3D
+        var normal: Vector3 = sensor_shape.get_meta("impact_normal", Vector3.ZERO)
+        direction = Vector3(normal.x, 0.0, normal.z).normalized()
+        if direction.length_squared() > 0.5:
+            selected_index = index
+            break
+    if selected_index < 0:
+        _failures.append("Vehicle physical collision test found no horizontal collision patch: " + prop.name)
+        return
+
+    var physical_shape := physical_shapes[selected_index]
+    if not physical_shape.shape is ConvexPolygonShape3D:
+        _failures.append("Vehicle physical collision test selected a non-convex shape: " + prop.name)
+        return
+    var points := (physical_shape.shape as ConvexPolygonShape3D).get_points()
+    if points.is_empty():
+        _failures.append("Vehicle physical collision test selected an empty shape: " + prop.name)
+        return
+
+    var local_center := Vector3.ZERO
+    for point in points:
+        local_center += point
+    local_center /= float(points.size())
+    var target_center := prop.global_transform * (physical_shape.position + local_center)
+
+    for other in props:
+        var other_sensor := other.get_node_or_null("ImpactSensor") as Area3D
+        if other_sensor != null:
+            other_sensor.monitoring = false
+        if other != prop:
+            (other as RigidBody3D).collision_layer = 0
+
+    sensor.monitoring = false
+    prop.collision_layer = 8
+    prop.collision_mask = 5
+    vehicle.collision_layer = 4
+    vehicle.collision_mask = 8
+    vehicle.gravity_scale = 0.0
+    vehicle.input_enabled = false
+    vehicle.set_controls(0.0, 0.0, 0.0, 0.0)
+
+    var chassis := vehicle.get_node_or_null("ChassisCollision") as CollisionShape3D
+    var chassis_offset := chassis.position if chassis != null else Vector3.ZERO
+    var basis := Basis.looking_at(-direction, Vector3.UP)
+    var start := target_center + direction * 2.5 - basis * chassis_offset
+
+    vehicle.freeze = true
+    vehicle.global_transform = Transform3D(basis, start)
+    vehicle.linear_velocity = Vector3.ZERO
+    vehicle.angular_velocity = Vector3.ZERO
+    vehicle.freeze = false
+    vehicle.linear_velocity = -direction * impact_speed
+    vehicle.sleeping = false
+
+    for _frame in range(16):
+        await physics_frame
+        if not prop.freeze:
+            break
+
+    if prop.freeze:
+        var contacts: Array[String] = []
+        for body in vehicle.get_colliding_bodies():
+            contacts.append(body.name)
+        _failures.append(
+            "Actual vehicle did not activate " + prop.name
+            + "; vehicle_velocity=" + str(vehicle.linear_velocity)
+            + "; contacts=" + str(contacts)
+        )
+    else:
+        if prop.linear_velocity.length() < 0.5:
+            _failures.append("Actual vehicle collision did not launch " + prop.name)
+        var remaining_speed := absf(vehicle.linear_velocity.dot(-direction))
+        if remaining_speed < impact_speed * 0.6:
+            _failures.append("Actual vehicle lost too much speed hitting " + prop.name + ": " + str(remaining_speed))
 
 
 func _find_horizontal_sensor_shape(prop: RigidBody3D) -> CollisionShape3D:
