@@ -1,6 +1,6 @@
-const BuildInfo = preload("res://game/scripts/build_info.gd")
-
 extends Control
+
+const BuildInfo = preload("res://game/scripts/build_info.gd")
 
 func _ready() -> void:
     _build_menu()
