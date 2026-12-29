@@ -179,16 +179,21 @@ func _test_vehicle_physical_collision(
         _failures.append("Vehicle physical collision test found no horizontal collision patch: " + prop.name)
         return
 
-    var direction: Vector3 = selected_shape.get_meta("impact_normal", Vector3.ZERO)
-    direction = Vector3(direction.x, 0.0, direction.z).normalized()
-    if direction.length_squared() < 0.5:
-        _failures.append("Vehicle physical collision test found an invalid impact normal: " + prop.name)
-        return
-
     var points := (selected_shape.shape as ConvexPolygonShape3D).get_points()
     if points.is_empty():
         _failures.append("Vehicle physical collision test selected an empty shape: " + prop.name)
         return
+
+    var minimum := Vector3(INF, INF, INF)
+    var maximum := Vector3(-INF, -INF, -INF)
+    for point in points:
+        minimum = minimum.min(point)
+        maximum = maximum.max(point)
+    var extent := maximum - minimum
+    if minf(extent.x, extent.z) < 0.0001:
+        _failures.append("Vehicle physical collision test selected a zero-thickness patch: " + prop.name)
+        return
+    var direction := Vector3.RIGHT if extent.x <= extent.z else Vector3.FORWARD
 
     var local_center := Vector3.ZERO
     for point in points:
