@@ -1,6 +1,6 @@
 # Godot 4.8 validation
 
-The CI validation sequence uses the project editor import mode before running scene tests. This is important because runtime checks load imported DAE and GLB resources from the Godot cache.
+The CI validation sequence uses the project editor import mode before running scene tests. This is important because runtime checks load imported DAE and GLB resources from the Godot cache. The vehicle physics smoke test runs against the replacement arcade model: four raycast suspension points, a compact tyre-force curve and the shared RWD/AWD/FWD driven-wheel list. The previous Magic Formula, Rear Grip Assist, Yaw Assist and anti-roll force path are no longer active.
 
 ## Existing Canyon03 tests
 

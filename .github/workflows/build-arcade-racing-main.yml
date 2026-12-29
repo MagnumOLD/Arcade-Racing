@@ -44,6 +44,12 @@ jobs:
             echo "Godot import or script parse errors detected." >&2
             exit 1
           fi
+      - name: Run arcade vehicle physics smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://game/scripts/testing/vehicle_physics_smoke_test.gd 2>&1 | tee reports/vehicle-physics-smoke.log
+          grep -q 'VEHICLE_PHYSICS_SMOKE_TEST_PASS' reports/vehicle-physics-smoke.log
       - name: Run Gold Valley destructible-object smoke test
         shell: bash
         run: |
