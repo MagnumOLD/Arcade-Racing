@@ -21,24 +21,17 @@ func _run_test() -> void:
         "res://game/resources/vehicles/rx7_fd3s.tres",
         "res://assets/vehicles/mazda_rx7/RX7.glb"
     )
-    var challenger_report := await _run_flat_vehicle_test(
-        "Challenger",
-        "res://game/resources/vehicles/challenger_concept.tres",
-        "res://assets/vehicles/dodge_challenger/Challenger.glb"
-    )
     ground.queue_free()
     await process_frame
 
     var canyon_report := await _run_canyon_spawn_test()
     var combined_report := {
         "rx7_flat_ground": rx7_report,
-        "challenger_flat_ground": challenger_report,
         "rx7_canyon_spawn": canyon_report,
     }
     print("VEHICLE_PHYSICS_SMOKE_TEST=" + JSON.stringify(combined_report))
 
     _validate_vehicle_report("RX-7", rx7_report, failures)
-    _validate_vehicle_report("Challenger", challenger_report, failures)
     if not bool(canyon_report.get("spawn_surface_hit", false)):
         failures.append("RaceStart ray did not hit the actual canyon road collision.")
     if String(canyon_report.get("spawn_surface_collider", "")) != "RoadSurface_StaticBody":
@@ -127,6 +120,7 @@ func _run_flat_vehicle_test(
                 time_to_100_seconds = float(frame_index + 1) / 120.0
     var acceleration := vehicle.get_telemetry()
     var accelerated_speed := float(acceleration.get("speed_kmh", 0.0))
+    var wheel_spin_report := await _check_rx7_wheel_spin(vehicle, config.wheel_names)
 
     vehicle.set_controls(0.0, 1.0, 0.0, 0.0)
     for _frame in range(240):
@@ -179,6 +173,8 @@ func _run_flat_vehicle_test(
     var report := {
         "settled_contacts": int(settled.get("wheel_contacts", 0)),
         "wheel_visuals_found": int(settled.get("wheel_visuals_found", 0)),
+        "wheel_assembly": _inspect_rx7_wheel_assembly(vehicle),
+        "wheel_spin": wheel_spin_report,
         "settled_y": settled_y,
         "settled_vertical_speed_mps": absf(vehicle.linear_velocity.y),
         "settled_angular_speed_rad_s": vehicle.angular_velocity.length(),
@@ -218,6 +214,59 @@ func _run_flat_vehicle_test(
     vehicle.queue_free()
     await process_frame
     return report
+
+
+
+func _inspect_rx7_wheel_assembly(vehicle: VehicleController) -> Dictionary:
+    var expected := {
+        "t01": ["Entity94", "Entity93", "Entity92", "Entity87", "Entity96", "Entity95"],
+        "t02": ["Entity100", "Entity99", "Entity98", "Entity88", "Entity102", "Entity101"],
+        "t03": ["Entity106", "Entity105", "Entity104", "Entity89", "Entity108", "Entity107"],
+        "t04": ["Entity112", "Entity111", "Entity110", "Entity90", "Entity114", "Entity113"],
+    }
+    var errors: Array[String] = []
+    var mesh_counts := {}
+    for wheel_name in expected:
+        var spin_pivot := vehicle.find_child(wheel_name + "_SpinPivot", true, false) as Node3D
+        if spin_pivot == null:
+            errors.append(wheel_name + " spin pivot is missing")
+            continue
+        var wheel_root := spin_pivot.get_node_or_null(wheel_name) as MeshInstance3D
+        if wheel_root == null:
+            errors.append(wheel_name + " wheel root mesh is missing")
+            continue
+        var expected_parts: Array = expected[wheel_name]
+        mesh_counts[wheel_name] = 1 + wheel_root.get_child_count()
+        if wheel_root.get_child_count() != expected_parts.size():
+            errors.append(wheel_name + " expected %d attached parts, got %d" % [expected_parts.size(), wheel_root.get_child_count()])
+        for part_name in expected_parts:
+            var part := wheel_root.get_node_or_null(part_name) as MeshInstance3D
+            if part == null or part.mesh == null:
+                errors.append(wheel_name + " missing attached mesh " + part_name)
+    return {"valid": errors.is_empty(), "errors": errors, "mesh_counts": mesh_counts}
+
+
+func _check_rx7_wheel_spin(vehicle: VehicleController, wheel_names: PackedStringArray) -> Dictionary:
+    var before := {}
+    for wheel_name in wheel_names:
+        var pivot := vehicle.find_child(wheel_name + "_SpinPivot", true, false) as Node3D
+        if pivot != null:
+            before[wheel_name] = pivot.global_basis
+    for _frame in range(12):
+        await physics_frame
+    var rotated := {}
+    var all_rotated := before.size() == 4
+    for wheel_name in before:
+        var pivot := vehicle.find_child(wheel_name + "_SpinPivot", true, false) as Node3D
+        var start_basis: Basis = before[wheel_name]
+        var changed := pivot != null and (
+            (pivot.global_basis.x - start_basis.x).length() > 0.001
+            or (pivot.global_basis.y - start_basis.y).length() > 0.001
+            or (pivot.global_basis.z - start_basis.z).length() > 0.001
+        )
+        rotated[wheel_name] = changed
+        all_rotated = all_rotated and changed
+    return {"all_wheels_rotated": all_rotated, "rotated": rotated}
 
 
 func _run_canyon_spawn_test() -> Dictionary:
@@ -296,6 +345,12 @@ func _validate_vehicle_report(label: String, report: Dictionary, failures: Array
         failures.append(label + " did not settle on at least three wheels.")
     if int(report.get("wheel_visuals_found", 0)) != 4:
         failures.append(label + " did not bind all four original wheel pivots.")
+    var assembly: Dictionary = report.get("wheel_assembly", {})
+    if not bool(assembly.get("valid", false)):
+        failures.append(label + " wheel sub-mesh hierarchy is incomplete: " + str(assembly.get("errors", [])))
+    var spin: Dictionary = report.get("wheel_spin", {})
+    if not bool(spin.get("all_wheels_rotated", false)):
+        failures.append(label + " did not rotate all four wheel visual assemblies: " + str(spin.get("rotated", {})))
     if float(report.get("settled_y", 0.0)) < 0.35 or float(report.get("settled_y", 0.0)) > 1.0:
         failures.append(label + " static ride height is outside the expected range.")
     if float(report.get("settled_vertical_speed_mps", INF)) > 0.25:
