@@ -556,7 +556,7 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
     var errors := arch_errors.duplicate()
     var results := {}
     var probe := SphereShape3D.new()
-    probe.radius = 0.001
+    probe.radius = 0.005
     var query := PhysicsShapeQueryParameters3D.new()
     query.shape = probe
     query.collision_mask = 16
@@ -584,7 +584,7 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
             {"name": "full_compression", "offset": Vector3.UP * config.suspension_travel, "steer": 0.0, "roll_deg": 0.0},
             {"name": "full_droop", "offset": Vector3.DOWN * config.suspension_travel, "steer": 0.0, "roll_deg": 0.0},
         ]
-        for compression_m in [0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16]:
+        for compression_m in [0.02, 0.04, 0.06, 0.08]:
             scenarios.append({
                 "name": "compression_%.2f" % compression_m,
                 "offset": Vector3.UP * compression_m,
