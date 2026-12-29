@@ -9,6 +9,13 @@ var _profile_name: LineEdit
 var _controls_by_key: Dictionary = {}
 var _diagnostic_labels: Dictionary = {}
 var _diagnostic_peak_stop_force_n: float = 0.0
+var _recording_file: FileAccess
+var _recording_started_usec: int = 0
+var _recording_sample_index: int = 0
+var _recording_path: String = ""
+var _recording_status_label: Label
+var _record_start_button: Button
+var _record_stop_button: Button
 var _previous_mouse_mode: int = Input.MOUSE_MODE_VISIBLE
 
 
@@ -19,6 +26,8 @@ func _ready() -> void:
 
 func bind_vehicle(vehicle: VehicleController) -> void:
     _vehicle = vehicle
+    if not _vehicle.telemetry_updated.is_connected(_on_vehicle_telemetry_updated):
+        _vehicle.telemetry_updated.connect(_on_vehicle_telemetry_updated)
     _build_interface()
     _refresh_profile_list()
 
@@ -145,6 +154,24 @@ func _build_interface() -> void:
     diagnostic_peaks.text = "Пик сил ограничителей: 0 Н"
     diagnostic_box.add_child(diagnostic_peaks)
     _diagnostic_labels["peaks"] = diagnostic_peaks
+    _add_section_title(diagnostic_box, "ЗАПИСЬ ЗАЕЗДА")
+    var recording_buttons := HBoxContainer.new()
+    diagnostic_box.add_child(recording_buttons)
+    _record_start_button = Button.new()
+    _record_start_button.text = "Начать запись"
+    _record_start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _record_start_button.pressed.connect(_start_diagnostic_recording)
+    recording_buttons.add_child(_record_start_button)
+    _record_stop_button = Button.new()
+    _record_stop_button.text = "Остановить и сохранить"
+    _record_stop_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _record_stop_button.disabled = true
+    _record_stop_button.pressed.connect(_stop_diagnostic_recording)
+    recording_buttons.add_child(_record_stop_button)
+    _recording_status_label = Label.new()
+    _recording_status_label.text = "Запись не выполняется"
+    _recording_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    diagnostic_box.add_child(_recording_status_label)
     var reset_peaks := Button.new()
     reset_peaks.text = "Сбросить пиковое значение"
     reset_peaks.pressed.connect(func(): _diagnostic_peak_stop_force_n = 0.0)
@@ -156,7 +183,7 @@ func _build_interface() -> void:
         wheel_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         diagnostic_box.add_child(wheel_label)
         _diagnostic_labels["wheel_%d" % wheel_index] = wheel_label
-    var diagnostic_note := _create_note("Открой эту вкладку перед заносом. Смотри, совпадает ли начало раскачивания с ростом сил ограничителей или боковых сил шин. Пиковое значение сохраняется до сброса.")
+    var diagnostic_note := _create_note("Нажми «Начать запись» перед заездом. После появления раскачивания нажми «Остановить и сохранить» и отправь мне CSV-файл из указанной папки.")
     diagnostic_box.add_child(diagnostic_note)
 
     var divider := HSeparator.new()
@@ -251,6 +278,109 @@ func _process(_delta: float) -> void:
     var peaks := _diagnostic_labels.get("peaks") as Label
     if peaks != null:
         peaks.text = "Пик силы ограничителей за сессию: %.0f Н" % _diagnostic_peak_stop_force_n
+
+func _start_diagnostic_recording() -> void:
+    if _recording_file != null or _vehicle == null or _vehicle.config == null:
+        return
+    var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+    var file_name := "rx7_diagnostics_%s.csv" % stamp
+    _recording_path = "user://" + file_name
+    _recording_file = FileAccess.open(_recording_path, FileAccess.WRITE)
+    if _recording_file == null:
+        if _recording_status_label != null:
+            _recording_status_label.text = "Не удалось создать файл: " + error_string(FileAccess.get_open_error())
+        _recording_path = ""
+        return
+
+    _recording_started_usec = Time.get_ticks_usec()
+    _recording_sample_index = 0
+    var config := _vehicle.config
+    _recording_file.store_line("# Arcade Racing diagnostic recording")
+    _recording_file.store_line("# vehicle_id," + _csv_escape(String(config.vehicle_id)))
+    _recording_file.store_line("# vehicle_name," + _csv_escape(config.display_name))
+    _recording_file.store_line("# started_at," + _csv_escape(Time.get_datetime_string_from_system(true)))
+    _recording_file.store_line("# mass_kg,%.4f" % config.mass_kg)
+    _recording_file.store_line("# front_spring_stiffness_n_m,%.4f" % config.front_spring_stiffness_n_m)
+    _recording_file.store_line("# rear_spring_stiffness_n_m,%.4f" % config.rear_spring_stiffness_n_m)
+    _recording_file.store_line("# front_damper_compression_n_s_m,%.4f" % config.front_damper_compression_n_s_m)
+    _recording_file.store_line("# rear_damper_compression_n_s_m,%.4f" % config.rear_damper_compression_n_s_m)
+    _recording_file.store_line("# front_damper_rebound_n_s_m,%.4f" % config.front_damper_rebound_n_s_m)
+    _recording_file.store_line("# rear_damper_rebound_n_s_m,%.4f" % config.rear_damper_rebound_n_s_m)
+    _recording_file.store_line("# compression_travel_m,%.4f" % config.suspension_compression_travel_m)
+    _recording_file.store_line("# rebound_travel_m,%.4f" % config.suspension_rebound_travel_m)
+    _recording_file.store_line("# bump_stop_start_ratio,%.4f" % config.bump_stop_start_ratio)
+    _recording_file.store_line("# bump_stop_stiffness_multiplier,%.4f" % config.bump_stop_stiffness_multiplier)
+    _recording_file.store_line("# rebound_stop_stiffness_multiplier,%.4f" % config.rebound_stop_stiffness_multiplier)
+    _recording_file.store_line("# runtime_tuning," + _csv_escape(JSON.stringify(_vehicle.get_runtime_tuning())))
+    var headers := PackedStringArray(["sample", "elapsed_s", "speed_mps", "speed_kmh", "slip_angle_deg", "roll_angle_deg", "roll_rate_rad_s", "pitch_rate_rad_s", "yaw_rate_rad_s", "linear_velocity_x", "linear_velocity_y", "linear_velocity_z", "angular_velocity_x", "angular_velocity_y", "angular_velocity_z", "throttle", "brake", "handbrake", "steering", "wheel_contacts"])
+    var wheel_fields := ["contact", "compression_m", "raw_compression_m", "suspension_compression_velocity_mps", "suspension_force_n", "bump_stop_force_n", "rebound_stop_force_n", "normal_load_n", "longitudinal_force_n", "lateral_force_n", "slip_angle_deg", "surface_friction", "omega_rad_s"]
+    for wheel_index in range(4):
+        for field in wheel_fields:
+            headers.append("wheel%d_%s" % [wheel_index + 1, field])
+    _recording_file.store_line(",".join(headers))
+    _recording_file.flush()
+    _record_start_button.disabled = true
+    _record_stop_button.disabled = false
+    if _recording_status_label != null:
+        _recording_status_label.text = "ИДЁТ ЗАПИСЬ — 0.0 с"
+
+
+func _stop_diagnostic_recording() -> void:
+    if _recording_file == null:
+        return
+    _recording_file.flush()
+    _recording_file.close()
+    _recording_file = null
+    if _record_start_button != null:
+        _record_start_button.disabled = false
+    if _record_stop_button != null:
+        _record_stop_button.disabled = true
+    var absolute_path := ProjectSettings.globalize_path(_recording_path)
+    if _recording_status_label != null:
+        _recording_status_label.text = "Файл сохранён: " + absolute_path + "\nСтрок данных: %d" % _recording_sample_index
+
+
+func _on_vehicle_telemetry_updated(data: Dictionary) -> void:
+    if _recording_file == null:
+        return
+    var elapsed := float(Time.get_ticks_usec() - _recording_started_usec) / 1000000.0
+    var linear_velocity: Vector3 = data.get("linear_velocity", Vector3.ZERO)
+    var angular_velocity: Vector3 = data.get("angular_velocity", Vector3.ZERO)
+    var row := PackedStringArray([
+        str(_recording_sample_index), "%.6f" % elapsed,
+        "%.6f" % float(data.get("speed_mps", 0.0)),
+        "%.6f" % float(data.get("speed_kmh", 0.0)),
+        "%.6f" % float(data.get("slip_angle_deg", 0.0)),
+        "%.6f" % float(data.get("roll_angle_deg", 0.0)),
+        "%.6f" % float(data.get("roll_rate_rad_s", 0.0)),
+        "%.6f" % float(data.get("pitch_rate_rad_s", 0.0)),
+        "%.6f" % float(data.get("yaw_rate_rad_s", 0.0)),
+        "%.6f" % linear_velocity.x, "%.6f" % linear_velocity.y, "%.6f" % linear_velocity.z,
+        "%.6f" % angular_velocity.x, "%.6f" % angular_velocity.y, "%.6f" % angular_velocity.z,
+        "%.6f" % float(data.get("throttle", 0.0)),
+        "%.6f" % float(data.get("brake", 0.0)),
+        "%.6f" % float(data.get("handbrake", 0.0)),
+        "%.6f" % float(data.get("steering", 0.0)),
+        str(int(data.get("wheel_contacts", 0)))
+    ])
+    var details: Array = data.get("wheel_contact_details", [])
+    var wheel_fields := ["contact", "compression_m", "raw_compression_m", "suspension_compression_velocity_mps", "suspension_force_n", "bump_stop_force_n", "rebound_stop_force_n", "normal_load_n", "longitudinal_force_n", "lateral_force_n", "slip_angle_deg", "surface_friction", "omega_rad_s"]
+    for wheel_index in range(4):
+        var wheel: Dictionary = details[wheel_index] if wheel_index < details.size() else {}
+        for field in wheel_fields:
+            var value: Variant = wheel.get(field, false if field == "contact" else 0.0)
+            row.append("1" if bool(value) else "0" if field == "contact" else "%.6f" % float(value))
+    _recording_file.store_line(",".join(row))
+    _recording_sample_index += 1
+    if _recording_sample_index % 120 == 0:
+        _recording_file.flush()
+    if _recording_status_label != null:
+        _recording_status_label.text = "ИДЁТ ЗАПИСЬ — %.1f с · %d кадров" % [elapsed, _recording_sample_index]
+
+
+func _csv_escape(value: String) -> String:
+    return "\"" + value.replace("\"", "\"\"") + "\""
+
 
 func _create_tab_scroll(tab_name: String, tabs: TabContainer) -> ScrollContainer:
     var scroll := ScrollContainer.new()
@@ -485,5 +615,7 @@ func _load_profile() -> void:
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_PREDELETE:
+        if _recording_file != null:
+            _stop_diagnostic_recording()
         if _panel != null and _panel.visible:
             Input.mouse_mode = _previous_mouse_mode
