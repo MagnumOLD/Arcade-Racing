@@ -336,7 +336,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
                 omega,
                 config.wheel_radius,
                 normal_load,
-                config.mass_kg,
                 surface_friction,
                 config.tire_static_friction,
                 config.tire_sliding_friction,
