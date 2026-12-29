@@ -48,7 +48,7 @@ func _build_interface() -> void:
     _panel = PanelContainer.new()
     _panel.name = "PhysicsTunerPanel"
     _panel.position = Vector2(24.0, 64.0)
-    _panel.custom_minimum_size = Vector2(390.0, 590.0)
+    _panel.custom_minimum_size = Vector2(390.0, 520.0)
     _panel.visible = false
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color(0.035, 0.045, 0.06, 0.96)
@@ -87,6 +87,7 @@ func _build_interface() -> void:
     var tabs := TabContainer.new()
     tabs.name = "PhysicsTabs"
     tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    tabs.custom_minimum_size = Vector2(360.0, 300.0)
     column.add_child(tabs)
 
     var vehicle_scroll := _create_tab_scroll("Автомобиль", tabs)
