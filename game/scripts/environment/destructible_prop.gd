@@ -39,7 +39,7 @@ func receive_vehicle_impact(
         normal = -normal
 
     # A frozen prop can reduce the car's velocity to almost zero before
-    # body_entered is delivered. Use the pre-solver velocity snapshot.
+    # body_entered is delivered; use the pre-collision snapshot instead.
     var impact_speed := absf(relative_velocity.dot(normal))
     if impact_speed < minimum_impact_speed_mps:
         return
