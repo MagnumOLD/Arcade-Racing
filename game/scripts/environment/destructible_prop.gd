@@ -55,8 +55,8 @@ func receive_vehicle_impact(
     freeze = false
     sleeping = false
 
-    # Preserve arcade momentum: only ten percent of the incoming normal
-    # velocity is lost when the car breaks through the object.
+    # Preserve arcade momentum: only ten percent of incoming normal speed
+    # is lost when the car breaks through the object.
     if impact_velocity.length_squared() > 0.0001:
         var normal_speed := impact_velocity.dot(normal)
         vehicle_body.linear_velocity = impact_velocity - normal * normal_speed * 0.1
