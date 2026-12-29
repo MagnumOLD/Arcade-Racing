@@ -606,6 +606,12 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
                     "steer": config.max_steer_angle_rad if bool(wheel["is_front"]) else 0.0,
                     "roll_deg": slope_degrees * slope_sign,
                 })
+                scenarios.append({
+                    "name": "slope_%d_drooped_%s" % [int(slope_degrees), "left" if slope_sign < 0.0 else "right"],
+                    "offset": slope_offset + Vector3.DOWN * config.suspension_travel,
+                    "steer": 0.0,
+                    "roll_deg": slope_degrees * slope_sign,
+                })
 
         for scenario in scenarios:
             var roll_transform := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(float(scenario["roll_deg"]))), Vector3.ZERO)
@@ -624,7 +630,7 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
             var hit_samples := 0
             for angle_index in range(32):
                 var angle := TAU * float(angle_index) / 32.0
-                for lateral_offset in [-0.105, 0.0, 0.105]:
+                for lateral_offset in [-0.12, -0.06, 0.0, 0.06, 0.12]:
                     var tire_local_point := Vector3(
                         lateral_offset,
                         cos(angle) * config.wheel_radius,
@@ -660,7 +666,7 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
         "maximum_intersection_samples_per_scenario": maximum_samples,
         "scenario_samples": results,
         "arch_meshes_checked": arch_names,
-        "tire_probe": {"circumference_samples": 32, "width_offsets_m": [-0.105, 0.0, 0.105], "probe_radius_m": probe.radius},
+        "tire_probe": {"circumference_samples": 32, "width_offsets_m": [-0.12, -0.06, 0.0, 0.06, 0.12], "probe_radius_m": probe.radius},
     }
 
 
