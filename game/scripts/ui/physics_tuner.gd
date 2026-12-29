@@ -109,7 +109,7 @@ func _build_interface() -> void:
     _add_parameter(vehicle_box, "Передняя ось", "front_grip_multiplier", 0.5, 1.8, 0.01, float(current.front_grip_multiplier), "×", false)
     _add_parameter(vehicle_box, "Задняя ось", "rear_grip_multiplier", 0.5, 1.8, 0.01, float(current.rear_grip_multiplier), "×", false)
     _add_section_title(vehicle_box, "РУЛЕВОЕ И ТОРМОЗА")
-    _add_parameter(vehicle_box, "Максимальный угол", "max_steer_angle_deg", 10.0, 50.0, 0.5, rad_to_deg(float(current.max_steer_angle_rad)), "°", false)
+    _add_parameter(vehicle_box, "Максимальный угол", "max_steer_angle_deg", 10.0, 50.0, 0.5, float(current.max_steer_angle_deg), "°", false)
     _add_parameter(vehicle_box, "Тормозное усилие", "max_brake_torque_nm", 1000.0, 9000.0, 100.0, float(current.max_brake_torque_nm), "Н·м", false)
     _add_parameter(vehicle_box, "Ручной тормоз", "handbrake_torque_nm", 1000.0, 12000.0, 100.0, float(current.handbrake_torque_nm), "Н·м", false)
     _add_section_title(vehicle_box, "АЭРОДИНАМИКА")
