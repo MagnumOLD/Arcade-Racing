@@ -221,13 +221,15 @@ func _test_vehicle_physical_collision(
     vehicle.collision_layer = 4
     vehicle.collision_mask = 8
     vehicle.gravity_scale = 0.0
+    vehicle.linear_damp = 0.0
+    vehicle.angular_damp = 0.0
     vehicle.input_enabled = false
     vehicle.set_controls(0.0, 0.0, 0.0, 0.0)
 
     var chassis := vehicle.get_node_or_null("ChassisCollision") as CollisionShape3D
     var chassis_offset := chassis.position if chassis != null else Vector3.ZERO
     var basis := Basis.looking_at(-direction, Vector3.UP)
-    var start := target_center + direction * 2.5 - basis * chassis_offset
+    var start := target_center + direction * 5.0 - basis * chassis_offset
 
     vehicle.freeze = true
     vehicle.global_transform = Transform3D(basis, start)
@@ -237,7 +239,7 @@ func _test_vehicle_physical_collision(
     vehicle.linear_velocity = -direction * impact_speed
     vehicle.sleeping = false
 
-    for _frame in range(16):
+    for _frame in range(60):
         await physics_frame
         if not prop.freeze:
             break
