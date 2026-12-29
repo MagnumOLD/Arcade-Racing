@@ -192,6 +192,7 @@ func _test_physical_impact(
 
     # Exercise the same body-entered callback used by the physics engine.
     vehicle.call("_on_body_entered", prop)
+    await physics_frame
     if prop.freeze:
         _failures.append("A physical vehicle hit did not activate " + prop.name)
         return
