@@ -1,0 +1,50 @@
+{
+  "_0x12B49E09_TRN_CDPAVB_YL_01_D": {
+    "name": "_0x12B49E09_TRN_CDPAVB_YL_01_D",
+    "mapTo": "0x12B49E09_TRN_CDPAVB_YL_01_D",
+    "class": "Material",
+    "persistentId": "f06a7474-a974-45bf-9f8d-d58309b425af",
+    "Stages": [
+      {
+        "colorMap": "/levels/nfsc/Canyon_03/Roads/0x12B49E09_TRN_CDPAVB_YL_01_D",
+        "normalMap": "/levels/nfsc/Normal Maps/0x12B49E13_TRN_CDPAVB_YL_01_N.dds"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x18924486_TRT_PAVB_GRAVELA_02_D": {
+    "name": "_0x18924486_TRT_PAVB_GRAVELA_02_D",
+    "mapTo": "0x18924486_TRT_PAVB_GRAVELA_02_D",
+    "class": "Material",
+    "persistentId": "aa19c75d-41a6-4b6c-92ca-870146844517",
+    "Stages": [
+      {
+        "colorMap": "/levels/nfsc/Canyon_03/Roads/0x18924486_TRT_PAVB_GRAVELA_02_D",
+        "normalMap": "/levels/nfsc/Normal Maps/0x18924490_TRT_PAVB_GRAVELA_02_N.dds"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x3ECB0EF5_TRN_CDPAVB_WDIAL_01_D": {
+    "name": "_0x3ECB0EF5_TRN_CDPAVB_WDIAL_01_D",
+    "mapTo": "0x3ECB0EF5_TRN_CDPAVB_WDIAL_01_D",
+    "class": "Material",
+    "persistentId": "ca2792c4-bd3c-49cb-b950-06d5d5677996",
+    "Stages": [
+      {
+        "colorMap": "/levels/nfsc/Canyon_03/Roads/0x3ECB0EF5_TRN_CDPAVB_WDIAL_01_D",
+        "normalMap": "/levels/nfsc/Normal Maps/0x3ECB0EFF_TRN_CDPAVB_WDIAL_01_N.dds"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  }
+}

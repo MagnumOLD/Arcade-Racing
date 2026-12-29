@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://7oxg0qiwq7is"
+
+[deps]
+
+files=["res://docs/resources/challenger_max_vs_3ds_object_diff.present.translation", "res://docs/resources/challenger_max_vs_3ds_object_diff.notes.translation"]
+
+source_file="res://docs/resources/challenger_max_vs_3ds_object_diff.csv"
+dest_files=["res://docs/resources/challenger_max_vs_3ds_object_diff.present.translation", "res://docs/resources/challenger_max_vs_3ds_object_diff.notes.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

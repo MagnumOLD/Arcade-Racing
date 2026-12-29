@@ -1,0 +1,35 @@
+{
+  "source": "Original Canyon03 XTu COLLADA root pivots + outer boundary vertices from original Roads COLLADA meshes",
+  "original_tn_geometry": "Preserved separately in the Godot scene; not replaced by this reconstruction",
+  "root_nodes_with_matrix": 1839,
+  "unique_vegetation_root_points": 1803,
+  "original_road_mesh_nodes": 78,
+  "original_road_boundary_edges": 2994,
+  "original_road_boundary_points": 2994,
+  "unique_combined_anchor_points": 4797,
+  "used_anchor_points": 4700,
+  "anchor_point_coverage_ratio": 0.9797790285595164,
+  "vertices": 4700,
+  "triangles": 7323,
+  "max_edge_m": 80.0,
+  "max_grade_rise_run": 1.5,
+  "road_edge_z_offset_m": 0.869822,
+  "surface_drop_m": 0.15,
+  "godot_y_offset_m": 148.0,
+  "source_xy_bounds": [
+    [
+      -4123.197,
+      11608.08
+    ],
+    [
+      -2300.359,
+      13009.49
+    ]
+  ],
+  "source_elevation_bounds_m": [
+    29.90955,
+    837.1271
+  ],
+  "method": "Delaunay triangulation of original vegetation root pivots and original road outer-boundary vertices; triangles filtered by maximum edge length and measured grade; no extrapolation",
+  "limitations": "Reconstructed ground, not an original Canyon03 heightfield. It uses only measured source anchors, leaves unsupported gaps open, and remains separate from the original TN terrain/cliff meshes."
+}

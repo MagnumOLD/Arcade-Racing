@@ -1,0 +1,257 @@
+{
+  "title": "Gold Valley Run material correction",
+  "changes": [
+    {
+      "file": "gvr_casino_restaurant.glb",
+      "changed_materials": [
+        {
+          "material": "gvr_casino_restaurant.ydr_mat6_0xE4930DC5_ARC_CONCRETE_TRIM_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_casino_restaurant.ydr_mat8_0xE106B13E_ARC_WINDOW_SHOWWIN_02_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        }
+      ]
+    },
+    {
+      "file": "gvr_skidmarks.glb",
+      "changed_materials": [
+        {
+          "material": "gvr_skidmarks.ydr_mat0_0x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D",
+          "source_render_bucket": 2,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "BLEND"
+        }
+      ]
+    },
+    {
+      "file": "gvr_walls.glb",
+      "changed_materials": [
+        {
+          "material": "gvr_walls.ydr_mat1_0x887E6254_ARC_WALL_OLDROCK_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_walls.ydr_mat3_0x326A08BF_ARC_TUNNEL_WALLC_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_walls.ydr_mat6_0xFF3C11A7_ARC_TUNNEL_EXITA_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        }
+      ]
+    },
+    {
+      "file": "gvr_metal_fence.glb",
+      "changed_materials": [
+        {
+          "material": "gvr_metal_fence.ydr_mat0_0xE8C1B4AC_OBJ_GUARDRAIL_WARNING_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        }
+      ]
+    },
+    {
+      "file": "gvr_terrain.glb",
+      "changed_materials": [
+        {
+          "material": "gvr_terrain.ydr_mat0_0xD505F7DE_TRN_SCRUBBRUSH_DESERT_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat1_0x5DE74E69_TRT_CLIFFA_SCRUBBRUSHDESERT_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat2_0x297C460D_TRT_SHALE_CLIFFA_02_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat3_0xA89A5C0F_TRN_CDSHALE_DESERT_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat4_0x9A1D3180_TRN_CLIFFA_DESERT_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat5_0x690BBA24_TRN_GRASS_LONG_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat6_0x81C65DF0_TRT_CLIFFB_GRASSLONG_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat7_0xE17C4998_TRN_CLIFFB_SHARP_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat8_0x2F5A6A42_TRT_GRAVELA_CLIFFB_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat9_0xB2493E3A_TRN_CDGRAVELA_PEBBLES_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat10_0x5315A2E7_TRN_CDCONCHORIZCUT_WDIAL_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat11_0xED0AB71F_TRN_CDCONCHORIZCUT_BYBL_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat12_0xB7DD9733_TRT_CONCRETEHORIZCUT_SHALE_02_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat13_0x3ECB0EF5_TRN_CDPAVB_WDIAL_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat14_0x18924486_TRT_PAVB_GRAVELA_02_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat15_0x12B49E09_TRN_CDPAVB_YL_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat16_0xD81C68E7_TRN_CDCONC_WLSHOULDER_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat17_0x3592B1A3_TRN_CDCONC_YL_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat18_0x385521C8_TRN_CONC_WDIAL_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat19_0xDD4042AA_TRN_EXPANSIONJOINT_STEEL_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_terrain.ydr_mat20_0xF76EA8B1_TRN_CDCONCHORIZCUT_WD_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        }
+      ]
+    },
+    {
+      "file": "gvr_lamp_posts.glb",
+      "changed_materials": [
+        {
+          "material": "gvr_lamp_posts.ydr_mat0_0x25A033AC_OBJ_LAMPPOST_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_lamp_posts.ydr_mat1_0x75FC3097_ARC_METAL_PIPE_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_lamp_posts.ydr_mat2_0x79DC0393_ARC_METAL_PLATES_02_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        },
+        {
+          "material": "gvr_lamp_posts.ydr_mat3_0x5ED03C79_OBJ_LIGHT_TALLSPOTS_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        }
+      ]
+    },
+    {
+      "file": "gvr_rocks.glb",
+      "changed_materials": [
+        {
+          "material": "gvr_rocks.ydr_mat0_0xA90D6C82_TRN_CLIFFD_SANTEFE_01_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        }
+      ]
+    },
+    {
+      "file": "gvr_concrete_fence.glb",
+      "changed_materials": [
+        {
+          "material": "gvr_concrete_fence.ydr_mat0_0x43FAA796_OBJ_BARRIER_CONCRETE_02_D",
+          "source_render_bucket": 0,
+          "old_alpha_mode": "MASK",
+          "new_alpha_mode": "OPAQUE"
+        }
+      ]
+    }
+  ],
+  "policy": {
+    "GTA render_bucket 0": "glTF OPAQUE",
+    "GTA render_bucket 2": "glTF BLEND",
+    "GTA render_bucket 3": "glTF MASK (retained for cutout/transparent assets)"
+  },
+  "important": "Geometry, vertex buffers, index buffers, UVs, normals and embedded texture bytes were not modified. Only glTF material alphaMode/alphaCutoff metadata changed.",
+  "source_texture_scope": "The supplied gvr.ytd/material inventory contains one diffuse texture slot per material. No separate normal, roughness, metallic or specular maps are referenced by these DLC material records; none were fabricated.",
+  "godot_runtime": "Godot 4.8 is not installed in the preparation environment. Re-import and visual confirmation in the Godot editor remain required."
+}

@@ -1,0 +1,7 @@
+newmtl CanyonGround
+Ka 0.35 0.35 0.35
+Kd 1.0 1.0 1.0
+Ks 0.02 0.02 0.02
+Ns 8
+d 1.0
+map_Kd ../TN/0x3074C533_ORG_EARTH_SOIL_01_D.dds

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cu3fg0fudkpgb"
+
+[deps]
+
+files=["res://docs/resources/canyon03_transform_manifest.node.translation", "res://docs/resources/canyon03_transform_manifest.geometry.translation", "res://docs/resources/canyon03_transform_manifest.matrix.translation", "res://docs/resources/canyon03_transform_manifest.source.translation", "res://docs/resources/canyon03_transform_manifest.source.translation", "res://docs/resources/canyon03_transform_manifest.source.translation", "res://docs/resources/canyon03_transform_manifest.materials.translation"]
+
+source_file="res://docs/resources/canyon03_transform_manifest.csv"
+dest_files=["res://docs/resources/canyon03_transform_manifest.node.translation", "res://docs/resources/canyon03_transform_manifest.geometry.translation", "res://docs/resources/canyon03_transform_manifest.matrix.translation", "res://docs/resources/canyon03_transform_manifest.source.translation", "res://docs/resources/canyon03_transform_manifest.source.translation", "res://docs/resources/canyon03_transform_manifest.source.translation", "res://docs/resources/canyon03_transform_manifest.materials.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

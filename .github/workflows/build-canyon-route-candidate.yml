@@ -1,0 +1,347 @@
+# Updated to import the recovered Canyon_03 environment and verify its original placements.
+name: Build CTTOUGED canyon candidate
+
+on:
+  push:
+    branches: [resource-preparation]
+    paths:
+      - "tools/audit_canyon_route_json.py"
+      - "scripts/arcade_game.gd"
+      - "tools/smoke_test_canyon03_game.gd"
+      - "Main.tscn"
+      - "project.godot"
+      - "tools/build_cttouged_candidate.gd"
+      - "tools/build_canyon03_procedural_ground.py"
+      - "tools/validate_cttouged_candidate.gd"
+      - "tools/render_cttouged_preview.gd"
+      - "tools/audit_canyon03_collada_manifest.py"
+      - "Canyon03/**"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: build-canyon-route-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout resource-preparation
+        uses: actions/checkout@v4
+        with:
+          ref: resource-preparation
+
+      - name: Download verified canyon source package
+        uses: actions/download-artifact@v4
+        with:
+          name: nfsc-canyon-route-source-assets
+          path: canyon-route-package
+          repository: MagnumOLD/Arcade-Racing
+          run-id: 52032724468
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python with NumPy
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install audit dependency
+        shell: bash
+        run: python -m pip install --disable-pip-version-check numpy scipy
+
+      - name: Rebuild CTTOUGED route audit from source JSON
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p canyon-route-package/reports
+          python3 tools/audit_canyon_route_json.py \
+            --level-dir canyon-route-package/JSON \
+            --mesh-dir canyon-route-package/Meshes \
+            --output canyon-route-package/reports/canyon-route-json-audit.json
+
+      - name: Audit recovered Canyon_03 COLLADA environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/audit_canyon03_collada_manifest.py \
+            --source-dir Canyon03 \
+            --route-audit canyon-route-package/reports/canyon-route-json-audit.json \
+            --output-dir canyon-route-package/reports
+
+      - name: Generate constrained Canyon_03 ground patches from original root elevations
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/build_canyon03_procedural_ground.py \
+            --x-tu-dae Canyon03/XTu/PalmontCity.dae \
+            --roads-dae Canyon03/Roads/PalmontCity.dae \
+            --output-dir Canyon03/ProceduralTerrain \
+            --max-edge 80 \
+            --max-grade 1.5 \
+            --environment-y-offset 148 \
+            --road-edge-z-offset 0.869822 \
+            --surface-drop 0.15
+          test -s Canyon03/ProceduralTerrain/Canyon03_ProceduralGround.obj
+          test -s Canyon03/ProceduralTerrain/procedural-ground-report.json
+
+      - name: Prepare isolated Godot 4.8 project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/cttouged-test/Meshes /tmp/cttouged-test/Textures /tmp/cttouged-test/Canyon03 /tmp/cttouged-test/reports /tmp/cttouged-test/tools
+          cp -a canyon-route-package/Meshes/. /tmp/cttouged-test/Meshes/
+          cp -a canyon-route-package/Textures/. /tmp/cttouged-test/Textures/
+          cp -a Canyon03/. /tmp/cttouged-test/Canyon03/
+          cp canyon-route-package/reports/canyon-route-json-audit.json /tmp/cttouged-test/reports/
+          cp canyon-route-package/reports/canyon03_recovery_report.json /tmp/cttouged-test/reports/
+          cp tools/build_cttouged_candidate.gd /tmp/cttouged-test/tools/
+          cp tools/validate_cttouged_candidate.gd /tmp/cttouged-test/tools/
+          cp tools/render_cttouged_preview.gd /tmp/cttouged-test/tools/
+          cat > /tmp/cttouged-test/project.godot <<'EOF'
+          config_version=5
+          [application]
+          config/name="Arcade Racing CTTOUGED Canyon Candidate"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+
+      - name: Download Godot 4.8 stable
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip \
+            -o /tmp/godot.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --version
+
+      - name: Import all recovered COLLADA assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p canyon-route-package/reports
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --editor --path /tmp/cttouged-test --quit \
+            2>&1 | tee canyon-route-package/reports/godot-editor-import.log
+          if grep -q 'ERROR: Failed loading resource' canyon-route-package/reports/godot-editor-import.log; then
+            echo "Godot reported a missing resource during canyon import" >&2
+            exit 1
+          fi
+
+      - name: Build candidate with terrain, structures, lights and JSON props
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path /tmp/cttouged-test \
+            --script res://tools/build_cttouged_candidate.gd \
+            2>&1 | tee canyon-route-package/reports/candidate-build.log
+          grep -q 'CTTOUGED_CANDIDATE_BUILD=' canyon-route-package/reports/candidate-build.log
+
+      - name: Validate candidate and prepare project entrypoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path /tmp/cttouged-test \
+            --script res://tools/validate_cttouged_candidate.gd \
+            2>&1 | tee canyon-route-package/reports/candidate-validation.log
+          grep -q 'CTTOUGED_CANDIDATE_VALIDATION=' canyon-route-package/reports/candidate-validation.log
+          cat > /tmp/cttouged-test/project.godot <<'EOF'
+          config_version=5
+          [application]
+          config/name="Arcade Racing CTTOUGED Canyon Candidate"
+          run/main_scene="res://CTTOUGED_candidate.tscn"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+          cp /tmp/cttouged-test/CTTOUGED_candidate.tscn canyon-route-package/
+          cp /tmp/cttouged-test/candidate-report.json canyon-route-package/
+          cp /tmp/cttouged-test/project.godot canyon-route-package/
+
+      - name: Render visual previews of the reconstructed Canyon03 scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --path /tmp/cttouged-test \
+            --script res://tools/render_cttouged_preview.gd \
+            2>&1 | tee canyon-route-package/reports/preview-render.log
+          grep -q 'CANYON03_PREVIEWS_SAVED' canyon-route-package/reports/preview-render.log
+          cp /tmp/cttouged-test/reports/canyon03-preview-perspective.png canyon-route-package/reports/
+          cp /tmp/cttouged-test/reports/canyon03-preview-topdown.png canyon-route-package/reports/
+          cp /tmp/cttouged-test/reports/canyon03-preview-road-level.png canyon-route-package/reports/
+          cp -a Canyon03 canyon-route-package/Canyon03
+          mkdir -p canyon-route-package/tools
+          cp /tmp/cttouged-test/tools/*.gd canyon-route-package/tools/
+          cp tools/build_canyon03_procedural_ground.py canyon-route-package/tools/
+
+      - name: Write candidate project instructions
+        shell: bash
+        run: |
+          cat > canyon-route-package/README.md <<'EOF'
+          # CTTOUGED Canyon — Godot 4.8
+
+          Open this folder as a Godot 4.8 project. The main scene is CTTOUGED_candidate.tscn.
+
+          ## Recovered content
+          - Current CTTOUGED road mesh and original Colmesh collision, with a +0.870 m vertical correction registered against all 149 original Canyon_03 catseye nodes.
+          - 452 current JSON TSStatic placements, 157 original sign placements restored from the XSs/XSu COLLADA groups, and 137 PointLight placements.
+          - RaceStart and RaceFinish markers use the reversed ordered catseye route chain.
+          - Original Canyon_03 COLLADA scene groups restore the missing environment: TN terrain/structures (1,552 mesh nodes), XTu vegetation (1,839), XWs/XWu barriers (179 + 1,435), and RoadMarkings (19).
+          - The 11 large TN asset families are recovered from their original node geometry and per-node matrices (501 geometry chunks total): lookout, ramp, three rock groups, four stump groups, and two terrain groups.
+          - Procedural ground patches are reconstructed from the 1,839 original XTu COLLADA root pivots plus the outer boundary vertices of the original 78-node Roads COLLADA group. Road boundary elevations are registered +0.869822 m to the corrected route road; the surface is offset down 0.15 m to avoid coplanar overlap. A constrained Delaunay surface limits triangle edges to 80 m and grade to 1.5, leaving unsupported/ambiguous gaps open. The original TN terrain/cliff geometry remains separate; reconstructed patches include visual terrain and static scenery collision on layer 2.
+          - The generic main-level `theTerrain.ter` is not used: its [-512, 512] XY footprint does not overlap the Canyon_03 route.
+          - Original bridge, Tunnel A, Tunnel B and waterfall geometry replace the earlier marker-cluster approximations.
+          - The selected legacy scene groups use a registered +148 m source-Z / +148 m Godot-Y offset. Registration is anchored to the corrected road centerline and the original 149 catseye nodes.
+          - Three combined static concave collision shapes cover TN, XWs and XWu on scenery collision layer 2. The road Colmesh remains the sole drivable surface on layer 1. Vegetation and road markings are visual-only.
+          - Legacy XSs/XSu groups replace the 157 JSON sign placements because their original COLLADA pivots and ground positions align with the road. Legacy XOs/XOu remain source/reference; the 452 non-sign JSON placements supply the remaining visual meshes and collision data.
+
+          ## Source and validation
+          - Canyon03 contains the original Canyon_03 COLLADA groups, their DDS dependencies, and the source group placement metadata.
+          - reports/canyon03_recovery_report.json and reports/canyon03_transform_manifest.csv contain the node counts, all source matrices, texture-reference checks and coordinate-registration evidence.
+          - candidate-report.json records the imported group counts, collision geometry and current route coverage.
+          - reports/canyon03-preview-perspective.png, reports/canyon03-preview-topdown.png and reports/canyon03-preview-road-level.png are Godot 4.8 software-rendered scene previews; they do not replace manual close-up inspection or a full-route drive.
+          - Vegetation keeps its original per-node transforms. The reconstructed ground uses original XTu root elevations and the original Roads mesh outer boundary rather than a recovered original heightmap; steep/ambiguous gaps remain unfilled and need visual review. Full-route driving remains a manual verification step.
+
+          This is the recovered CTTOUGED environment candidate, pending final Windows runtime and manual visual/driving verification.
+          EOF
+
+      - name: Assemble the full Arcade Racing Canyon03 project for Windows validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          GAME_DIR=/tmp/arcade-racing-canyon03
+          mkdir -p "$GAME_DIR"
+          rsync -a --exclude='.git' --exclude='.godot' --exclude='canyon-route-package' ./ "$GAME_DIR/"
+          cp /tmp/cttouged-test/CTTOUGED_candidate.tscn "$GAME_DIR/"
+          mkdir -p "$GAME_DIR/Canyon03" "$GAME_DIR/Meshes" "$GAME_DIR/Textures"
+          cp -a /tmp/cttouged-test/Canyon03/. "$GAME_DIR/Canyon03/"
+          cp -a /tmp/cttouged-test/Meshes/. "$GAME_DIR/Meshes/"
+          cp -a /tmp/cttouged-test/Textures/. "$GAME_DIR/Textures/"
+          cp canyon-route-package/reports/canyon-route-json-audit.json "$GAME_DIR/Canyon03RouteData.json"
+          cp /tmp/cttouged-test/candidate-report.json "$GAME_DIR/docs/resources/canyon03_candidate_validation.json"
+          cat > "$GAME_DIR/CANYON03_README.md" <<'EOF'
+          # Arcade Racing — Canyon03
+
+          Windows portable build: run Arcade Racing.exe. The original Arcade Racing vehicle selection, driving model, chase camera, audio and HUD are retained; the placeholder canyon has been replaced by the recovered Canyon03 scene.
+
+          ## Controls
+          - W / Up: accelerate
+          - S / Down: brake / reverse
+          - A / Left and D / Right: steer
+          - Space: handbrake
+          - R: restart at Canyon03 start
+          - Escape: return to vehicle selection
+
+          The start position, heading and 149-point route centerline are loaded from the recovered Canyon03 source audit. The original road Colmesh is the drivable collision surface; recovered scenery and reconstructed ground use the scenery collision layer.
+
+          The Windows build job imports the full project and runs an automated initial-movement smoke test. This does not replace a complete manual start-to-finish drive, which remains for the player to verify.
+          EOF
+          (cd "$GAME_DIR" && zip -qr /tmp/arcade-racing-canyon03-godot48.zip .)
+          test -s /tmp/arcade-racing-canyon03-godot48.zip
+
+      - name: Upload rebuilt Godot canyon candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfsc-canyon-route-godot-candidate
+          path: canyon-route-package/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload full playable Arcade Racing Canyon03 project
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-racing-canyon03-full-game
+          path: /tmp/arcade-racing-canyon03-godot48.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  export-windows:
+    name: Export Windows portable build
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Download full Arcade Racing project
+        uses: actions/download-artifact@v4
+        with:
+          name: arcade-racing-canyon03-full-game
+          path: project
+
+      - name: Extract project archive
+        shell: pwsh
+        run: |
+          $archive = Get-ChildItem project -Filter *.zip | Select-Object -First 1
+          if (-not $archive) { throw "Full game project ZIP was not found." }
+          Expand-Archive -LiteralPath $archive.FullName -DestinationPath game -Force
+          if (-not (Test-Path "game/project.godot")) { throw "project.godot missing after extraction." }
+          if (-not (Test-Path "game/export_presets.cfg")) { throw "Windows export preset missing." }
+
+      - name: Download Godot 4.8 and Windows export templates
+        shell: pwsh
+        run: |
+          $godotUrl = "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip"
+          $templatesUrl = "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz"
+          Invoke-WebRequest -Uri $godotUrl -OutFile "$env:RUNNER_TEMP\godot.zip"
+          Invoke-WebRequest -Uri $templatesUrl -OutFile "$env:RUNNER_TEMP\templates.tpz"
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\godot" | Out-Null
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP\godot.zip" -DestinationPath "$env:RUNNER_TEMP\godot" -Force
+          $godot = Get-ChildItem "$env:RUNNER_TEMP\godot" -Filter Godot_v4.8-stable_win64.exe | Select-Object -First 1
+          if (-not $godot) { throw "Godot 4.8 executable not found." }
+          $templateZip = "$env:RUNNER_TEMP\templates.zip"
+          Copy-Item "$env:RUNNER_TEMP\templates.tpz" $templateZip
+          Expand-Archive -LiteralPath $templateZip -DestinationPath "$env:RUNNER_TEMP\templates" -Force
+          $templateSource = Join-Path "$env:RUNNER_TEMP\templates" "templates"
+          if (-not (Test-Path $templateSource)) { throw "Godot export templates archive has unexpected structure." }
+          $templateTarget = Join-Path $env:APPDATA "Godot\export_templates\4.8.stable"
+          New-Item -ItemType Directory -Force -Path $templateTarget | Out-Null
+          Copy-Item "$templateSource\*" $templateTarget -Recurse -Force
+          "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          & $godot.FullName --version
+
+      - name: Import project and export Windows executable
+        shell: pwsh
+        run: |
+          $import = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--editor", "--path", "$PWD\game", "--quit") -Wait -PassThru -NoNewWindow
+          if ($import.ExitCode -ne 0) { throw "Godot import failed with exit code $($import.ExitCode)." }
+          $smoke = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--audio-driver", "Dummy", "--path", "$PWD\game", "--", "--arcade-self-test") -PassThru -NoNewWindow
+          if (-not $smoke.WaitForExit(180000)) { $smoke.Kill(); throw "Actual main-menu-to-race runtime self-test timed out." }
+          if ($smoke.ExitCode -ne 0) { throw "Actual main-menu-to-race runtime self-test failed with exit code $($smoke.ExitCode)." }
+          New-Item -ItemType Directory -Force -Path "$PWD\portable" | Out-Null
+          $exportArgs = '--headless --path "{0}" --export-release "Windows Desktop" "{1}"' -f "$PWD\game", "$PWD\portable\Arcade Racing.exe"
+          $export = Start-Process -FilePath $env:GODOT_EXE -ArgumentList $exportArgs -Wait -PassThru -NoNewWindow
+          if ($export.ExitCode -ne 0) { throw "Windows export failed with exit code $($export.ExitCode)." }
+          if (-not (Test-Path "$PWD\portable\Arcade Racing.exe")) { throw "Portable executable was not created." }
+          $size = (Get-Item "$PWD\portable\Arcade Racing.exe").Length
+          if ($size -lt 10000000) { throw "Exported executable is unexpectedly small ($size bytes)." }
+          $portableStdout = "$env:RUNNER_TEMP\portable-self-test.stdout.log"
+          $portableStderr = "$env:RUNNER_TEMP\portable-self-test.stderr.log"
+          $portableTest = Start-Process -FilePath "$PWD\portable\Arcade Racing.exe" -ArgumentList @("--headless", "--audio-driver", "Dummy", "--", "--arcade-self-test") -PassThru -NoNewWindow -RedirectStandardOutput $portableStdout -RedirectStandardError $portableStderr
+          if (-not $portableTest.WaitForExit(180000)) { $portableTest.Kill(); throw "Exported Windows portable runtime self-test timed out." }
+          Get-Content $portableStdout
+          Get-Content $portableStderr
+          if ($portableTest.ExitCode -ne 0) { throw "Exported Windows portable runtime self-test failed with exit code $($portableTest.ExitCode)." }
+          @"
+          Arcade Racing — Canyon03 (Windows portable)
+          
+          Run "Arcade Racing.exe". The game data is embedded in the executable.
+          No Godot editor or separate PCK file is required.
+          "@ | Set-Content "$PWD\portable\README.txt" -Encoding UTF8
+
+      - name: Upload Windows portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-racing-canyon03-windows-portable
+          path: portable/
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,49 @@
+max_scene_node_name,present_as_3ds_object,notes
+Base,True,
+BLightLG,True,
+BLight,True,
+BLightRG,True,
+Body,True,
+BumperF,True,
+BumperFB,True,
+BumperR,True,
+BumperRB,True,
+DoorL,True,
+DoorLine,True,
+DoorR,True,
+Driver,True,
+Exhaust,True,
+HiInt,True,
+HLightL,True,
+HLightLG,True,
+HLightR,True,
+HLightRG,True,
+Hood,True,
+Interior,True,
+MirrorL,True,
+MirrorR,True,
+Roof,True,
+Skirt,True,
+Steering,True,
+USpoiler,True,
+WindF,True,
+WindFL,True,
+WindFR,True,
+WindR,True,
+WindRL,True,
+WindRR,True,
+RotorFR,False,Per-corner front-right rotor absent from 3DS export
+TireFR,True,
+BrakeFR,True,
+BrakeRR,True,
+TireRR,False,Rear-right wheel mesh absent from 3DS export
+RotorRR,False,Per-corner rear-right rotor absent from 3DS export
+BrakeRL,False,Rear-left brake mesh absent from 3DS export
+RotorRL,False,Per-corner rear-left rotor absent from 3DS export
+TireRL,False,Rear-left wheel mesh absent from 3DS export
+RotorFL,False,Per-corner front-left rotor absent from 3DS export
+BrakeFL,False,Front-left brake mesh absent from 3DS export
+TireFL,False,Front-left wheel mesh absent from 3DS export
+Hood Carbon,False,Separate carbon hood component absent from 3DS export
+LicenseF,False,Front license plate object absent from 3DS export
+LicenseR,False,Rear license plate object absent from 3DS export

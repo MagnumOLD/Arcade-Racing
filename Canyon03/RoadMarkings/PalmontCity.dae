@@ -1,0 +1,1315 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.5.1 commit date:2023-04-24, commit time:18:11, hash:e1ccd9d4a1d3</authoring_tool>
+    </contributor>
+    <created>2023-06-10T21:20:50</created>
+    <modified>2023-06-10T21:20:50</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-effect">
+      <profile_COMMON>
+        <newparam sid="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D_dds-surface">
+          <surface type="2D">
+            <init_from>_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D_dds</init_from>
+          </surface>
+        </newparam>
+        <newparam sid="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D_dds-sampler">
+          <sampler2D>
+            <source>_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D_dds-surface</source>
+          </sampler2D>
+        </newparam>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <texture texture="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D_dds-sampler" texcoord="geometry-0x9FDF984E_uv_src"/>
+            </diffuse>
+            <index_of_refraction>
+              <float sid="ior">1.45</float>
+            </index_of_refraction>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images>
+    <image id="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D_dds" name="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D_dds">
+      <init_from>0x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D.dds</init_from>
+    </image>
+  </library_images>
+  <library_materials>
+    <material id="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" name="0x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D">
+      <instance_effect url="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_15-mesh" name="TN_CTDRIFTD_SKIDMARK_15">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_15-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_15-mesh-positions-array" count="90">31.87891 4.019531 5.253296 29.13697 8.200196 4.773315 25.02832 5.77832 4.072754 27.36646 1.358398 4.606384 20.69702 3.71875 3.221008 22.65796 -0.879883 3.846283 16.19409 1.996094 2.308685 17.8125 -2.735352 3.033386 11.56226 0.578125 1.459137 12.87476 -4.245117 2.227417 6.83667 -0.564453 0.687561 7.880127 -5.454102 1.447327 2.040039 -1.463867 -0.02822899 2.847412 -6.399414 0.68988 -2.809326 -2.151367 -0.727875 -2.208008 -7.115234 -0.05432099 -7.695313 -2.651367 -1.438599 -7.273438 -7.633789 -0.794739 -12.61011 -2.989258 -2.162598 -12.34448 -7.981445 -1.553375 -17.54297 -3.182617 -2.91153 -17.41211 -8.181641 -2.35199 -22.48852 -3.25293 -3.681732 -22.47827 -6.811523 -3.327942 -18.74854 -8.200196 -2.571075 -27.44336 -3.217773 -4.347748 -27.47144 -4.881836 -4.347748 -27.47144 -4.881836 -4.347748 -27.44336 -3.217773 -4.347748 -31.87842 -3.105469 -5.253357</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_15-mesh-positions-array" count="30" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_15-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_15-mesh-normals-array" count="78">-0.1692957 0.002117216 0.9855631 -0.1613056 0.03375154 0.9863273 -0.1989217 0.01308006 0.9799281 -0.1844535 0.05477488 0.9813138 -0.2136629 0.04159981 0.9760214 -0.1956264 0.08275699 0.9771806 -0.2034345 0.07987862 0.9758247 -0.190979 0.1035142 0.9761209 -0.1849935 0.1052961 0.9770825 -0.1800578 0.1133993 0.9770976 -0.1678863 0.1162806 0.9789245 -0.1688964 0.1148024 0.9789251 -0.158023 0.1168105 0.980502 -0.1604229 0.1136103 0.9804883 -0.1544606 0.1144493 0.9813477 -0.1550809 0.1136837 0.9813389 -0.1524516 0.1139555 0.9817193 -0.1545088 0.1115773 0.9816709 -0.1534429 0.1116535 0.9818294 -0.1588717 0.105714 0.9816233 -0.1630706 0.09714132 0.9818206 -0.1623204 0.09772306 0.9818871 -0.1544858 0.1059049 0.9823026 -0.1319011 0.09768992 0.9864375 -0.1988632 0.003355324 0.9800215 -0.1999818 0.00337392 0.9797939</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_15-mesh-normals-array" count="26" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_15-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_15-mesh-map-0-array" count="156">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 1 1.25 0 1.25 0 1.5 0 1.5 1 1.5 1 1.25 0 1.75 0.710938 1.75 1 1.564453 0 1.75 1 1.564453 1 1.5 0 1.75 1 1.5 0 1.5 0.710938 1.75 0 1.75 0 2 0 2 0.332031 2 0.710938 1.75 0.332031 -1 0 -1 0 -0.777344</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_15-mesh-map-0-array" count="78" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_15-mesh-colors-geometry-0x9FDF984E_color_src" name="geometry-0x9FDF984E_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_15-mesh-colors-geometry-0x9FDF984E_color_src-array" count="312">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1 0 1 0 1 0 0 0 1 1 0 0 1 0 1 0 1 1 0 0 1 0 0 0 1 0 0 1 1 0 1 0 1 1 0 0 1 1 0 0 1 0 1 0 1 0 0 1 1 0 0 1 1 0 0 0 1 1 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_15-mesh-colors-geometry-0x9FDF984E_color_src-array" count="78" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_15-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_15-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="26">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_15-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_15-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_15-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_15-mesh-colors-geometry-0x9FDF984E_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 22 20 60 60 23 20 61 61 24 20 62 62 22 21 63 63 24 21 64 64 21 21 65 65 22 22 66 66 21 22 67 67 20 22 68 68 23 23 69 69 22 23 70 70 25 23 71 71 25 24 72 72 26 24 73 73 23 24 74 74 27 25 75 75 28 25 76 76 29 25 77 77</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_14-mesh" name="TN_CTDRIFTD_SKIDMARK_14">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_14-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_14-mesh-positions-array" count="72">13.30737 22.65527 2.049591 8.309327 22.79785 1.561432 8.035157 17.94629 1.006836 13.0166 17.5166 1.57135 7.456543 13.15234 0.530365 12.39551 12.375 1.156891 6.519287 8.450196 0.1586 11.37646 7.264648 0.815155 5.175537 3.875977 -0.130951 9.899903 2.240234 0.529938 3.398438 -0.532227 -0.368225 7.9375 -2.629883 0.288605 1.19458 -4.754883 -0.644867 5.514648 -7.273438 0.05252099 -1.395996 -8.795899 -0.988647 2.702637 -11.65918 -0.2254329 -4.302002 -12.6709 -1.326233 -0.394531 -15.79004 -0.509613 -7.443604 -16.41797 -1.633881 -3.680176 -19.70996 -0.780212 -10.74731 -20.0791 -1.875916 -8.783936 -21.89746 -1.411163 -4.493164 -20.61133 -0.842407 -13.30786 -22.79883 -2.049561</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_14-mesh-positions-array" count="24" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_14-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_14-mesh-normals-array" count="66">-0.0996803 -0.1074452 0.9892014 -0.1194536 -0.08529973 0.9891688 -0.1193494 -0.08392155 0.9892992 -0.1353986 -0.06334733 0.9887641 -0.1336667 -0.05160385 0.9896819 -0.1428773 -0.03764647 0.9890243 -0.1391443 -0.02179384 0.9900323 -0.1433004 -0.01406186 0.9895793 -0.1377819 0.002232611 0.9904601 -0.1399018 0.007307946 0.9901385 -0.1395941 0.007985711 0.9901767 -0.1449112 0.02532178 0.9891207 -0.1518204 0.01324862 0.9883194 -0.1570908 0.03817898 0.9868459 -0.1599492 0.03400552 0.9865394 -0.162651 0.05417388 0.9851953 -0.1620354 0.05496019 0.9852533 -0.1630989 0.06876641 0.9842103 -0.1555376 0.0836302 0.9842836 -0.156535 0.07322347 0.9849544 -0.156654 0.07626235 0.9847049 -0.1555566 0.08360922 0.9842823</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_14-mesh-normals-array" count="22" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_14-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_14-mesh-map-0-array" count="132">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 0 1.5 0.535156 1.5 1 1.308594 0 1.5 1 1.308594 1 1.25 0 1.5 1 1.25 0 1.25 0.535156 1.5 0 1.5 0 1.6875</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_14-mesh-map-0-array" count="66" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_14-mesh-colors-geometry-0x9FDF984D_color_src" name="geometry-0x9FDF984D_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_14-mesh-colors-geometry-0x9FDF984D_color_src-array" count="264">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 0 1 1 0 0 1 0 1 0 1 0 0 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 1 0 0 1 0 0 0 1 0 0 1 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_14-mesh-colors-geometry-0x9FDF984D_color_src-array" count="66" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_14-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_14-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="22">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_14-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_14-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_14-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_14-mesh-colors-geometry-0x9FDF984D_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 20 18 54 54 21 18 55 55 22 18 56 56 20 19 57 57 22 19 58 58 19 19 59 59 20 20 60 60 19 20 61 61 18 20 62 62 21 21 63 63 20 21 64 64 23 21 65 65</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_13-mesh" name="TN_CTDRIFTD_SKIDMARK_13">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_13-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_13-mesh-positions-array" count="96">-18.4602 26.31641 2.0401 -21.6416 22.45899 1.962585 -17.83106 19.26953 1.44455 -14.59253 23.0791 1.584656 -14.08057 16.02539 0.976807 -10.77441 19.77539 1.188629 -10.39868 12.71191 0.539215 -7.01416 16.3916 0.826935 -6.802734 9.323243 0.126556 -3.328857 12.91895 0.487946 -3.30127 5.847656 -0.272339 0.270996 9.345704 0.1527709 0.09252899 2.276367 -0.679626 3.769043 5.665039 -0.190582 3.371582 -1.397461 -1.0914 7.154785 1.87207 -0.535583 6.529053 -5.172852 -1.482758 10.4165 -2.029297 -0.857697 9.56543 -9.051758 -1.797607 13.55054 -6.032227 -1.116364 12.48291 -13.02539 -1.994415 16.55591 -10.12598 -1.275146 15.29028 -17.08594 -2.04007 19.43994 -14.2959 -1.310272 18.00024 -21.22363 -1.941742 21.6416 -18.89844 -1.346832 21.5437 -17.50781 -1.275879 21.6416 -18.89844 -1.346832 18.00024 -21.22363 -1.941742 20.62305 -25.42676 -1.749908 21.30444 -25.01172 -1.645691 21.1543 -26.31445 -1.705475</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_13-mesh-positions-array" count="32" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_13-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_13-mesh-normals-array" count="84">0.07008922 -0.07779049 0.994503 0.05058896 -0.0796191 0.9955409 0.05328005 -0.08189493 0.9952158 0.03098899 -0.0835821 0.996019 0.03774595 -0.08949714 0.9952716 0.01407027 -0.09080231 0.9957696 0.02189075 -0.09793156 0.9949524 -0.001418232 -0.09864556 0.9951217 0.007186174 -0.1068705 0.9942471 -0.01358765 -0.1069436 0.9941723 -0.003769457 -0.116845 0.993143 -0.02489501 -0.1162835 0.992904 -0.0161693 -0.1256124 0.9919477 -0.03823381 -0.1243143 0.9915061 -0.03297662 -0.130299 0.9909262 -0.05554819 -0.1281954 0.9901921 -0.05770945 -0.1255652 0.9904055 -0.07575887 -0.1232538 0.9894793 -0.08488315 -0.1113626 0.9901482 -0.09679812 -0.1094332 0.9892697 -0.1118295 -0.08844524 0.9897837 -0.1149576 -0.08784282 0.9894788 -0.1239806 -0.05926644 0.9905132 -0.116986 -0.06601327 0.9909372 -0.1317679 -0.06279128 0.9892899 -0.1362706 -0.03985607 0.9898696 -0.1263194 -0.04148644 0.9911218 -0.1331723 -0.03011256 0.9906354</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_13-mesh-normals-array" count="28" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_13-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_13-mesh-map-0-array" count="168">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 1 1.25 0 1.25 0 1.5 0 1.5 1 1.5 1 1.25 1 1.5 0 1.5 0 1.75 0 1.75 1 1.75 1 1.5 0 2 0.863281 2 1 1.939453 0 2 1 1.939453 1 1.75 0 2 1 1.75 0 1.75 0.863281 -1 0 -1 0 -0.75 0 -0.75 0.160156 -0.75 0.863281 -1 0.160156 -0.75 0 -0.75 0 -0.697266</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_13-mesh-map-0-array" count="84" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_13-mesh-colors-geometry-0x9FDF984C_color_src" name="geometry-0x9FDF984C_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_13-mesh-colors-geometry-0x9FDF984C_color_src-array" count="336">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 0 1 1 0 0 1 0 1 0 1 0 0 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1 1 0 0 1 1 0 0 1 0 1 0 1 0 0 1 1 0 1 0 1 1 0 0 1 0 0 1 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_13-mesh-colors-geometry-0x9FDF984C_color_src-array" count="84" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_13-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_13-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="28">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_13-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_13-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_13-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_13-mesh-colors-geometry-0x9FDF984C_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 21 20 60 60 20 20 61 61 22 20 62 62 22 21 63 63 23 21 64 64 21 21 65 65 24 22 66 66 25 22 67 67 26 22 68 68 24 23 69 69 26 23 70 70 23 23 71 71 24 24 72 72 23 24 73 73 22 24 74 74 27 25 75 75 28 25 76 76 29 25 77 77 29 26 78 78 30 26 79 79 27 26 80 80 30 27 81 81 29 27 82 82 31 27 83 83</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_05-mesh" name="TN_CTDRIFTD_SKIDMARK_05">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_05-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_05-mesh-positions-array" count="75">-28.1919 5.9375 1.578369 -27.75489 0.957031 1.625 -22.83057 1.327148 1.296875 -23.13941 6.317383 1.311829 -17.91016 1.558594 0.964478 -18.06787 6.555664 1.041016 -12.99805 1.62793 0.639709 -12.97876 6.62793 0.772888 -8.096192 1.511719 0.329651 -7.873291 6.506836 0.513123 -3.217529 1.18457 0.02905297 -2.767334 6.165039 0.260071 1.632324 0.626953 -0.236328 2.32666 5.578125 0.02404797 6.443115 -0.171875 -0.477661 7.385742 4.738281 -0.184753 11.21313 -1.209961 -0.756104 12.39282 3.648438 -0.390625 15.94263 -2.47168 -1.033264 17.33374 2.331055 -0.591064 20.63281 -3.927734 -1.281677 22.19971 0.821289 -0.809204 25.29126 -5.542969 -1.495056 25.96362 -3.685547 -1.295898 28.19165 -6.628906 -1.625061</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_05-mesh-positions-array" count="25" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_05-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_05-mesh-normals-array" count="69">0.06535041 0.01507586 0.9977486 0.05266088 2.66601e-4 0.9986125 0.06734585 0.001178085 0.997729 0.05395442 -0.01358991 0.9984509 0.06615167 -0.01319384 0.9977224 0.05297416 -0.02679312 0.9982364 0.06247109 -0.02681511 0.9976865 0.0498557 -0.03888148 0.9979994 0.05882763 -0.03926336 0.9974958 0.04606777 -0.05044054 0.997664 0.04875725 -0.05067718 0.9975243 0.03953629 -0.05800342 0.9975332 0.04038822 -0.05812078 0.9974923 0.03032177 -0.06531965 0.9974036 0.04342949 -0.06779718 0.9967535 0.02341735 -0.08064657 0.9964677 0.03603911 -0.08366417 0.9958421 0.01479947 -0.09592449 0.9952786 0.02225595 -0.09805238 0.9949324 0.01259636 -0.1031063 0.9945906 0.01009416 -0.102292 0.9947032 6.37353e-4 -0.10684 0.9942761 0.004095256 -0.1080763 0.9941342</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_05-mesh-normals-array" count="23" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_05-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_05-mesh-map-0-array" count="138">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 1 1.25 0 1.25 0 1.5 0 1.5 1 1.5 1 1.25 1 1.5 0 1.5 0 1.75 0 1.75 0.394531 1.75 1 1.5 0.394531 1.75 0 1.75 0 1.90625</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_05-mesh-map-0-array" count="69" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_05-mesh-colors-geometry-0x9FDF982D_color_src" name="geometry-0x9FDF982D_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_05-mesh-colors-geometry-0x9FDF982D_color_src-array" count="276">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_05-mesh-colors-geometry-0x9FDF982D_color_src-array" count="69" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_05-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_05-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="23">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_05-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_05-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_05-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_05-mesh-colors-geometry-0x9FDF982D_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 21 20 60 60 20 20 61 61 22 20 62 62 22 21 63 63 23 21 64 64 21 21 65 65 23 22 66 66 22 22 67 67 24 22 68 68</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_04-mesh" name="TN_CTDRIFTD_SKIDMARK_04">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_04-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_04-mesh-positions-array" count="87">-31.82422 -1.974609 1.25946 -30.79394 -6.867188 1.527222 -25.91113 -5.852539 1.188965 -26.91626 -0.954102 0.954468 -21.02441 -4.865234 0.871033 -21.99878 0.040039 0.679626 -16.13306 -3.911133 0.565735 -17.07129 1 0.425781 -11.2356 -2.996094 0.267822 -12.13281 1.922852 0.183838 -6.331543 -2.125 -0.02429199 -7.181885 2.801758 -0.05139195 -1.425293 -1.304688 -0.306641 -2.223877 3.630859 -0.279053 3.48999 -0.537109 -0.577332 2.748047 4.407227 -0.496155 8.40918 0.1699219 -0.827637 7.72876 5.124023 -0.694214 13.33935 0.813477 -1.052124 12.72559 5.776367 -0.866638 18.27564 1.388672 -1.242004 17.73291 6.358398 -1.008484 23.21216 1.889648 -1.38147 22.74512 6.869141 -1.137329 28.15674 2.31543 -1.46759 27.97632 4.637695 -1.352051 27.97632 4.637695 -1.352051 28.15674 2.31543 -1.46759 31.82422 2.568359 -1.527161</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_04-mesh-positions-array" count="29" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_04-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_04-mesh-normals-array" count="75">0.05526852 0.06616282 0.996277 0.04990613 0.05797189 0.99707 0.05301731 0.05860084 0.9968727 0.04604661 0.04808062 0.9977816 0.05262267 0.04937165 0.9973933 0.04424136 0.03690189 0.9983391 0.05347591 0.03865128 0.9978209 0.04423385 0.02511972 0.9987055 0.0546571 0.02701127 0.9981399 0.04510241 0.01327896 0.9988941 0.05495142 0.01497608 0.9983768 0.04557079 0.001789569 0.9989596 0.05448406 0.003234326 0.9985094 0.04512274 -0.009629607 0.9989351 0.05204647 -0.008585214 0.9986078 0.0427466 -0.02103018 0.9988646 0.04811912 -0.02028614 0.9986357 0.03871059 -0.0325393 0.9987205 0.04215359 -0.03210884 0.9985951 0.03331607 -0.04328 0.9985074 0.03261035 -0.04335802 0.9985274 0.03036522 -0.04610645 0.9984749 0.02143698 -0.04695326 0.9986671 0.02047508 -0.04809391 0.998633 0.01954281 -0.0481671 0.9986481</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_04-mesh-normals-array" count="25" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_04-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_04-mesh-map-0-array" count="150">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 1 1.25 0 1.25 0 1.5 0 1.5 1 1.5 1 1.25 1 1.5 0 1.5 0 1.75 0 1.75 1 1.75 1 1.5 1 1.75 0 1.75 0 2 0 2 0.466797 2 1 1.75 0.466797 -1 0 -1 0 -0.814453</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_04-mesh-map-0-array" count="75" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_04-mesh-colors-geometry-0x9FDF982C_color_src" name="geometry-0x9FDF982C_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_04-mesh-colors-geometry-0x9FDF982C_color_src-array" count="300">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_04-mesh-colors-geometry-0x9FDF982C_color_src-array" count="75" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_04-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_04-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="25">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_04-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_04-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_04-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_04-mesh-colors-geometry-0x9FDF982C_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 21 20 60 60 20 20 61 61 22 20 62 62 22 21 63 63 23 21 64 64 21 21 65 65 23 22 66 66 22 22 67 67 24 22 68 68 24 23 69 69 25 23 70 70 23 23 71 71 26 24 72 72 27 24 73 73 28 24 74 74</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_16-mesh" name="TN_CTDRIFTD_SKIDMARK_16">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_16-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_16-mesh-positions-array" count="99">4.822998 35.10254 2.993546 -0.177002 35.06543 2.740189 -0.169434 30.0918 2.048553 4.830566 30.07031 2.314682 -0.219482 25.11816 1.35968 4.780029 25.03809 1.645935 -0.32666 20.14551 0.680893 4.671387 20.00879 0.993271 -0.48877 15.17285 0.01925694 4.507324 14.98242 0.362534 -0.704834 10.20312 -0.618591 4.289307 9.958985 -0.239105 -0.9729 5.232422 -1.225906 4.018311 4.9375 -0.803879 -1.29126 0.265625 -1.793793 3.696777 -0.078125 -1.318359 -1.657471 -4.701172 -2.293518 3.326904 -5.091797 -1.761887 -2.070313 -9.66504 -2.692581 2.910645 -10.10059 -2.10321 -2.526855 -14.62695 -2.940674 2.449951 -15.10742 -2.323166 -3.025391 -19.58691 -2.993591 1.94751 -20.10742 -2.382706 -3.562256 -24.54004 -2.879807 1.406494 -25.09863 -2.315079 1.406494 -25.09863 -2.315079 -3.562256 -24.54004 -2.879807 -4.136963 -29.49512 -2.676605 0.828125 -30.08887 -2.148636 -4.745117 -34.44238 -2.324615 -4.092529 -34.52441 -2.324615 -4.830811 -35.10351 -2.346176</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_16-mesh-positions-array" count="33" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_16-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_16-mesh-normals-array" count="87">-0.04910594 -0.1376423 0.989264 -0.05324655 -0.1335812 0.9896065 -0.05323791 -0.136475 0.989212 -0.05876106 -0.1309272 0.989649 -0.05878472 -0.1337718 0.9892671 -0.06533396 -0.1270303 0.9897449 -0.06538158 -0.1295155 0.9894195 -0.0726583 -0.1218448 0.9898862 -0.07271754 -0.1238546 0.9896324 -0.08085614 -0.115067 0.9900617 -0.08091616 -0.1165786 0.9898798 -0.09002143 -0.1065142 0.9902277 -0.09006708 -0.1074344 0.9901242 -0.1009482 -0.09511256 0.9903349 -0.1007778 -0.09223926 0.990624 -0.1118718 -0.07937437 0.9905475 -0.1112512 -0.07044082 0.9912928 -0.1222566 -0.05736035 0.9908396 -0.1207363 -0.03848749 0.9919382 -0.1261077 -0.03195422 0.9915018 -0.1229644 0.001771509 0.9924096 -0.1218821 4.28486e-4 0.9925445 -0.1181766 0.0356056 0.992354 -0.1100737 0.02539378 0.993599 -0.1068726 0.05311113 0.9928532 -0.1003373 0.04478091 0.9939453 -0.09563988 0.0823363 0.992005 -0.004373848 -0.0347979 0.9993849 -0.00403136 -0.03207242 0.9994775</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_16-mesh-normals-array" count="29" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_16-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_16-mesh-map-0-array" count="174">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 1 1.25 0 1.25 0 1.5 0 1.5 1 1.5 1 1.25 1 1.5 0 1.5 0 1.75 0 1.75 1 1.75 1 1.5 1 1.75 0 1.75 0 2 0 2 1 2 1 1.75 1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 0.130859 -0.5 1 -0.75 0.130859 -0.5 0 -0.5 0 -0.466797</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_16-mesh-map-0-array" count="87" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_16-mesh-colors-geometry-0x9FDF984F_color_src" name="geometry-0x9FDF984F_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_16-mesh-colors-geometry-0x9FDF984F_color_src-array" count="348">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 0 1 1 0 0 1 0 1 0 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_16-mesh-colors-geometry-0x9FDF984F_color_src-array" count="87" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_16-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_16-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="29">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_16-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_16-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_16-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_16-mesh-colors-geometry-0x9FDF984F_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 21 20 60 60 20 20 61 61 22 20 62 62 22 21 63 63 23 21 64 64 21 21 65 65 23 22 66 66 22 22 67 67 24 22 68 68 24 23 69 69 25 23 70 70 23 23 71 71 26 24 72 72 27 24 73 73 28 24 74 74 28 25 75 75 29 25 76 76 26 25 77 77 29 26 78 78 28 26 79 79 30 26 80 80 30 27 81 81 31 27 82 82 29 27 83 83 31 28 84 84 30 28 85 85 32 28 86 86</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_19-mesh" name="TN_CTDRIFTD_SKIDMARK_19">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_19-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_19-mesh-positions-array" count="93">17.05469 -28.95312 4.977966 20.7771 -25.61621 4.584564 17.50708 -21.89649 3.892838 13.72095 -25.16113 4.243942 14.29858 -18.11133 3.182846 10.45923 -21.31445 3.492966 11.14429 -14.27344 2.459869 7.26001 -17.42188 2.73288 8.039307 -10.39355 1.729324 4.116699 -13.49512 1.969528 4.973389 -6.472656 0.993393 1.018555 -9.53125 1.205582 1.944824 -2.519531 0.255142 -2.037598 -5.541992 0.44487 -1.053467 1.463867 -0.480209 -5.059814 -1.52832 -0.309341 -4.024902 5.47168 -1.206299 -8.051026 2.506836 -1.050354 -6.97168 9.499024 -1.915787 -11.01514 6.557617 -1.771057 -9.897706 13.54297 -2.616104 -13.95532 10.62109 -2.469818 -12.80518 17.59863 -3.286957 -16.67261 14.75391 -3.129807 -15.70068 21.66992 -3.816101 -18.28442 19.83789 -3.816101 -18.28442 19.83789 -3.816101 -15.70068 21.66992 -3.816101 -18.58643 25.74902 -4.52478 -19.72949 24.94239 -4.476212 -20.77686 28.9541 -4.977936</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_19-mesh-positions-array" count="31" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_19-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_19-mesh-normals-array" count="81">-0.03369861 0.1540113 0.9874944 -0.04164868 0.1544635 0.9871203 -0.03937172 0.151876 0.9876152 -0.04746794 0.1524721 0.9871672 -0.04476177 0.1492878 0.9877802 -0.05213874 0.1499379 0.9873198 -0.04933929 0.1465409 0.9879735 -0.05592292 0.1472066 0.9875237 -0.05322998 0.1438507 0.9881669 -0.05873054 0.1444659 0.9877654 -0.05633836 0.141413 0.9883463 -0.06065362 0.1419382 0.9880155 -0.05817741 0.1387135 0.9886223 -0.06179982 0.1391847 0.9883362 -0.05898171 0.1354509 0.9890269 -0.06172442 0.1358283 0.9888077 -0.0585184 0.1315155 0.9895854 -0.06045949 0.1317961 0.9894315 -0.05848783 0.129109 0.9899041 -0.05713182 0.1289049 0.9900099 -0.05426973 0.1249635 0.9906761 -0.05131435 0.1245017 0.9908917 -0.03586983 0.1036745 0.9939643 -0.07744538 0.1092226 0.9909958 -0.08122372 0.1145512 0.9900913 -0.04033547 0.1169077 0.9923234 -0.03836441 0.1141383 0.992724</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_19-mesh-normals-array" count="27" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_19-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_19-mesh-map-0-array" count="162">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 1 1.25 0 1.25 0 1.5 0 1.5 1 1.5 1 1.25 1 1.5 0 1.5 0 1.75 0 1.75 1 1.75 1 1.5 1 1.75 0 1.75 0 2 0 2 0.632813 2 1 1.75 0.632813 -1 0 -1 0 -0.75 0 -0.75 0.279297 -0.75 0.632813 -1 0.279297 -0.75 0 -0.75 0 -0.554688</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_19-mesh-map-0-array" count="81" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_19-mesh-colors-geometry-0x9FDF9852_color_src" name="geometry-0x9FDF9852_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_19-mesh-colors-geometry-0x9FDF9852_color_src-array" count="324">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 0 1 1 0 0 1 0 1 0 1 1 0 0 1 0 0 0 1 0 1 0 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_19-mesh-colors-geometry-0x9FDF9852_color_src-array" count="81" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_19-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_19-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="27">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_19-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_19-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_19-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_19-mesh-colors-geometry-0x9FDF9852_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 21 20 60 60 20 20 61 61 22 20 62 62 22 21 63 63 23 21 64 64 21 21 65 65 23 22 66 66 22 22 67 67 24 22 68 68 24 23 69 69 25 23 70 70 23 23 71 71 26 24 72 72 27 24 73 73 28 24 74 74 28 25 75 75 29 25 76 76 26 25 77 77 29 26 78 78 28 26 79 79 30 26 80 80</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_18-mesh" name="TN_CTDRIFTD_SKIDMARK_18">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_18-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_18-mesh-positions-array" count="69">22.88159 -14.2998 2.59903 24.26905 -9.494141 1.99173 19.58496 -8.038086 1.668213 18.00586 -12.7832 2.286682 14.95752 -6.400391 1.340118 13.20239 -11.08203 1.970428 10.38428 -4.594727 1.007889 8.469483 -9.212891 1.653793 5.86499 -2.634766 0.678513 3.804443 -7.19043 1.33461 1.40332 -0.537109 0.36113 -0.788086 -5.032227 1.015945 -3.006836 1.686523 0.06480395 -5.315674 -2.75 0.704971 -7.361816 4.020508 -0.324844 -9.774903 -0.358398 0.293594 -11.67285 6.458008 -0.801163 -14.17895 2.131836 -0.215195 -15.93555 8.982422 -1.350266 -17.63354 6.176758 -0.988037 -20.15698 11.58496 -1.789719 -20.99683 10.24805 -1.789719 -24.26905 14.29883 -2.59906</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_18-mesh-positions-array" count="23" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_18-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_18-mesh-normals-array" count="63">-0.0270785 0.1330196 0.9907435 -0.02111059 0.1361208 0.9904673 -0.02195125 0.1363934 0.9904116 -0.01587086 0.1392554 0.9901294 -0.01680684 0.1395977 0.9900658 -0.00992161 0.1425402 0.9897393 -0.01025605 0.1426757 0.9897164 -0.004949629 0.1447383 0.9894577 -0.002795338 0.1437851 0.989605 -7.49268e-4 0.1445087 0.9895033 0.004971921 0.1417753 0.9898865 0.003176629 0.1411952 0.9899767 -0.009387493 0.1475934 0.9890037 -0.01260244 0.146638 0.9891099 -0.02307856 0.1522642 0.9880704 -0.0289849 0.1506347 0.9881646 -0.03573036 0.1544331 0.987357 -0.04192221 0.1528459 0.9873605 -0.01767176 0.1385362 0.9901998 -0.1337013 0.08399045 0.9874562 -0.1372951 0.08624833 0.9867681</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_18-mesh-normals-array" count="21" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_18-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_18-mesh-map-0-array" count="126">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 0.65625 1.25 1 1 0.65625 1.25 0 1.25 0 1.5 0 1.5 0.316406 1.5 0.65625 1.25 0.316406 1.5 0 1.5 0 1.75</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_18-mesh-map-0-array" count="63" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_18-mesh-colors-geometry-0x9FDF9851_color_src" name="geometry-0x9FDF9851_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_18-mesh-colors-geometry-0x9FDF9851_color_src-array" count="252">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_18-mesh-colors-geometry-0x9FDF9851_color_src-array" count="63" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_18-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_18-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="21">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_18-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_18-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_18-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_18-mesh-colors-geometry-0x9FDF9851_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 21 20 60 60 20 20 61 61 22 20 62 62</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_17-mesh" name="TN_CTDRIFTD_SKIDMARK_17">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_17-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_17-mesh-positions-array" count="69">25.4082 9.266602 0.799957 21.4939 12.37598 0.264053 18.35474 8.799805 -0.085114 21.94409 5.319336 0.505005 14.88135 5.563477 -0.352936 18.10034 1.737305 0.277222 11.09424 2.688477 -0.545349 13.91797 -1.4375 0.11171 7.032959 0.182617 -0.676636 9.460938 -4.188477 -0.01191699 2.745605 -1.96582 -0.758911 4.800781 -6.523438 -0.102234 -1.719971 -3.78125 -0.797928 -0.002440989 -8.47754 -0.152695 -6.320801 -5.298828 -0.800003 -4.898926 -10.09277 -0.1716459 -11.02905 -6.557617 -0.780869 -9.86084 -11.41992 -0.1648859 -15.80933 -7.592773 -0.7659 -14.81567 -12.37695 -0.163132 -20.65088 -8.438477 -0.750671 -20.24927 -11.00391 -0.429184 -25.40796 -9.107422 -0.742111</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_17-mesh-positions-array" count="23" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_17-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_17-mesh-normals-array" count="63">-0.1253514 0.01317501 0.992025 -0.1268442 0.03725081 0.991223 -0.1189111 0.04554009 0.99186 -0.118169 0.06378841 0.9909426 -0.1064008 0.07379418 0.9915813 -0.1046245 0.08617675 0.9907711 -0.09101164 0.09556996 0.9912534 -0.08972495 0.100841 0.9908484 -0.07396787 0.1096491 0.9912144 -0.0740416 0.1094325 0.9912328 -0.05639988 0.1174231 0.9914792 -0.05731993 0.1152855 0.9916772 -0.04050654 0.1214474 0.9917711 -0.04257386 0.1174193 0.9921695 -0.02847862 0.1216 0.9921706 -0.03032875 0.1184481 0.992497 -0.02292644 0.1202247 0.992482 -0.02288299 0.1202911 0.9924749 -0.01806455 0.1212891 0.9924529 -0.01787364 0.1215674 0.9924224 -0.01536428 0.1219594 0.9924162</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_17-mesh-normals-array" count="21" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_17-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_17-mesh-map-0-array" count="126">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 1 1.25 0 1.25 0 1.5 0 1.5 0.519531 1.5 1 1.25 0.519531 1.5 0 1.5 0 1.742188</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_17-mesh-map-0-array" count="63" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_17-mesh-colors-geometry-0x9FDF9850_color_src" name="geometry-0x9FDF9850_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_17-mesh-colors-geometry-0x9FDF9850_color_src-array" count="252">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_17-mesh-colors-geometry-0x9FDF9850_color_src-array" count="63" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_17-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_17-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="21">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_17-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_17-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_17-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_17-mesh-colors-geometry-0x9FDF9850_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 21 20 60 60 20 20 61 61 22 20 62 62</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_12-mesh" name="TN_CTDRIFTD_SKIDMARK_12">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_12-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_12-mesh-positions-array" count="90">13.59546 -26.99219 7.52594 16.84155 -23.18945 7.145782 13.2373 -19.92871 5.562561 9.779053 -23.53907 6.078827 9.81128 -16.4668 3.84726 6.166992 -19.88965 4.557098 6.557617 -12.82617 2.101318 2.75 -16.06738 3.039612 3.473877 -9.03125 0.521729 -0.47583 -12.09668 1.628052 0.550781 -5.09668 -0.830872 -3.522949 -7.996094 0.349854 -2.217041 -1.042969 -1.985077 -6.398926 -3.78418 -0.785248 -4.835205 3.113281 -2.99649 -9.111817 0.521484 -1.799133 -7.315186 7.364258 -3.9086 -11.67432 4.915039 -2.733276 -9.660889 11.69434 -4.775238 -14.09277 9.378907 -3.60907 -11.88232 16.10059 -5.598907 -16.37842 13.91211 -4.641632 -13.9834 20.56836 -6.397675 -16.84107 19.26953 -5.702026 -16.8352 14.88379 -4.641632 -15.97217 25.09375 -7.013123 -16.73267 24.77051 -7.013123 -16.73267 24.77051 -7.013123 -15.97217 25.09375 -7.013123 -16.75269 26.99316 -7.52594</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_12-mesh-positions-array" count="30" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_12-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_12-mesh-normals-array" count="78">-0.1867701 0.2542941 0.9489213 -0.12809 0.2595683 0.9571924 -0.1700486 0.2972349 0.9395397 -0.09682184 0.2999007 0.9490444 -0.1298537 0.3320102 0.9342951 -0.0489903 0.3304134 0.9425641 -0.05981576 0.3417734 0.9378769 0.002424418 0.3367052 0.941607 0.00795865 0.330372 0.9438173 0.04200088 0.3256405 0.9445604 0.05571824 0.3084258 0.9496152 0.07232028 0.3052739 0.9495144 0.08603984 0.2864103 0.954236 0.09477013 0.2843624 0.9540214 0.1060943 0.2673896 0.9577301 0.1083104 0.2667837 0.957651 0.1156809 0.2548143 0.9600456 0.1201677 0.2534264 0.9598619 0.125961 0.243284 0.9617415 0.07887279 0.2590358 0.962642 0.1286388 0.2332203 0.9638777 0.2999219 0.1409931 0.9434871 0.09940475 0.220234 0.9703688 0.1467637 0.1963474 0.9694886 -0.09884482 0.232552 0.9675481 -0.0947811 0.2229933 0.9702013</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_12-mesh-normals-array" count="26" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_12-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_12-mesh-map-0-array" count="156">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 1 1.25 0 1.25 0 1.5 0 1.5 1 1.5 1 1.25 0 1.75 0.626953 1.75 1 1.552734 0 1.75 1 1.552734 1 1.5 0 1.75 1 1.5 0 1.5 0.626953 1.75 0 1.75 0 2 0 2 0.166016 2 0.626953 1.75 0.166016 -1 0 -1 0 -0.896484</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_12-mesh-map-0-array" count="78" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_12-mesh-colors-geometry-0x9FDF984B_color_src" name="geometry-0x9FDF984B_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_12-mesh-colors-geometry-0x9FDF984B_color_src-array" count="312">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1 0 1 0 1 0 0 0 1 1 0 0 1 0 1 0 1 1 0 0 1 0 0 0 1 0 0 1 1 0 1 0 1 1 0 0 1 1 0 0 1 0 1 0 1 0 0 1 1 0 0 1 1 0 0 0 1 1 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_12-mesh-colors-geometry-0x9FDF984B_color_src-array" count="78" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_12-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_12-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="26">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_12-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_12-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_12-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_12-mesh-colors-geometry-0x9FDF984B_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 22 20 60 60 23 20 61 61 24 20 62 62 22 21 63 63 24 21 64 64 21 21 65 65 22 22 66 66 21 22 67 67 20 22 68 68 23 23 69 69 22 23 70 70 25 23 71 71 25 24 72 72 26 24 73 73 23 24 74 74 27 25 75 75 28 25 76 76 29 25 77 77</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_11-mesh" name="TN_CTDRIFTD_SKIDMARK_11">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_11-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_11-mesh-positions-array" count="78">28.00244 9.72754 4.766479 24.28003 13.06543 3.939392 20.93359 9.609375 3.237671 24.3855 5.991211 4.094147 17.33179 6.447266 2.437042 20.4668 2.552734 3.331024 13.47925 3.614258 1.535004 16.26343 -0.538086 2.487732 9.392823 1.123047 0.554291 11.81128 -3.253906 1.587677 5.097168 -1.027344 -0.452423 7.158447 -5.583984 0.662201 0.632813 -2.856445 -1.407867 2.365967 -7.545898 -0.218903 -3.967529 -4.393555 -2.238037 -2.521729 -9.179688 -1.025238 -8.672608 -5.683594 -2.960144 -7.468506 -10.53613 -1.737183 -13.45166 -6.762695 -3.608582 -12.44482 -11.66016 -2.35968 -18.29224 -7.673828 -4.12796 -17.44287 -12.60059 -2.864899 -23.1731 -8.450196 -4.506012 -22.63306 -12.12695 -3.56131 -20.36255 -13.06641 -3.107025 -28.00244 -9.024415 -4.766541</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_11-mesh-positions-array" count="26" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_11-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_11-mesh-normals-array" count="72">-0.2114838 0.006331324 0.9773611 -0.211763 0.02921164 0.9768844 -0.2278807 0.01305747 0.9736015 -0.2259586 0.04151636 0.9732518 -0.2452975 0.02500182 0.9691254 -0.2396786 0.06160038 0.9688962 -0.2600616 0.04691374 0.9644518 -0.2496384 0.08970284 0.9641754 -0.2653374 0.08023416 0.9608114 -0.2516201 0.1210608 0.9602248 -0.2544106 0.1196615 0.9596648 -0.2394812 0.1545161 0.9585267 -0.2267636 0.159781 0.960754 -0.2176504 0.1774535 0.9597597 -0.1982212 0.1840725 0.962718 -0.1918562 0.1948142 0.9618933 -0.1758123 0.1993341 0.9640311 -0.1681119 0.210994 0.9629226 -0.1443593 0.2165447 0.9655407 -0.1395269 0.2232686 0.9647194 -0.09657531 0.2343622 0.9673405 -0.1158228 0.2228293 0.9679526 -0.1112933 0.2287473 0.9671033 -0.08040541 0.2369553 0.9681876</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_11-mesh-normals-array" count="24" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_11-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_11-mesh-map-0-array" count="144">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 1 1.25 0 1.25 0 1.5 0 1.5 1 1.5 1 1.25 0 1.75 0.744141 1.75 1 1.644531 0 1.75 1 1.644531 1 1.5 0 1.75 1 1.5 0 1.5 0.744141 1.75 0 1.75 0 2</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_11-mesh-map-0-array" count="72" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_11-mesh-colors-geometry-0x9FDF984A_color_src" name="geometry-0x9FDF984A_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_11-mesh-colors-geometry-0x9FDF984A_color_src-array" count="288">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1 0 1 0 1 0 0 0 1 1 0 0 1 0 1 0 1 1 0 0 1 0 0 0 1 0 0 1 1 0 1 0 1 1 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_11-mesh-colors-geometry-0x9FDF984A_color_src-array" count="72" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_11-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_11-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="24">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_11-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_11-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_11-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_11-mesh-colors-geometry-0x9FDF984A_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 22 20 60 60 23 20 61 61 24 20 62 62 22 21 63 63 24 21 64 64 21 21 65 65 22 22 66 66 21 22 67 67 20 22 68 68 23 23 69 69 22 23 70 70 25 23 71 71</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_10-mesh" name="TN_CTDRIFTD_SKIDMARK_10">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_10-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_10-mesh-positions-array" count="120">18.80566 38.58203 2.908997 14.00635 39.98437 2.401886 12.59473 35.19629 2.026337 17.38697 33.76953 2.562347 11.15625 30.41992 1.685791 15.93896 28.96191 2.254456 9.685059 25.66016 1.372833 14.4563 24.16504 1.9776 8.174073 20.91309 1.076355 12.93115 19.375 1.717987 6.616943 16.1875 0.786957 11.35767 14.59766 1.465637 5.007813 11.48145 0.497742 9.729249 9.834961 1.213379 3.341309 6.800781 0.2019039 8.04004 5.09082 0.952209 1.610352 2.147461 -0.1051329 6.283936 0.370117 0.679932 -0.189697 -2.473633 -0.425934 4.454834 -4.326172 0.394165 -2.064697 -7.064453 -0.760284 2.547363 -8.995118 0.093445 -4.019775 -11.61914 -1.10437 0.556396 -13.63281 -0.218811 -6.059814 -16.13672 -1.458038 -1.522705 -18.23731 -0.534424 -1.522705 -18.23731 -0.534424 -6.059814 -16.13672 -1.458038 -8.185791 -20.61035 -1.808258 -3.69165 -22.80176 -0.845306 -10.40137 -25.03809 -2.16217 -5.953369 -27.32129 -1.139038 -12.70874 -29.41602 -2.470917 -8.309815 -31.79394 -1.399139 -15.10889 -33.7461 -2.713806 -11.40332 -35.85351 -1.770752 -9.976807 -34.7998 -1.556244 -17.60376 -38.02441 -2.859528 -16.32837 -38.78613 -2.526703 -18.80591 -39.98535 -2.908966</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_10-mesh-positions-array" count="40" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_10-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_10-mesh-normals-array" count="108">-0.1174526 -0.04319018 0.9921389 -0.1215529 -0.03561782 0.9919458 -0.1211545 -0.0342431 0.9920429 -0.1257343 -0.02564305 0.9917325 -0.1259245 -0.02628254 0.9916917 -0.1308939 -0.01675319 0.9912549 -0.1318639 -0.01992487 0.9910677 -0.1368707 -0.01010608 0.9905374 -0.1384255 -0.01503145 0.9902588 -0.1433735 -0.005053699 0.9896559 -0.1453526 -0.01109933 0.9893178 -0.1502038 -0.001008093 0.9886546 -0.1526234 -0.008121669 0.9882512 -0.1571242 0.001578807 0.9875776 -0.159713 -0.005723655 0.9871469 -0.1641189 0.004157602 0.9864318 -0.1669239 -0.003424882 0.9859639 -0.1712657 0.006755173 0.9852017 -0.1741168 -6.04169e-4 0.9847248 -0.1781919 0.009424388 0.9839506 -0.1806949 0.00326085 0.9835339 -0.1844507 0.01301592 0.9827557 -0.1868211 0.007457733 0.9823657 -0.1909995 0.01897335 0.9814068 -0.1928533 0.01484143 0.9811155 -0.1969165 0.0268203 0.9800534 -0.1994353 0.02148848 0.9796754 -0.2049416 0.03899765 0.977997 -0.2049242 0.03903269 0.9779993 -0.209061 0.05336117 0.9764457 -0.2041499 0.07772028 0.9758496 -0.20709 0.06382387 0.9762378 -0.2059071 0.05934292 0.9767706 -0.2007361 0.08381307 0.9760535 -0.2020535 0.08789104 0.9754227 -0.1971209 0.09624743 0.9756433</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_10-mesh-normals-array" count="36" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_10-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_10-mesh-map-0-array" count="216">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 1 1.25 0 1.25 0 1.5 0 1.5 1 1.5 1 1.25 1 1.5 0 1.5 0 1.75 0 1.75 1 1.75 1 1.5 1 1.75 0 1.75 0 2 0 2 1 2 1 1.75 1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 0 0 0.853516 0 1 -0.080078 0 0 1 -0.080078 1 -0.25 0 0 1 -0.25 0 -0.25 0.853516 0 0 0 0 0.25 0 0.25 0.296875 0.25 0.853516 0 0.296875 0.25 0 0.25 0 0.365234</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_10-mesh-map-0-array" count="108" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_10-mesh-colors-geometry-0x9FDF9849_color_src" name="geometry-0x9FDF9849_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_10-mesh-colors-geometry-0x9FDF9849_color_src-array" count="432">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 0 1 1 0 0 1 0 1 0 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1 0 1 0 1 0 0 0 1 1 0 0 1 0 1 0 1 1 0 0 1 0 0 0 1 0 0 1 1 0 1 0 1 1 0 0 1 1 0 0 1 0 1 0 1 0 0 1 1 0 1 0 1 1 0 0 1 0 0 1 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_10-mesh-colors-geometry-0x9FDF9849_color_src-array" count="108" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_10-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_10-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="36">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_10-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_10-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_10-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_10-mesh-colors-geometry-0x9FDF9849_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 21 20 60 60 20 20 61 61 22 20 62 62 22 21 63 63 23 21 64 64 21 21 65 65 23 22 66 66 22 22 67 67 24 22 68 68 24 23 69 69 25 23 70 70 23 23 71 71 26 24 72 72 27 24 73 73 28 24 74 74 28 25 75 75 29 25 76 76 26 25 77 77 29 26 78 78 28 26 79 79 30 26 80 80 30 27 81 81 31 27 82 82 29 27 83 83 31 28 84 84 30 28 85 85 32 28 86 86 32 29 87 87 33 29 88 88 31 29 89 89 34 30 90 90 35 30 91 91 36 30 92 92 34 31 93 93 36 31 94 94 33 31 95 95 34 32 96 96 33 32 97 97 32 32 98 98 35 33 99 99 34 33 100 100 37 33 101 101 37 34 102 102 38 34 103 103 35 34 104 104 38 35 105 105 37 35 106 106 39 35 107 107</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_03-mesh" name="TN_CTDRIFTD_SKIDMARK_03">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_03-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_03-mesh-positions-array" count="78">-24.7544 -14.43945 4.380981 -20.82227 -17.52734 4.17041 -17.72046 -13.72461 3.421692 -21.53442 -10.49219 3.672913 -14.47705 -10.05078 2.654785 -18.15698 -6.666016 2.944885 -11.08569 -6.519531 1.876404 -14.61523 -2.977539 2.202698 -7.545654 -3.147461 1.09436 -10.91016 0.551758 1.454041 -3.855225 0.055664 0.315735 -7.042725 3.907227 0.705811 -0.01928699 3.080078 -0.450989 -3.022949 7.078125 -0.03381299 3.953857 5.926758 -1.201355 1.134033 10.05566 -0.762634 8.056396 8.601564 -1.937317 5.412842 12.84473 -1.465698 12.27466 11.11816 -2.640991 10.14575 14.83984 -2.2052 7.364258 14.00879 -1.771301 16.58838 13.49121 -3.298828 15.20508 16.09863 -2.979431 20.98316 15.74805 -3.910095 20.37134 16.97657 -3.750244 24.75415 17.52734 -4.380981</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_03-mesh-positions-array" count="26" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_03-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_03-mesh-normals-array" count="72">0.1253432 0.09225094 0.9878153 0.1274289 0.07348066 0.9891221 0.1370584 0.08501482 0.9869081 0.1384425 0.06582081 0.9881808 0.1474409 0.07577663 0.9861639 0.148021 0.05654287 0.9873666 0.1560773 0.06473159 0.9856215 0.1557949 0.04575681 0.9867292 0.1626436 0.05212408 0.9853072 0.1615124 0.03377628 0.9862926 0.1667803 0.03824132 0.9852522 0.1648855 0.02098214 0.9860895 0.1688624 0.02404743 0.9853463 0.1664772 0.008926153 0.9860049 0.1695551 0.01108622 0.9854584 0.1660419 -0.006156325 0.9860996 0.1609327 -0.02347815 0.9866862 0.1646246 -0.01706314 0.9862088 0.1675509 -0.005188405 0.9858498 0.1627522 -0.02240538 0.9864126 0.1599171 -0.0359984 0.9864739 0.1566705 -0.03777658 0.9869283 0.1558112 -0.05076235 0.9864817 0.148917 -0.05430978 0.9873572</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_03-mesh-normals-array" count="24" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_03-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_03-mesh-map-0-array" count="144">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 0 1.25 0.857422 1.25 1 1.111328 0 1.25 1 1.111328 1 1 0 1.25 1 1 0 1 0.857422 1.25 0 1.25 0 1.5 0 1.5 0.589844 1.5 0.857422 1.25 0.589844 1.5 0 1.5 0 1.75 0 1.75 0.275391 1.75 0.589844 1.5 0.275391 1.75 0 1.75 0 1.960938</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_03-mesh-map-0-array" count="72" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_03-mesh-colors-geometry-0x9FDF982B_color_src" name="geometry-0x9FDF982B_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_03-mesh-colors-geometry-0x9FDF982B_color_src-array" count="288">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1 0 1 0 1 0 0 0 1 1 0 0 1 0 1 0 1 1 0 0 1 0 0 0 1 0 0 1 1 0 1 0 1 1 0 0 1 1 0 0 1 0 1 0 1 0 0 1 1 0 1 0 1 1 0 0 1 0 0 1 1 0 0 1 1 0 0 0 1 0 1 0 1 0 0 0 1 0 0 1 1 1 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_03-mesh-colors-geometry-0x9FDF982B_color_src-array" count="72" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_03-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_03-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="24">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_03-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_03-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_03-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_03-mesh-colors-geometry-0x9FDF982B_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 18 16 48 48 19 16 49 49 20 16 50 50 18 17 51 51 20 17 52 52 17 17 53 53 18 18 54 54 17 18 55 55 16 18 56 56 19 19 57 57 18 19 58 58 21 19 59 59 21 20 60 60 22 20 61 61 19 20 62 62 22 21 63 63 21 21 64 64 23 21 65 65 23 22 66 66 24 22 67 67 22 22 68 68 24 23 69 69 23 23 70 70 25 23 71 71</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_02-mesh" name="TN_CTDRIFTD_SKIDMARK_02">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_02-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_02-mesh-positions-array" count="102">-18.99121 -30.93945 4.514648 -14.04541 -31.67188 4.510315 -13.20312 -26.87793 3.967773 -18.10278 -25.88184 3.983215 -12.1062 -22.13184 3.414856 -16.94629 -20.87695 3.447998 -10.76123 -17.4502 2.854492 -15.52954 -15.94531 2.911011 -9.177002 -12.83984 2.29126 -13.86328 -11.09668 2.375427 -7.364502 -8.307618 1.732849 -11.96118 -6.339844 1.845764 -5.337646 -3.857422 1.164307 -9.840088 -1.683594 1.298279 -3.113281 0.504883 0.563599 -7.519287 2.868164 0.722107 -0.709961 4.777344 -0.06378197 -5.019531 7.3125 0.122559 1.858643 8.96875 -0.692871 -2.357666 11.65625 -0.496216 4.571289 13.07324 -1.389832 0.444092 15.89648 -1.132385 7.413086 17.10059 -2.068542 3.368408 20.04102 -1.767273 10.36841 21.05957 -2.743713 7.237061 23.45899 -2.468689 3.744629 20.54492 -1.845642 7.237061 23.45899 -2.468689 10.36841 21.05957 -2.743713 13.42212 24.95508 -3.404114 11.33154 26.62989 -3.194092 16.55957 28.79492 -4.050903 15.66357 29.54102 -3.944336 18.99121 31.6709 -4.514587</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_02-mesh-positions-array" count="34" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_02-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_02-mesh-normals-array" count="90">0.01708245 0.1094741 0.9938429 0.02354198 0.1003803 0.9946706 0.02546787 0.1098697 0.9936197 0.03244215 0.09886217 0.9945722 0.03502315 0.1088471 0.9934414 0.04214125 0.09617793 0.9944717 0.04517501 0.105832 0.9933574 0.0520628 0.09195077 0.9944016 0.05516493 0.1003374 0.9934231 0.06132769 0.08620005 0.9943885 0.06586718 0.09687751 0.9931145 0.07049316 0.08475178 0.9939054 0.0766313 0.09756565 0.9922745 0.08100461 0.08441126 0.993133 0.08739423 0.09643357 0.9914953 0.09141647 0.08245736 0.992393 0.09583872 0.09005409 0.991315 0.09803134 0.08121877 0.9918636 0.1078214 0.09675443 0.9894509 0.112604 0.07425671 0.9908615 0.11856 0.08309096 0.9894642 0.1216583 0.06587362 0.9903838 0.1298679 0.05601447 0.9899479 0.1297795 0.05705702 0.9898999 0.1272516 0.07369601 0.9891288 0.134523 0.06220328 0.9889562 0.1379663 0.04816162 0.9892653 0.1406679 0.05160337 0.9887111 0.1472387 0.03563642 0.9884589 0.1468769 0.03519272 0.9885286</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_02-mesh-normals-array" count="30" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_02-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_02-mesh-map-0-array" count="180">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 1 1.25 0 1.25 0 1.5 0 1.5 1 1.5 1 1.25 1 1.5 0 1.5 0 1.75 0 1.75 1 1.75 1 1.5 0 2 0.789063 2 1 1.779297 0 2 1 1.779297 1 1.75 0 2 1 1.75 0 1.75 0.789063 -1 0 -1 0 -0.75 0 -0.75 0.535156 -0.75 0.789063 -1 0.535156 -0.75 0 -0.75 0 -0.5 0 -0.5 0.2324219 -0.5 0.535156 -0.75 0.2324219 -0.5 0 -0.5 0 -0.310547</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_02-mesh-map-0-array" count="90" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_02-mesh-colors-geometry-0x9FDF982A_color_src" name="geometry-0x9FDF982A_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_02-mesh-colors-geometry-0x9FDF982A_color_src-array" count="360">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 0 1 1 0 0 1 0 1 0 1 0 0 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1 1 0 0 1 1 0 0 1 0 1 0 1 0 0 1 1 0 1 0 1 1 0 0 1 0 0 1 1 0 0 1 1 0 0 0 1 0 1 0 1 0 0 0 1 0 0 1 1 1 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_02-mesh-colors-geometry-0x9FDF982A_color_src-array" count="90" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_02-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_02-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="30">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_02-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_02-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_02-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_02-mesh-colors-geometry-0x9FDF982A_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 21 20 60 60 20 20 61 61 22 20 62 62 22 21 63 63 23 21 64 64 21 21 65 65 24 22 66 66 25 22 67 67 26 22 68 68 24 23 69 69 26 23 70 70 23 23 71 71 24 24 72 72 23 24 73 73 22 24 74 74 27 25 75 75 28 25 76 76 29 25 77 77 29 26 78 78 30 26 79 79 27 26 80 80 30 27 81 81 29 27 82 82 31 27 83 83 31 28 84 84 32 28 85 85 30 28 86 86 32 29 87 87 31 29 88 88 33 29 89 89</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_01-mesh" name="TN_CTDRIFTD_SKIDMARK_01">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_01-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_01-mesh-positions-array" count="99">-4.271973 -36.11523 3.59259 0.726318 -35.99512 3.700073 0.635986 -31.02051 3.163025 -4.363525 -31.08301 3.085632 0.602539 -26.04785 2.653381 -4.397217 -26.05371 2.59137 0.623535 -21.07227 2.152466 -4.375977 -21.02539 2.101318 0.697266 -16.09766 1.648682 -4.301758 -15.99902 1.609802 0.821533 -11.11914 1.138062 -4.17627 -10.96875 1.113525 0.995117 -6.142578 0.619446 -4.000977 -5.945313 0.611328 1.217041 -1.166016 0.09179699 -3.7771 -0.919922 0.102112 1.486084 3.803711 -0.440796 -3.505371 4.097656 -0.408142 1.802002 8.769532 -0.974121 -3.186279 9.111329 -0.915405 2.164795 13.73828 -1.502197 -2.820313 14.12598 -1.414795 2.573975 18.7002 -2.028015 -2.407227 19.13477 -1.906799 3.029785 23.65723 -2.532837 -1.924316 24.12695 -2.372437 -1.924316 24.12695 -2.372437 3.029785 23.65723 -2.532837 3.533691 28.61133 -3.003723 0.423096 28.94239 -2.880432 4.085693 33.55762 -3.467285 3.058838 33.67773 -3.415344 4.397461 36.11523 -3.700073</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_01-mesh-positions-array" count="33" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_01-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_01-mesh-normals-array" count="87">-0.0239427 0.1068736 0.9939844 -0.01664966 0.09992104 0.9948561 -0.01667052 0.1018301 0.9946621 -0.01245707 0.09771507 0.9951366 -0.01245683 0.1002125 0.9948882 -0.009272217 0.0970335 0.995238 -0.009231984 0.1008869 0.9948552 -0.005818486 0.09740668 0.9952277 -0.005720794 0.1021691 0.9947507 -0.001929938 0.09822887 0.995162 -0.00176227 0.103711 0.994606 0.002307653 0.09939491 0.9950454 0.002542734 0.1053233 0.9944348 0.007007241 0.1005009 0.9949124 0.007285058 0.1061645 0.994322 0.01242661 0.1004976 0.9948598 0.01274544 0.1059747 0.9942871 0.01852655 0.09947746 0.9948673 0.01885133 0.1043043 0.9943668 0.02500778 0.09725785 0.9949451 0.02546447 0.1032697 0.9943274 0.03250396 0.09505051 0.9949417 0.03277778 0.09827762 0.9946191 0.0406506 0.0888943 0.9952113 0.04079186 0.0904318 0.995067 0.04813724 0.08155304 0.9955059 0.04878008 0.08780139 0.994943 0.05960094 0.07923012 0.9950731 0.06005048 0.08321708 0.9947205</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_01-mesh-normals-array" count="29" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_01-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_01-mesh-map-0-array" count="174">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 1 1.25 0 1.25 0 1.5 0 1.5 1 1.5 1 1.25 1 1.5 0 1.5 0 1.75 0 1.75 1 1.75 1 1.5 1 1.75 0 1.75 0 2 0 2 1 2 1 1.75 1 -1 0 -1 0 -0.75 0 -0.75 0.625 -0.75 1 -1 0.625 -0.75 0 -0.75 0 -0.5 0 -0.5 0.207031 -0.5 0.625 -0.75 0.207031 -0.5 0 -0.5 0 -0.371094</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_01-mesh-map-0-array" count="87" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_01-mesh-colors-geometry-0x9FDF9829_color_src" name="geometry-0x9FDF9829_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_01-mesh-colors-geometry-0x9FDF9829_color_src-array" count="348">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 0 1 1 0 0 1 0 1 0 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_01-mesh-colors-geometry-0x9FDF9829_color_src-array" count="87" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_01-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_01-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="29">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_01-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_01-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_01-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_01-mesh-colors-geometry-0x9FDF9829_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 21 20 60 60 20 20 61 61 22 20 62 62 22 21 63 63 23 21 64 64 21 21 65 65 23 22 66 66 22 22 67 67 24 22 68 68 24 23 69 69 25 23 70 70 23 23 71 71 26 24 72 72 27 24 73 73 28 24 74 74 28 25 75 75 29 25 76 76 26 25 77 77 29 26 78 78 28 26 79 79 30 26 80 80 30 27 81 81 31 27 82 82 29 27 83 83 31 28 84 84 30 28 85 85 32 28 86 86</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_07-mesh" name="TN_CTDRIFTD_SKIDMARK_07">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_07-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_07-mesh-positions-array" count="72">11.13574 23.38477 2.722351 6.188721 24.11231 2.2854 5.436523 19.19336 1.341736 10.37402 18.40625 1.857056 4.61499 14.30078 0.417786 9.538086 13.42773 1.007446 3.695801 9.442383 -0.466431 8.596436 8.450196 0.192993 2.64209 4.637695 -1.281189 7.506104 3.478516 -0.558289 1.405273 -0.08789098 -1.977173 6.209717 -1.472656 -1.207275 -0.07495099 -4.705078 -2.479858 4.63501 -6.383789 -1.689636 -1.855957 -9.177735 -2.72229 2.714844 -11.20508 -1.964355 -3.977051 -13.48535 -2.715942 0.416016 -15.87305 -2.013672 -6.4375 -17.62793 -2.529053 -2.232666 -20.33399 -1.897583 -9.189454 -21.62989 -2.290466 -7.239746 -23.05176 -2.003113 -3.106445 -21.60352 -1.846252 -11.13574 -24.11231 -2.165833</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_07-mesh-positions-array" count="24" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_07-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_07-mesh-normals-array" count="66">-0.1115803 -0.1707468 0.9789767 -0.1264053 -0.1510607 0.9804094 -0.1281174 -0.1632243 0.978235 -0.1426916 -0.1431732 0.9793573 -0.1438828 -0.150779 0.9780407 -0.1580769 -0.1302515 0.9787983 -0.1582564 -0.1312459 0.9786365 -0.17177 -0.1102602 0.9789473 -0.1695508 -0.1000219 0.9804326 -0.1804884 -0.08122605 0.9802175 -0.1725479 -0.05177414 0.9836395 -0.1789073 -0.0391916 0.9830851 -0.161677 0.01089274 0.9867837 -0.1603006 0.007600724 0.987039 -0.1340259 0.06745207 0.9886797 -0.1293506 0.05323988 0.9901687 -0.1012196 0.1047514 0.9893341 -0.09576451 0.08267456 0.9919648 -0.07289582 0.100573 0.9922558 -0.07292324 0.09035038 0.9932367 -0.07679188 0.1118723 0.990751 -0.06991332 0.1046213 0.9920517</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_07-mesh-normals-array" count="22" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_07-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_07-mesh-map-0-array" count="132">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 0 1.5 0.482422 1.5 1 1.324219 0 1.5 1 1.324219 1 1.25 0 1.5 1 1.25 0 1.25 0.482422 1.5 0 1.5 0 1.662109</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_07-mesh-map-0-array" count="66" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_07-mesh-colors-geometry-0x9FDF982F_color_src" name="geometry-0x9FDF982F_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_07-mesh-colors-geometry-0x9FDF982F_color_src-array" count="264">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 0 1 1 0 0 1 0 1 0 1 0 0 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 1 0 0 1 0 0 0 1 0 0 1 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_07-mesh-colors-geometry-0x9FDF982F_color_src-array" count="66" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_07-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_07-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="22">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_07-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_07-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_07-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_07-mesh-colors-geometry-0x9FDF982F_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 20 18 54 54 21 18 55 55 22 18 56 56 20 19 57 57 22 19 58 58 19 19 59 59 20 20 60 60 19 20 61 61 18 20 62 62 21 21 63 63 20 21 64 64 23 21 65 65</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_06-mesh" name="TN_CTDRIFTD_SKIDMARK_06">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_06-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_06-mesh-positions-array" count="114">-6.992188 39.90332 5.057922 -11.15161 37.12793 4.799255 -8.527588 33.00195 4.15918 -4.249268 35.58984 4.482544 -6.097168 28.76562 3.487549 -1.702637 31.15039 3.869141 -3.874268 24.4209 2.793945 0.631836 26.58789 3.226868 -1.871582 19.97168 2.084839 2.738525 21.9082 2.562378 -0.10083 15.43164 1.364746 4.602539 17.12793 1.88147 1.433594 10.80859 0.636536 6.217773 12.26074 1.188416 2.733398 6.105469 -0.100037 7.584473 7.318359 0.485962 3.801514 1.341797 -0.841797 8.705079 2.319336 -0.219788 4.648193 -3.47168 -1.578796 9.590577 -2.71582 -0.919617 5.288086 -8.329102 -2.302124 10.25732 -7.776367 -1.603699 5.737793 -13.2168 -2.991333 10.72412 -12.84766 -2.255676 6.017822 -18.12891 -3.62915 11.01367 -17.92383 -2.852844 11.01367 -17.92383 -2.852844 6.017822 -18.12891 -3.62915 6.148682 -23.05762 -4.185669 11.14819 -22.99316 -3.372437 6.151855 -27.99902 -4.641357 11.15161 -28.05274 -3.823242 6.048096 -32.95312 -4.93103 9.94043 -33.07031 -4.302002 11.1001 -30.50781 -3.994385 5.85791 -37.91504 -4.853638 7.104736 -37.97266 -4.853638 5.73584 -39.9043 -5.057983</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_06-mesh-positions-array" count="38" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_06-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_06-mesh-normals-array" count="102">0.02873373 -0.1353663 0.990379 0.003655016 -0.1299349 0.9915158 0.01491469 -0.1482154 0.9888427 -0.008947014 -0.1418995 0.9898407 -1.54883e-4 -0.1577237 0.9874833 -0.02250772 -0.150646 0.9883316 -0.01575326 -0.1642831 0.9862875 -0.03647071 -0.156566 0.986994 -0.03128725 -0.1684666 0.9852107 -0.05055069 -0.1601304 0.9858006 -0.04663521 -0.1705151 0.9842509 -0.06453305 -0.161636 0.9847382 -0.06152731 -0.1710097 0.9833464 -0.07845222 -0.1615127 0.9837474 -0.07616233 -0.1700618 0.9824858 -0.09285789 -0.1595662 0.9828103 -0.09136962 -0.1663991 0.9818162 -0.1072175 -0.1553457 0.9820245 -0.106392 -0.1601492 0.9813425 -0.1214008 -0.1486611 0.9814081 -0.1212877 -0.1495302 0.98129 -0.1345036 -0.1385238 0.981183 -0.134817 -0.1351437 0.9816113 -0.1473991 -0.1238484 0.9812926 -0.1479266 -0.1148435 0.9823079 -0.1583508 -0.104834 0.9818019 -0.1587495 -0.09076529 0.983138 -0.1617788 -0.08768719 0.9829235 -0.1607095 -0.04562896 0.9859465 -0.151122 -0.06558644 0.986337 -0.161813 -0.05422449 0.9853305 -0.1588698 0.02148473 0.9870657 -0.005034327 -0.1089415 0.9940354 -0.004708945 -0.1018992 0.9947836</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_06-mesh-normals-array" count="34" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_06-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_06-mesh-map-0-array" count="204">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 1 1.25 0 1.25 0 1.5 0 1.5 1 1.5 1 1.25 1 1.5 0 1.5 0 1.75 0 1.75 1 1.75 1 1.5 1 1.75 0 1.75 0 2 0 2 1 2 1 1.75 1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 0 -0.25 0.779297 -0.25 1 -0.378906 0 -0.25 1 -0.378906 1 -0.5 0 -0.25 1 -0.5 0 -0.5 0.779297 -0.25 0 -0.25 0 0 0 0 0.25 0 0.779297 -0.25 0.25 0 0 0 0 0.09960895</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_06-mesh-map-0-array" count="102" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_06-mesh-colors-geometry-0x9FDF982E_color_src" name="geometry-0x9FDF982E_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_06-mesh-colors-geometry-0x9FDF982E_color_src-array" count="408">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 0 1 1 0 0 1 0 1 0 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 0 1 1 0 0 1 0 1 0 1 0 0 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 1 0 0 1 0 0 0 1 0 0 1 1 0 0 1 1 0 0 0 1 1 0 0 1 0 0 0 1 0 0 1 1 1 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_06-mesh-colors-geometry-0x9FDF982E_color_src-array" count="102" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_06-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_06-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="34">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_06-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_06-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_06-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_06-mesh-colors-geometry-0x9FDF982E_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 21 20 60 60 20 20 61 61 22 20 62 62 22 21 63 63 23 21 64 64 21 21 65 65 23 22 66 66 22 22 67 67 24 22 68 68 24 23 69 69 25 23 70 70 23 23 71 71 26 24 72 72 27 24 73 73 28 24 74 74 28 25 75 75 29 25 76 76 26 25 77 77 29 26 78 78 28 26 79 79 30 26 80 80 30 27 81 81 31 27 82 82 29 27 83 83 32 28 84 84 33 28 85 85 34 28 86 86 32 29 87 87 34 29 88 88 31 29 89 89 32 30 90 90 31 30 91 91 30 30 92 92 33 31 93 93 32 31 94 94 35 31 95 95 35 32 96 96 36 32 97 97 33 32 98 98 36 33 99 99 35 33 100 100 37 33 101 101</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_09-mesh" name="TN_CTDRIFTD_SKIDMARK_09">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_09-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_09-mesh-positions-array" count="72">26.87329 3.03125 1.394653 24.44385 7.401367 0.872253 20.13208 5.15625 0.382874 22.31226 0.65625 1.014526 15.71118 3.18457 0.184509 17.5979 -1.446289 0.824646 11.17895 1.517578 0.05316197 12.73926 -3.233398 0.672668 6.544189 0.173828 -0.07647699 7.768066 -4.674805 0.524353 1.81543 -0.853516 -0.19751 2.719971 -5.770508 0.378967 -2.986572 -1.59375 -0.314209 -2.362061 -6.553711 0.2305909 -7.848877 -2.086914 -0.44104 -7.452881 -7.071289 0.059448 -12.75244 -2.385742 -0.594421 -12.53271 -7.380859 -0.157104 -17.69067 -2.53418 -0.79718 -17.62817 -6.00293 -0.542053 -13.17627 -7.399414 -0.188293 -22.64795 -2.577148 -0.983093 -22.64819 -4.201172 -0.983093 -26.87329 -2.548828 -1.394714</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_09-mesh-positions-array" count="24" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_09-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_09-mesh-normals-array" count="66">-0.1349152 0.04333055 0.9899094 -0.1235685 0.07898247 0.9891879 -0.08762049 0.09671586 0.9914478 -0.08548533 0.1021721 0.9910869 -0.06884139 0.1090313 0.9916517 -0.07012575 0.1063033 0.9918579 -0.05958724 0.1098045 0.9921656 -0.06081002 0.1076176 0.992331 -0.04942017 0.1105313 0.9926432 -0.05179566 0.1068834 0.9929215 -0.04092669 0.1089165 0.9932081 -0.04495692 0.1034777 0.9936153 -0.03652954 0.1045643 0.9938471 -0.04323214 0.09641456 0.9944019 -0.03701752 0.09692853 0.9946027 -0.04760909 0.08503788 0.9952397 -0.05647289 0.07222276 0.9957885 -0.05049687 0.0777567 0.9956928 -0.04343283 0.08523672 0.9954137 -0.0380063 0.07261782 0.9966354 -0.08751446 1.32836e-5 0.9961633 -0.09695804 1.43856e-5 0.9952885</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_09-mesh-normals-array" count="22" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_09-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_09-mesh-map-0-array" count="132">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 0 1.25 0.693359 1.25 1 1.03125 0 1.25 1 1.03125 1 1 0 1.25 1 1 0 1 0.693359 1.25 0 1.25 0 1.5 0 1.5 0.324219 1.5 0.693359 1.25 0.324219 1.5 0 1.5 0 1.710938</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_09-mesh-map-0-array" count="66" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_09-mesh-colors-geometry-0x9FDF9831_color_src" name="geometry-0x9FDF9831_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_09-mesh-colors-geometry-0x9FDF9831_color_src-array" count="264">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1 0 1 0 1 0 0 0 1 1 0 0 1 0 1 0 1 1 0 0 1 0 0 0 1 0 0 1 1 0 1 0 1 1 0 0 1 1 0 0 1 0 1 0 1 0 0 1 1 0 1 0 1 1 0 0 1 0 0 1 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_09-mesh-colors-geometry-0x9FDF9831_color_src-array" count="66" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_09-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_09-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="22">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_09-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_09-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_09-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_09-mesh-colors-geometry-0x9FDF9831_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 18 16 48 48 19 16 49 49 20 16 50 50 18 17 51 51 20 17 52 52 17 17 53 53 18 18 54 54 17 18 55 55 16 18 56 56 19 19 57 57 18 19 58 58 21 19 59 59 21 20 60 60 22 20 61 61 19 20 62 62 22 21 63 63 21 21 64 64 23 21 65 65</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="TN_CTDRIFTD_SKIDMARK_08-mesh" name="TN_CTDRIFTD_SKIDMARK_08">
+      <mesh>
+        <source id="TN_CTDRIFTD_SKIDMARK_08-mesh-positions">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_08-mesh-positions-array" count="87">32.67529 -0.521484 2.16687 31.01392 4.194336 1.5224 26.44312 2.821289 1.303467 27.66357 -2.027344 1.943787 21.74341 1.844727 1.104248 22.56397 -3.086914 1.722717 16.95508 1.222656 0.925293 17.43433 -3.754883 1.509888 12.10376 0.896484 0.782104 12.30688 -4.099609 1.314453 7.206055 0.806641 0.66156 7.196289 -4.193359 1.127014 2.283936 0.896484 0.533081 2.119385 -4.099609 0.934509 -2.660889 1.115234 0.368042 -2.930176 -3.876953 0.715698 -7.626953 1.417969 0.147949 -7.957275 -3.571289 0.439026 -12.60645 1.761719 -0.143555 -12.96069 -3.224609 0.07543897 -17.60352 2.115234 -0.504395 -17.84424 -2.732422 -0.349304 -22.61108 2.449219 -0.958252 -22.8081 -0.698242 -0.914368 -27.63501 2.735352 -1.509766 -27.71997 1.075195 -1.518066 -27.71997 1.075195 -1.518066 -27.63501 2.735352 -1.509766 -32.67529 2.956055 -2.166809</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_08-mesh-positions-array" count="29" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_08-mesh-normals">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_08-mesh-normals-array" count="75">-0.07971554 0.1073504 0.9910205 -0.07754909 0.111321 0.9907543 -0.0657801 0.1143501 0.9912604 -0.06650662 0.1132562 0.9913374 -0.05210518 0.1157246 0.9919137 -0.0556454 0.1111778 0.9922415 -0.03690737 0.1130595 0.9929026 -0.04486501 0.1040428 0.9935604 -0.0263915 0.1048554 0.9941372 -0.03819215 0.09269636 0.9949617 -0.02429002 0.09270972 0.9953969 -0.03626757 0.08122432 0.9960358 -0.02966713 0.08102583 0.9962704 -0.04003113 0.07156485 0.9966323 -0.03980863 0.07155352 0.9966421 -0.05111801 0.0615381 0.9967949 -0.05408239 0.06172454 0.996627 -0.069036 0.04866647 0.9964265 -0.06851458 0.04863113 0.9964641 -0.08299118 0.03598296 0.9959005 -0.08780944 0.03620862 0.995479 -0.1048148 0.02042406 0.994282 -0.1079385 0.02061486 0.9939439 -0.1215406 0.001257598 0.9925857 -0.1291932 0.001653969 0.9916181</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_08-mesh-normals-array" count="25" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_08-mesh-map-0">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_08-mesh-map-0-array" count="150">1 -1 0 -1 0 -0.75 0 -0.75 1 -0.75 1 -1 1 -0.75 0 -0.75 0 -0.5 0 -0.5 1 -0.5 1 -0.75 1 -0.5 0 -0.5 0 -0.25 0 -0.25 1 -0.25 1 -0.5 1 -0.25 0 -0.25 0 0 0 0 1 0 1 -0.25 1 0 0 0 0 0.25 0 0.25 1 0.25 1 0 1 0.25 0 0.25 0 0.5 0 0.5 1 0.5 1 0.25 1 0.5 0 0.5 0 0.75 0 0.75 1 0.75 1 0.5 1 0.75 0 0.75 0 1 0 1 1 1 1 0.75 1 1 0 1 0 1.25 0 1.25 1 1.25 1 1 1 1.25 0 1.25 0 1.5 0 1.5 1 1.5 1 1.25 1 1.5 0 1.5 0 1.75 0 1.75 0.630859 1.75 1 1.5 0.630859 1.75 0 1.75 0 2 0 2 0.332031 2 0.630859 1.75 0.332031 -1 0 -1 0 -0.75</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_08-mesh-map-0-array" count="75" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="TN_CTDRIFTD_SKIDMARK_08-mesh-colors-geometry-0x9FDF9830_color_src" name="geometry-0x9FDF9830_color_src">
+          <float_array id="TN_CTDRIFTD_SKIDMARK_08-mesh-colors-geometry-0x9FDF9830_color_src-array" count="300">0 0 0 1 1 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 0 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 1 0 0 1 0 0 0 1 0 1 0 1 0 1 0 1 0 0 1 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 0 1 0 0 0 1 1 0 0 1 0 0 1 1 0 1 0 1 0 0 1 1 0 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#TN_CTDRIFTD_SKIDMARK_08-mesh-colors-geometry-0x9FDF9830_color_src-array" count="75" stride="4">
+              <param name="R" type="float"/>
+              <param name="G" type="float"/>
+              <param name="B" type="float"/>
+              <param name="A" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="TN_CTDRIFTD_SKIDMARK_08-mesh-vertices">
+          <input semantic="POSITION" source="#TN_CTDRIFTD_SKIDMARK_08-mesh-positions"/>
+        </vertices>
+        <triangles material="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" count="25">
+          <input semantic="VERTEX" source="#TN_CTDRIFTD_SKIDMARK_08-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#TN_CTDRIFTD_SKIDMARK_08-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#TN_CTDRIFTD_SKIDMARK_08-mesh-map-0" offset="2" set="2"/>
+          <input semantic="COLOR" source="#TN_CTDRIFTD_SKIDMARK_08-mesh-colors-geometry-0x9FDF9830_color_src" offset="3" set="0"/>
+          <p>0 0 0 0 1 0 1 1 2 0 2 2 2 1 3 3 3 1 4 4 0 1 5 5 3 2 6 6 2 2 7 7 4 2 8 8 4 3 9 9 5 3 10 10 3 3 11 11 5 4 12 12 4 4 13 13 6 4 14 14 6 5 15 15 7 5 16 16 5 5 17 17 7 6 18 18 6 6 19 19 8 6 20 20 8 7 21 21 9 7 22 22 7 7 23 23 9 8 24 24 8 8 25 25 10 8 26 26 10 9 27 27 11 9 28 28 9 9 29 29 11 10 30 30 10 10 31 31 12 10 32 32 12 11 33 33 13 11 34 34 11 11 35 35 13 12 36 36 12 12 37 37 14 12 38 38 14 13 39 39 15 13 40 40 13 13 41 41 15 14 42 42 14 14 43 43 16 14 44 44 16 15 45 45 17 15 46 46 15 15 47 47 17 16 48 48 16 16 49 49 18 16 50 50 18 17 51 51 19 17 52 52 17 17 53 53 19 18 54 54 18 18 55 55 20 18 56 56 20 19 57 57 21 19 58 58 19 19 59 59 21 20 60 60 20 20 61 61 22 20 62 62 22 21 63 63 23 21 64 64 21 21 65 65 23 22 66 66 22 22 67 67 24 22 68 68 24 23 69 69 25 23 70 70 23 23 71 71 26 24 72 72 27 24 73 73 28 24 74 74</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="TN_CTDriftD_Skidmark_15" name="TN_CTDriftD_Skidmark_15" type="NODE">
+        <matrix sid="transform">1 0 0 -3034.73 0 1 0 11891.99 0 0 1 275.8077 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_15-mesh" name="TN_CTDriftD_Skidmark_15">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF984E_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_14" name="TN_CTDriftD_Skidmark_14" type="NODE">
+        <matrix sid="transform">1 0 0 -3006.383 0 1 0 11901.42 0 0 1 281.3438 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_14-mesh" name="TN_CTDriftD_Skidmark_14">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF984D_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_13" name="TN_CTDriftD_Skidmark_13" type="NODE">
+        <matrix sid="transform">1 0 0 -3009.703 0 1 0 11935.36 0 0 1 284.7743 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_13-mesh" name="TN_CTDriftD_Skidmark_13">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF984C_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_05" name="TN_CTDriftD_Skidmark_05" type="NODE">
+        <matrix sid="transform">1 0 0 -2362.463 0 1 0 12184.02 0 0 1 532.0662 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_05-mesh" name="TN_CTDriftD_Skidmark_05">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF982D_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_04" name="TN_CTDriftD_Skidmark_04" type="NODE">
+        <matrix sid="transform">1 0 0 -2381.879 0 1 0 12190.39 0 0 1 533.564 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_04-mesh" name="TN_CTDriftD_Skidmark_04">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF982C_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_16" name="TN_CTDriftD_Skidmark_16" type="NODE">
+        <matrix sid="transform">1 0 0 -3203.824 0 1 0 11791.61 0 0 1 241.1491 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_16-mesh" name="TN_CTDriftD_Skidmark_16">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF984F_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_19" name="TN_CTDriftD_Skidmark_19" type="NODE">
+        <matrix sid="transform">1 0 0 -3297.195 0 1 0 11815.48 0 0 1 226.8677 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_19-mesh" name="TN_CTDriftD_Skidmark_19">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF9852_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_18" name="TN_CTDriftD_Skidmark_18" type="NODE">
+        <matrix sid="transform">1 0 0 -3263.789 0 1 0 11770.82 0 0 1 234.2556 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_18-mesh" name="TN_CTDriftD_Skidmark_18">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF9851_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_17" name="TN_CTDriftD_Skidmark_17" type="NODE">
+        <matrix sid="transform">1 0 0 -3229.273 0 1 0 11762.33 0 0 1 237.743 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_17-mesh" name="TN_CTDriftD_Skidmark_17">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF9850_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_12" name="TN_CTDriftD_Skidmark_12" type="NODE">
+        <matrix sid="transform">1 0 0 -2735.402 0 1 0 11809.3 0 0 1 386.8127 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_12-mesh" name="TN_CTDriftD_Skidmark_12">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF984B_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_11" name="TN_CTDriftD_Skidmark_11" type="NODE">
+        <matrix sid="transform">1 0 0 -2705.437 0 1 0 11788.38 0 0 1 398.5821 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_11-mesh" name="TN_CTDriftD_Skidmark_11">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF984A_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_10" name="TN_CTDriftD_Skidmark_10" type="NODE">
+        <matrix sid="transform">1 0 0 -2672.964 0 1 0 11815.05 0 0 1 404.4606 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_10-mesh" name="TN_CTDriftD_Skidmark_10">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF9849_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_03" name="TN_CTDriftD_Skidmark_03" type="NODE">
+        <matrix sid="transform">1 0 0 -2516.097 0 1 0 12531.77 0 0 1 625.965 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_03-mesh" name="TN_CTDriftD_Skidmark_03">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF982B_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_02" name="TN_CTDriftD_Skidmark_02" type="NODE">
+        <matrix sid="transform">1 0 0 -2542.024 0 1 0 12507.77 0 0 1 631.0388 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_02-mesh" name="TN_CTDriftD_Skidmark_02">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF982A_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_01" name="TN_CTDriftD_Skidmark_01" type="NODE">
+        <matrix sid="transform">1 0 0 -2558.948 0 1 0 12472.82 0 0 1 635.9662 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_01-mesh" name="TN_CTDriftD_Skidmark_01">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF9829_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_07" name="TN_CTDriftD_Skidmark_07" type="NODE">
+        <matrix sid="transform">1 0 0 -2338.425 0 1 0 12110.1 0 0 1 521.3391 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_07-mesh" name="TN_CTDriftD_Skidmark_07">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF982F_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_06" name="TN_CTDriftD_Skidmark_06" type="NODE">
+        <matrix sid="transform">1 0 0 -2334.882 0 1 0 12137.76 0 0 1 525.4442 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_06-mesh" name="TN_CTDriftD_Skidmark_06">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF982E_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_09" name="TN_CTDriftD_Skidmark_09" type="NODE">
+        <matrix sid="transform">1 0 0 -2364.647 0 1 0 12094.77 0 0 1 517.7238 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_09-mesh" name="TN_CTDriftD_Skidmark_09">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF9831_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+      <node id="TN_CTDriftD_Skidmark_08" name="TN_CTDriftD_Skidmark_08" type="NODE">
+        <matrix sid="transform">1 0 0 -2377.707 0 1 0 12096.58 0 0 1 516.2536 0 0 0 1</matrix>
+        <instance_geometry url="#TN_CTDRIFTD_SKIDMARK_08-mesh" name="TN_CTDriftD_Skidmark_08">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material" target="#_x9EE6F67F_TRN_SKIDMARKS_SINGLE_01_D-material">
+                <bind_vertex_input semantic="geometry-0x9FDF9830_uv_src" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>

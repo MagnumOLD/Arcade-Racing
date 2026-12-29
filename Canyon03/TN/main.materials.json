@@ -1,0 +1,423 @@
+{
+  "_0x0C92B03D_ARC_DOOR_METAL_01_D": {
+    "name": "_0x0C92B03D_ARC_DOOR_METAL_01_D",
+    "mapTo": "0x0C92B03D_ARC_DOOR_METAL_01_D",
+    "class": "Material",
+    "persistentId": "fa7f0da2-9abf-4e04-a3e7-b498ef811910",
+    "Stages": [
+      {
+        "colorMap": "0x0C92B03D_ARC_DOOR_METAL_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x0C92C582_ARC_DOOR_METAL_06_D": {
+    "name": "_0x0C92C582_ARC_DOOR_METAL_06_D",
+    "mapTo": "0x0C92C582_ARC_DOOR_METAL_06_D",
+    "class": "Material",
+    "persistentId": "25bac4c0-0b53-431a-aac7-208f2ae0b7ad",
+    "Stages": [
+      {
+        "colorMap": "0x0C92C582_ARC_DOOR_METAL_06_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x18F9CB42_TRS_PAVA_01_D": {
+    "name": "_0x18F9CB42_TRS_PAVA_01_D",
+    "mapTo": "0x18F9CB42_TRS_PAVA_01_D",
+    "class": "Material",
+    "persistentId": "095bc247-f2e6-40bd-a562-84ea2035780e",
+    "Stages": [
+      {
+        "colorMap": "0x18F9CB42_TRS_PAVA_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x1D43B4E7_ARC_CONCRETE_GRUNGY_03_D": {
+    "name": "_0x1D43B4E7_ARC_CONCRETE_GRUNGY_03_D",
+    "mapTo": "0x1D43B4E7_ARC_CONCRETE_GRUNGY_03_D",
+    "class": "Material",
+    "persistentId": "3392fd62-3e38-4144-89a2-428d64ad09c0",
+    "Stages": [
+      {
+        "colorMap": "0x1D43B4E7_ARC_CONCRETE_GRUNGY_03_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x2F5A6A42_TRT_GRAVELA_CLIFFB_01_D": {
+    "name": "_0x2F5A6A42_TRT_GRAVELA_CLIFFB_01_D",
+    "mapTo": "0x2F5A6A42_TRT_GRAVELA_CLIFFB_01_D",
+    "class": "Material",
+    "persistentId": "f1944efe-32b8-4e16-a9c5-8b62e5da839e",
+    "Stages": [
+      {
+        "colorMap": "0x2F5A6A42_TRT_GRAVELA_CLIFFB_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x3074C533_ORG_EARTH_SOIL_01_D": {
+    "name": "_0x3074C533_ORG_EARTH_SOIL_01_D",
+    "mapTo": "0x3074C533_ORG_EARTH_SOIL_01_D",
+    "class": "Material",
+    "persistentId": "3dffbeeb-f472-466f-bf88-b177f9ac433f",
+    "Stages": [
+      {
+        "colorMap": "0x3074C533_ORG_EARTH_SOIL_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x31AF92E3_TRT_GRAVELA_CLIFFC_01_D": {
+    "name": "_0x31AF92E3_TRT_GRAVELA_CLIFFC_01_D",
+    "mapTo": "0x31AF92E3_TRT_GRAVELA_CLIFFC_01_D",
+    "class": "Material",
+    "persistentId": "8f1912b3-d8bb-4ad9-96b9-77a6ce717d6c",
+    "Stages": [
+      {
+        "colorMap": "0x31AF92E3_TRT_GRAVELA_CLIFFC_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x34BF3160_ARC_TUNNEL_WALLD_01_D": {
+    "name": "_0x34BF3160_ARC_TUNNEL_WALLD_01_D",
+    "mapTo": "0x34BF3160_ARC_TUNNEL_WALLD_01_D",
+    "class": "Material",
+    "persistentId": "7c57f9e1-6716-45e0-bdd0-a193ab2c63cd",
+    "Stages": [
+      {
+        "colorMap": "0x34BF3160_ARC_TUNNEL_WALLD_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x37145A01_ARC_TUNNEL_WALLE_01_D": {
+    "name": "_0x37145A01_ARC_TUNNEL_WALLE_01_D",
+    "mapTo": "0x37145A01_ARC_TUNNEL_WALLE_01_D",
+    "class": "Material",
+    "persistentId": "e1411761-57ab-436a-99f8-db761182cb5d",
+    "Stages": [
+      {
+        "colorMap": "0x37145A01_ARC_TUNNEL_WALLE_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x5C4DF564_TRT_CLIFFC_SCRUBBRUSH_01_D": {
+    "name": "_0x5C4DF564_TRT_CLIFFC_SCRUBBRUSH_01_D",
+    "mapTo": "0x5C4DF564_TRT_CLIFFC_SCRUBBRUSH_01_D",
+    "class": "Material",
+    "persistentId": "0449fffd-a09a-402c-827d-9a8852984cc0",
+    "Stages": [
+      {
+        "colorMap": "0x5C4DF564_TRT_CLIFFC_SCRUBBRUSH_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x6786D182_ARC_ROOF_TILEBLUE_01_D": {
+    "name": "_0x6786D182_ARC_ROOF_TILEBLUE_01_D",
+    "mapTo": "0x6786D182_ARC_ROOF_TILEBLUE_01_D",
+    "class": "Material",
+    "persistentId": "fc1a37f8-1ccf-4d26-9c74-2ddba1b1e220",
+    "Stages": [
+      {
+        "colorMap": "0x6786D182_ARC_ROOF_TILEBLUE_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x6F4801E9_TRN_SCRUBBRUSH_BUSH_01_D": {
+    "name": "_0x6F4801E9_TRN_SCRUBBRUSH_BUSH_01_D",
+    "mapTo": "0x6F4801E9_TRN_SCRUBBRUSH_BUSH_01_D",
+    "class": "Material",
+    "persistentId": "ab53d078-812c-461a-93f9-8fd0d0a5bdf3",
+    "Stages": [
+      {
+        "colorMap": "0x6F4801E9_TRN_SCRUBBRUSH_BUSH_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x71964AA4_ARC_TUNNEL_ROOFB_01_D": {
+    "name": "_0x71964AA4_ARC_TUNNEL_ROOFB_01_D",
+    "mapTo": "0x71964AA4_ARC_TUNNEL_ROOFB_01_D",
+    "class": "Material",
+    "persistentId": "686829c7-3c33-4d99-9ce9-e367dcb6b9d4",
+    "Stages": [
+      {
+        "colorMap": "0x71964AA4_ARC_TUNNEL_ROOFB_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x804E17E6_ARC_CONCRETE_FWYBARRIER_01_D": {
+    "name": "_0x804E17E6_ARC_CONCRETE_FWYBARRIER_01_D",
+    "mapTo": "0x804E17E6_ARC_CONCRETE_FWYBARRIER_01_D",
+    "class": "Material",
+    "persistentId": "165d0bd8-166c-4059-b450-9bcfdd5b0e50",
+    "Stages": [
+      {
+        "colorMap": "0x804E17E6_ARC_CONCRETE_FWYBARRIER_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x8E100C45_ARC_METAL_TRIM_01_D": {
+    "name": "_0x8E100C45_ARC_METAL_TRIM_01_D",
+    "mapTo": "0x8E100C45_ARC_METAL_TRIM_01_D",
+    "class": "Material",
+    "persistentId": "37dd6e5a-69a2-414b-9be5-2c7975a45611",
+    "Stages": [
+      {
+        "colorMap": "0x8E100C45_ARC_METAL_TRIM_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0x960BF417_ARC_ROCK_WALL_03_D": {
+    "name": "_0x960BF417_ARC_ROCK_WALL_03_D",
+    "mapTo": "0x960BF417_ARC_ROCK_WALL_03_D",
+    "class": "Material",
+    "persistentId": "57e38ef2-cf37-4b8d-812a-5b8114a7d3e2",
+    "Stages": [
+      {
+        "colorMap": "0x960BF417_ARC_ROCK_WALL_03_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0xA0E25E9D_ARC_BRICK_RED_02_D": {
+    "name": "_0xA0E25E9D_ARC_BRICK_RED_02_D",
+    "mapTo": "0xA0E25E9D_ARC_BRICK_RED_02_D",
+    "class": "Material",
+    "persistentId": "4630dbc6-ee65-4b13-bd17-85c271109a69",
+    "Stages": [
+      {
+        "colorMap": "0xA0E25E9D_ARC_BRICK_RED_02_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0xB2493E3A_TRN_CDGRAVELA_PEBBLES_01_D": {
+    "name": "_0xB2493E3A_TRN_CDGRAVELA_PEBBLES_01_D",
+    "mapTo": "0xB2493E3A_TRN_CDGRAVELA_PEBBLES_01_D",
+    "class": "Material",
+    "persistentId": "2b84f0ac-7ece-44fb-b03a-869c4087ace8",
+    "Stages": [
+      {
+        "colorMap": "/levels/nfsc/Canyon_03/TN/0xB2493E3A_TRN_CDGRAVELA_PEBBLES_01_D",
+        "normalMap": "/levels/nfsc/Normal Maps/0xB2493E44_TRN_CDGRAVELA_PEBBLES_01_N.dds"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0xB25334B5_ARC_STORE_DINER_01_D": {
+    "name": "_0xB25334B5_ARC_STORE_DINER_01_D",
+    "mapTo": "0xB25334B5_ARC_STORE_DINER_01_D",
+    "class": "Material",
+    "persistentId": "66c495c3-bf2b-47c4-9afe-1078fb3fe84e",
+    "Stages": [
+      {
+        "colorMap": "0xB25334B5_ARC_STORE_DINER_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0xCA7265A9_ARC_WINDOW_COMMERCIAL_HIGH_01_D": {
+    "name": "_0xCA7265A9_ARC_WINDOW_COMMERCIAL_HIGH_01_D",
+    "mapTo": "0xCA7265A9_ARC_WINDOW_COMMERCIAL_HIGH_01_D",
+    "class": "Material",
+    "persistentId": "f1290bc1-7cad-4dcf-9b4b-f3bb8c556a98",
+    "Stages": [
+      {
+        "colorMap": "0xCA7265A9_ARC_WINDOW_COMMERCIAL_HIGH_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0xCFBDE6B5_ARC_TILE_BLACKCERAMIC_01_D": {
+    "name": "_0xCFBDE6B5_ARC_TILE_BLACKCERAMIC_01_D",
+    "mapTo": "0xCFBDE6B5_ARC_TILE_BLACKCERAMIC_01_D",
+    "class": "Material",
+    "persistentId": "64fb205c-6359-4a08-ae51-db7bec2a86c1",
+    "Stages": [
+      {
+        "colorMap": "0xCFBDE6B5_ARC_TILE_BLACKCERAMIC_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0xDF1AE4BC_ARC_WALL_LOGDOOR_01_D": {
+    "name": "_0xDF1AE4BC_ARC_WALL_LOGDOOR_01_D",
+    "mapTo": "0xDF1AE4BC_ARC_WALL_LOGDOOR_01_D",
+    "class": "Material",
+    "persistentId": "3c0816f8-ce77-4dc1-9ee3-95c467b9fd53",
+    "Stages": [
+      {
+        "colorMap": "0xDF1AE4BC_ARC_WALL_LOGDOOR_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0xE17C4998_TRN_CLIFFB_SHARP_01_D": {
+    "name": "_0xE17C4998_TRN_CLIFFB_SHARP_01_D",
+    "mapTo": "0xE17C4998_TRN_CLIFFB_SHARP_01_D",
+    "class": "Material",
+    "persistentId": "79348ea8-defd-4a9d-a995-5202219404a1",
+    "Stages": [
+      {
+        "colorMap": "0xE17C4998_TRN_CLIFFB_SHARP_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0xE9F69292_ARC_WINDOW_REDCURTAINS_01_D": {
+    "name": "_0xE9F69292_ARC_WINDOW_REDCURTAINS_01_D",
+    "mapTo": "0xE9F69292_ARC_WINDOW_REDCURTAINS_01_D",
+    "class": "Material",
+    "persistentId": "7c4f3663-8bd4-48b5-9b82-7ece3ae1a97f",
+    "Stages": [
+      {
+        "colorMap": "0xE9F69292_ARC_WINDOW_REDCURTAINS_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0xEF2F5883_ARC_WINDOW_STUCKOOWHITEDIRTY_01_D": {
+    "name": "_0xEF2F5883_ARC_WINDOW_STUCKOOWHITEDIRTY_01_D",
+    "mapTo": "0xEF2F5883_ARC_WINDOW_STUCKOOWHITEDIRTY_01_D",
+    "class": "Material",
+    "persistentId": "e4ee2ad7-d656-4245-aff0-fbac714b3eeb",
+    "Stages": [
+      {
+        "colorMap": "0xEF2F5883_ARC_WINDOW_STUCKOOWHITEDIRTY_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0xF1640FE1_TRN_CLIFFC_TILEVONLY_01_D": {
+    "name": "_0xF1640FE1_TRN_CLIFFC_TILEVONLY_01_D",
+    "mapTo": "0xF1640FE1_TRN_CLIFFC_TILEVONLY_01_D",
+    "class": "Material",
+    "persistentId": "64fb84bb-7bcc-4977-88e8-02b249a68195",
+    "Stages": [
+      {
+        "colorMap": "0xF1640FE1_TRN_CLIFFC_TILEVONLY_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0xFD79235B_ARC_BRICK_GREY_04_D": {
+    "name": "_0xFD79235B_ARC_BRICK_GREY_04_D",
+    "mapTo": "0xFD79235B_ARC_BRICK_GREY_04_D",
+    "class": "Material",
+    "persistentId": "5d2fd912-6fca-4ff3-92e5-b9a2bff382bf",
+    "Stages": [
+      {
+        "colorMap": "0xFD79235B_ARC_BRICK_GREY_04_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  },
+  "_0xFF3C11A7_ARC_TUNNEL_EXITA_01_D": {
+    "name": "_0xFF3C11A7_ARC_TUNNEL_EXITA_01_D",
+    "mapTo": "0xFF3C11A7_ARC_TUNNEL_EXITA_01_D",
+    "class": "Material",
+    "persistentId": "6d91de73-ae7c-4f97-82eb-986459295b48",
+    "Stages": [
+      {
+        "colorMap": "0xFF3C11A7_ARC_TUNNEL_EXITA_01_D"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None"
+  }
+}
