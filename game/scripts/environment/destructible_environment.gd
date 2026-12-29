@@ -181,7 +181,7 @@ func _remove_static_prop_collision(track_root: Node3D, sign_data: Dictionary, fe
                 if _point_near_target_surface(point, source_normal, target_grid):
                     matched_vertices += 1
 
-            var belongs_to_prop := centroid_matches and matched_vertices >= 2
+            var belongs_to_prop := centroid_matches and matched_vertices >= 1
             if belongs_to_prop:
                 removed_triangles += 1
             else:
