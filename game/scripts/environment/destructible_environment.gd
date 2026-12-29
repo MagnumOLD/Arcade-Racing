@@ -472,12 +472,9 @@ func _create_prop(
     prop.mass = 0.6 if kind == &"sign" else 2.0
     prop.linear_damp = 0.04
     prop.angular_damp = 0.08
-    var prop_material := PhysicsMaterial.new()
-    prop_material.friction = 0.0
-    prop_material.bounce = 0.0
-    prop.physics_material_override = prop_material
     prop.can_sleep = true
     prop.continuous_cd = true
+    prop.gravity_scale = 0.0
     prop.gravity_scale = 0.0
     # Dynamic props remain at rest until the vehicle wakes them through contact.
     prop.collision_layer = 8
@@ -491,7 +488,8 @@ func _create_prop(
     prop.add_child(visual)
 
     var collision_patches := _create_collision_patches(prop, triangles, center)
-    # The body stays dynamic; zero gravity keeps it in place until vehicle contact.
+    # The dynamic body sleeps in place and wakes from a real physics collision.
+    prop.sleeping = true
     return collision_patches.size()
 
 
