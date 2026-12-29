@@ -21,17 +21,29 @@ func _run_test() -> void:
         "res://game/resources/vehicles/rx7_fd3s.tres",
         "res://assets/vehicles/mazda_rx7/RX7.glb"
     )
+    var rx7_airborne_report := await _run_rx7_airborne_test()
     ground.queue_free()
     await process_frame
 
     var canyon_report := await _run_canyon_spawn_test()
     var combined_report := {
         "rx7_flat_ground": rx7_report,
+        "rx7_airborne": rx7_airborne_report,
         "rx7_canyon_spawn": canyon_report,
     }
     print("VEHICLE_PHYSICS_SMOKE_TEST=" + JSON.stringify(combined_report))
 
     _validate_vehicle_report("RX-7", rx7_report, failures)
+    if int(rx7_airborne_report.get("wheel_contacts", -1)) != 0:
+        failures.append("RX-7 airborne test unexpectedly retained wheel contact.")
+    if float(rx7_airborne_report.get("max_angular_speed_rad_s", INF)) > 0.02:
+        failures.append("RX-7 developed chassis rotation during straight, contact-free flight.")
+    if _max_abs_float_array(rx7_airborne_report.get("wheel_suspension_forces_n", [])) > 0.01:
+        failures.append("RX-7 suspension applied force while all wheel rays were clear.")
+    if _max_abs_float_array(rx7_airborne_report.get("wheel_longitudinal_forces_n", [])) > 0.01 or _max_abs_float_array(rx7_airborne_report.get("wheel_lateral_forces_n", [])) > 0.01:
+        failures.append("RX-7 tyres applied force while airborne.")
+    if float(rx7_airborne_report.get("position_y", 0.0)) < 10.0:
+        failures.append("RX-7 airborne diagnostic reached the ground before sampling completed.")
     if not bool(canyon_report.get("spawn_surface_hit", false)):
         failures.append("RaceStart ray did not hit the actual canyon road collision.")
     if String(canyon_report.get("spawn_surface_collider", "")) != "RoadSurface_StaticBody":
@@ -219,10 +231,10 @@ func _run_flat_vehicle_test(
 
 func _inspect_rx7_wheel_assembly(vehicle: VehicleController) -> Dictionary:
     var expected := {
-        "t01": ["Entity94", "Entity93", "Entity92", "Entity87", "Entity96", "Entity95"],
-        "t02": ["Entity100", "Entity99", "Entity98", "Entity88", "Entity102", "Entity101"],
-        "t03": ["Entity106", "Entity105", "Entity104", "Entity89", "Entity108", "Entity107"],
-        "t04": ["Entity112", "Entity111", "Entity110", "Entity90", "Entity114", "Entity113"],
+        "t01": ["Entity94", "Entity93", "Entity92", "Entity96", "Entity95"],
+        "t02": ["Entity100", "Entity99", "Entity98", "Entity102", "Entity101"],
+        "t03": ["Entity106", "Entity105", "Entity104", "Entity108", "Entity107"],
+        "t04": ["Entity112", "Entity111", "Entity110", "Entity114", "Entity113"],
     }
     var errors: Array[String] = []
     var mesh_counts := {}
@@ -243,6 +255,17 @@ func _inspect_rx7_wheel_assembly(vehicle: VehicleController) -> Dictionary:
             var part := wheel_root.get_node_or_null(part_name) as MeshInstance3D
             if part == null or part.mesh == null:
                 errors.append(wheel_name + " missing attached mesh " + part_name)
+    var chassis_mesh_names := ["Entity87", "Entity88", "Entity89", "Entity90"]
+    for mesh_name in chassis_mesh_names:
+        var chassis_mesh := vehicle.find_child(mesh_name, true, false) as MeshInstance3D
+        if chassis_mesh == null:
+            errors.append("missing chassis-mounted mesh " + mesh_name)
+            continue
+        for wheel_name in expected:
+            var wheel_root := vehicle.find_child(wheel_name + "_SpinPivot", true, false)
+            if wheel_root != null and wheel_root.is_ancestor_of(chassis_mesh):
+                errors.append(mesh_name + " was incorrectly attached to rotating wheel " + wheel_name)
+
     return {"valid": errors.is_empty(), "errors": errors, "mesh_counts": mesh_counts}
 
 
@@ -267,6 +290,43 @@ func _check_rx7_wheel_spin(vehicle: VehicleController, wheel_names: PackedString
         rotated[wheel_name] = changed
         all_rotated = all_rotated and changed
     return {"all_wheels_rotated": all_rotated, "rotated": rotated}
+
+
+func _run_rx7_airborne_test() -> Dictionary:
+    var config := load("res://game/resources/vehicles/rx7_fd3s.tres") as VehicleConfig
+    var model := load("res://assets/vehicles/mazda_rx7/RX7.glb") as PackedScene
+    if config == null or model == null:
+        return {"error": "RX-7 airborne diagnostic could not load its config or model"}
+
+    var vehicle := VehicleController.new()
+    vehicle.name = "AirborneDiagnosticRX7"
+    vehicle.config = config.duplicate(true) as VehicleConfig
+    vehicle.model_scene = model
+    vehicle.input_enabled = false
+    vehicle.position = Vector3(0.0, 35.0, 0.0)
+    _test_root.add_child(vehicle)
+    vehicle.linear_velocity = Vector3(0.0, 0.0, -25.0)
+    vehicle.angular_velocity = Vector3.ZERO
+
+    var maximum_angular_speed := 0.0
+    for _frame in range(120):
+        await physics_frame
+        maximum_angular_speed = maxf(maximum_angular_speed, vehicle.angular_velocity.length())
+
+    var sample := vehicle.get_telemetry()
+    var report := {
+        "wheel_contacts": int(sample.get("wheel_contacts", -1)),
+        "max_angular_speed_rad_s": maximum_angular_speed,
+        "final_angular_velocity": vehicle.angular_velocity,
+        "wheel_suspension_forces_n": sample.get("wheel_suspension_forces_n", []),
+        "wheel_longitudinal_forces_n": sample.get("wheel_longitudinal_forces_n", []),
+        "wheel_lateral_forces_n": sample.get("wheel_lateral_forces_n", []),
+        "position_y": vehicle.global_position.y,
+        "linear_velocity": vehicle.linear_velocity,
+    }
+    vehicle.queue_free()
+    await process_frame
+    return report
 
 
 func _run_canyon_spawn_test() -> Dictionary:
