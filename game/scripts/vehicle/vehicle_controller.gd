@@ -535,13 +535,6 @@ func _attach_rx7_wheel_components() -> void:
 
     # Wheel rims and brake rotors rotate with the hub. Brake calipers are
     # attached separately to the steering pivot and must not spin.
-    # Entity87-Entity90 are body/arch pieces and remain on VehicleModel.
-    # Expand the inner arch liners slightly to preserve clearance through full bump.
-    for arch_name in ["Entity87", "Entity88", "Entity89", "Entity90"]:
-        var arch_mesh := _model_root.find_child(arch_name, true, false) as MeshInstance3D
-        if arch_mesh != null:
-            arch_mesh.scale = Vector3(arch_mesh.scale.x, arch_mesh.scale.y * 1.05, arch_mesh.scale.z * 1.05)
-
     var wheel_parts := {
         "t01": ["Entity94", "Entity93", "Entity92", "Entity95"],
         "t02": ["Entity100", "Entity99", "Entity98", "Entity101"],
