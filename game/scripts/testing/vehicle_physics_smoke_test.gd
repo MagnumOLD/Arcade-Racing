@@ -609,6 +609,14 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
             scenarios.append({"name": "steer_right", "offset": Vector3.ZERO, "steer": -config.max_steer_angle_rad, "roll_deg": 0.0})
             scenarios.append({"name": "full_compression_steer_left", "offset": Vector3.UP * config.suspension_travel, "steer": config.max_steer_angle_rad, "roll_deg": 0.0})
             scenarios.append({"name": "full_compression_steer_right", "offset": Vector3.UP * config.suspension_travel, "steer": -config.max_steer_angle_rad, "roll_deg": 0.0})
+        for camber_degrees in [2.0, 4.0, 6.0]:
+            scenarios.append({
+                "name": "full_compression_camber_%d" % int(camber_degrees),
+                "offset": Vector3.UP * config.suspension_travel,
+                "steer": config.max_steer_angle_rad if bool(wheel["is_front"]) else 0.0,
+                "camber_deg": camber_degrees * signf(anchor_local.x),
+                "roll_deg": 0.0,
+            })
         for slope_degrees in [15.0, 30.0, 45.0]:
             for slope_sign in [-1.0, 1.0]:
                 # The corrected visual wheel center stays on the suspension axis;
@@ -646,6 +654,7 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
             var world_offset: Vector3 = vehicle.global_basis * scenario_offset
             steer_pivot.global_position = anchor_world + world_offset
             steer_pivot.rotation.y = float(scenario["steer"])
+            steer_pivot.rotation.z = deg_to_rad(float(scenario.get("camber_deg", 0.0)))
             spin_pivot.basis = Basis.IDENTITY
             var hit_samples := 0
             for angle_index in range(32):
