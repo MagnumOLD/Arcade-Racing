@@ -23,6 +23,7 @@ func _run_test() -> void:
     )
     var rx7_anti_roll_disabled_report := await _run_rx7_cornering_variant(true)
     var rx7_airborne_report := await _run_rx7_airborne_test()
+    var rx7_arch_clearance_report := await _run_rx7_arch_clearance_test()
     ground.queue_free()
     await process_frame
 
@@ -31,6 +32,7 @@ func _run_test() -> void:
         "rx7_flat_ground": rx7_report,
         "rx7_anti_roll_disabled_cornering": rx7_anti_roll_disabled_report,
         "rx7_airborne": rx7_airborne_report,
+        "rx7_arch_clearance": rx7_arch_clearance_report,
         "rx7_canyon_spawn": canyon_report,
     }
     print("VEHICLE_PHYSICS_SMOKE_TEST=" + JSON.stringify(combined_report))
@@ -44,6 +46,8 @@ func _run_test() -> void:
         failures.append("RX-7 anti-roll-disabled diagnostic still applied anti-roll force.")
     if not bool(rx7_report.get("cornering_anti_roll_direction_valid", false)):
         failures.append("RX-7 anti-roll force direction did not oppose the measured suspension compression difference.")
+    if not bool(rx7_arch_clearance_report.get("valid", false)):
+        failures.append("RX-7 tyre-to-wheel-arch clearance test failed: " + str(rx7_arch_clearance_report.get("errors", [])))
     if int(rx7_airborne_report.get("wheel_contacts", -1)) != 0:
         failures.append("RX-7 airborne test unexpectedly retained wheel contact.")
     if float(rx7_airborne_report.get("max_angular_speed_rad_s", INF)) > 0.02:
@@ -497,6 +501,140 @@ func _check_rx7_wheel_spin(vehicle: VehicleController, wheel_names: PackedString
         "brake_rotors_rotated": rotors_rotated,
         "all_brake_calipers_stationary": all_calipers_stationary,
         "brake_calipers_stationary": calipers_stationary,
+    }
+
+
+func _run_rx7_arch_clearance_test() -> Dictionary:
+    var config := load("res://game/resources/vehicles/rx7_fd3s.tres") as VehicleConfig
+    var model := load("res://assets/vehicles/mazda_rx7/RX7.glb") as PackedScene
+    if config == null or model == null:
+        return {"valid": false, "errors": ["RX-7 arch clearance test could not load its config or model"]}
+
+    var vehicle := VehicleController.new()
+    vehicle.name = "RX7ArchClearanceDiagnostic"
+    vehicle.config = config.duplicate(true) as VehicleConfig
+    vehicle.model_scene = model
+    vehicle.input_enabled = false
+    vehicle.position = Vector3(0.0, 5.0, 0.0)
+    _test_root.add_child(vehicle)
+    await physics_frame
+    vehicle.freeze = true
+
+    var arch_names := {
+        "t01": "Entity87",
+        "t03": "Entity89",
+        "t02": "Entity88",
+        "t04": "Entity90",
+    }
+    var arch_bodies: Array[StaticBody3D] = []
+    var arch_errors: Array[String] = []
+    for wheel_name in arch_names:
+        var arch_mesh := vehicle.find_child(String(arch_names[wheel_name]), true, false) as MeshInstance3D
+        if arch_mesh == null or arch_mesh.mesh == null:
+            arch_errors.append("Missing RX-7 wheel-arch mesh " + String(arch_names[wheel_name]))
+            continue
+        var arch_shape := arch_mesh.mesh.create_trimesh_shape()
+        if arch_shape == null:
+            arch_errors.append("Could not build triangle collision for " + String(arch_names[wheel_name]))
+            continue
+        var arch_body := StaticBody3D.new()
+        arch_body.name = "ArchProbe_" + String(wheel_name)
+        arch_body.collision_layer = 16
+        arch_body.collision_mask = 0
+        var arch_collision := CollisionShape3D.new()
+        arch_collision.shape = arch_shape
+        arch_body.add_child(arch_collision)
+        _test_root.add_child(arch_body)
+        arch_body.global_transform = arch_mesh.global_transform
+        arch_bodies.append(arch_body)
+
+    var errors := arch_errors.duplicate()
+    var results := {}
+    var probe := SphereShape3D.new()
+    probe.radius = 0.008
+    var query := PhysicsShapeQueryParameters3D.new()
+    query.shape = probe
+    query.collision_mask = 16
+    query.collide_with_bodies = true
+    query.collide_with_areas = false
+    var space := vehicle.get_world_3d().direct_space_state
+    var up: Vector3 = vehicle.global_basis.y.normalized()
+    var right: Vector3 = vehicle.global_basis.x.normalized()
+    var maximum_samples := 0
+    var total_hits := 0
+
+    for wheel in vehicle._wheel_states:
+        var wheel_name := String(wheel["name"])
+        var tire := vehicle.find_child(wheel_name, true, false) as MeshInstance3D
+        var steer_pivot := wheel["steer_pivot"] as Node3D
+        var spin_pivot := wheel["spin_pivot"] as Node3D
+        if tire == null or tire.mesh == null or steer_pivot == null or spin_pivot == null:
+            errors.append(wheel_name + " tyre or wheel pivots are missing")
+            continue
+        var anchor_world: Vector3 = vehicle.global_transform * (wheel["anchor_local"] as Vector3)
+        var original_transform := steer_pivot.global_transform
+        var original_spin_basis := spin_pivot.basis
+        var scenarios: Array[Dictionary] = [
+            {"name": "rest", "offset": Vector3.ZERO, "steer": 0.0},
+            {"name": "full_compression", "offset": up * config.suspension_travel, "steer": 0.0},
+            {"name": "full_droop", "offset": -up * config.suspension_travel, "steer": 0.0},
+        ]
+        if bool(wheel["is_front"]):
+            scenarios.append({"name": "steer_left", "offset": Vector3.ZERO, "steer": config.max_steer_angle_rad})
+            scenarios.append({"name": "steer_right", "offset": Vector3.ZERO, "steer": -config.max_steer_angle_rad})
+        for slope_degrees in [15.0, 30.0, 45.0]:
+            for slope_sign in [-1.0, 1.0]:
+                var normal := up.rotated(right, deg_to_rad(slope_degrees * slope_sign)).normalized()
+                var slope_offset := (normal - up) * config.wheel_radius
+                scenarios.append({
+                    "name": "slope_%d_%s" % [int(slope_degrees), "left" if slope_sign < 0.0 else "right"],
+                    "offset": slope_offset,
+                    "steer": 0.0,
+                })
+                scenarios.append({
+                    "name": "slope_%d_compressed_%s" % [int(slope_degrees), "left" if slope_sign < 0.0 else "right"],
+                    "offset": slope_offset + up * config.suspension_travel,
+                    "steer": config.max_steer_angle_rad if bool(wheel["is_front"]) else 0.0,
+                })
+
+        for scenario in scenarios:
+            steer_pivot.global_position = anchor_world + scenario["offset"]
+            steer_pivot.rotation.y = float(scenario["steer"])
+            spin_pivot.basis = Basis.IDENTITY
+            var hit_samples := 0
+            for angle_index in range(32):
+                var angle := TAU * float(angle_index) / 32.0
+                for lateral_offset in [-0.105, 0.0, 0.105]:
+                    var tire_local_point := Vector3(
+                        lateral_offset,
+                        cos(angle) * config.wheel_radius,
+                        sin(angle) * config.wheel_radius
+                    )
+                    query.transform = Transform3D(Basis.IDENTITY, tire.global_transform * tire_local_point)
+                    if not space.intersect_shape(query, 1).is_empty():
+                        hit_samples += 1
+            results[wheel_name + "/" + String(scenario["name"])] = hit_samples
+            maximum_samples = maxi(maximum_samples, hit_samples)
+            total_hits += hit_samples
+
+        steer_pivot.global_transform = original_transform
+        spin_pivot.basis = original_spin_basis
+
+    if total_hits > 0:
+        errors.append("Tyre surface probes intersected wheel-arch geometry in %d samples (maximum per scenario: %d)" % [total_hits, maximum_samples])
+
+    for arch_body in arch_bodies:
+        arch_body.queue_free()
+    vehicle.queue_free()
+    await process_frame
+    return {
+        "valid": errors.is_empty(),
+        "errors": errors,
+        "total_intersection_samples": total_hits,
+        "maximum_intersection_samples_per_scenario": maximum_samples,
+        "scenario_samples": results,
+        "arch_meshes_checked": arch_names,
+        "tire_probe": {"circumference_samples": 32, "width_offsets_m": [-0.105, 0.0, 0.105], "probe_radius_m": probe.radius},
     }
 
 
