@@ -513,6 +513,8 @@ func _setup_wheel_visuals() -> void:
         spin_pivot.add_child(wheel_node)
         wheel_visuals_found += 1
 
+        _attach_rx7_brake_caliper(wheel_name, steer_pivot)
+
         var anchor_local: Vector3 = to_local(steer_pivot.global_position)
         var is_front: bool = config.front_wheel_names.has(wheel_name)
         var is_driven: bool = config.driven_wheel_names.has(wheel_name)
@@ -523,14 +525,14 @@ func _attach_rx7_wheel_components() -> void:
     if config.vehicle_id != &"rx7_fd3s" or _model_root == null:
         return
 
-    # The RX-7 exports wheel hardware as separate root nodes. Only the five
-    # hub/rim components belong to each rotating assembly. Entity87-Entity90
-    # are larger upper wheel-arch/body pieces and must remain on VehicleModel.
+    # Wheel rims and brake rotors rotate with the hub. Brake calipers are
+    # attached separately to the steering pivot and must not spin.
+    # Entity87-Entity90 are body/arch pieces and remain on VehicleModel.
     var wheel_parts := {
-        "t01": ["Entity94", "Entity93", "Entity92", "Entity96", "Entity95"],
-        "t02": ["Entity100", "Entity99", "Entity98", "Entity102", "Entity101"],
-        "t03": ["Entity106", "Entity105", "Entity104", "Entity108", "Entity107"],
-        "t04": ["Entity112", "Entity111", "Entity110", "Entity114", "Entity113"],
+        "t01": ["Entity94", "Entity93", "Entity92", "Entity95"],
+        "t02": ["Entity100", "Entity99", "Entity98", "Entity101"],
+        "t03": ["Entity106", "Entity105", "Entity104", "Entity107"],
+        "t04": ["Entity112", "Entity111", "Entity110", "Entity113"],
     }
 
     for wheel_name in wheel_parts:
@@ -546,6 +548,28 @@ func _attach_rx7_wheel_components() -> void:
             if part == wheel_root or wheel_root.is_ancestor_of(part):
                 continue
             part.reparent(wheel_root, true)
+
+
+func _attach_rx7_brake_caliper(wheel_name: String, steer_pivot: Node3D) -> void:
+    if config.vehicle_id != &"rx7_fd3s" or _model_root == null:
+        return
+
+    var caliper_names := {
+        "t01": "Entity96",
+        "t02": "Entity102",
+        "t03": "Entity108",
+        "t04": "Entity114",
+    }
+    var caliper_name: String = String(caliper_names.get(wheel_name, ""))
+    if caliper_name.is_empty():
+        return
+
+    var caliper := _model_root.find_child(caliper_name, true, false) as Node3D
+    if caliper == null:
+        push_warning("RX-7 brake caliper is missing: " + caliper_name)
+        return
+    if caliper.get_parent() != steer_pivot:
+        caliper.reparent(steer_pivot, true)
 
 
 func _setup_fallback_wheels() -> void:
