@@ -611,14 +611,15 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
             var roll_transform := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(float(scenario["roll_deg"]))), Vector3.ZERO)
             vehicle.global_transform = base_vehicle_transform * roll_transform
             for arch_key in arch_bodies_by_wheel:
-                var proxy := arch_bodies_by_wheel[arch_key] as StaticBody3D
-                proxy.global_transform = vehicle.global_transform * (arch_local_transforms[arch_key] as Transform3D)
+                var proxy: StaticBody3D = arch_bodies_by_wheel[arch_key]
+                var arch_local: Transform3D = arch_local_transforms[arch_key]
+                proxy.global_transform = vehicle.global_transform * arch_local
             await physics_frame
             var scenario_up: Vector3 = vehicle.global_basis.y.normalized()
             var anchor_world: Vector3 = vehicle.global_transform * anchor_local
             var scenario_offset: Vector3 = scenario["offset"]
-            scenario_offset = scenario_offset.rotated(vehicle.global_basis.x.normalized(), deg_to_rad(float(scenario["roll_deg"])))
-            steer_pivot.global_position = anchor_world + scenario_up * scenario_offset.y
+            var world_offset: Vector3 = vehicle.global_basis * scenario_offset
+            steer_pivot.global_position = anchor_world + world_offset
             steer_pivot.rotation.y = float(scenario["steer"])
             spin_pivot.basis = Basis.IDENTITY
             var hit_samples := 0
@@ -639,8 +640,9 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
 
         vehicle.global_transform = base_vehicle_transform
         for arch_key in arch_bodies_by_wheel:
-            var proxy := arch_bodies_by_wheel[arch_key] as StaticBody3D
-            proxy.global_transform = base_vehicle_transform * (arch_local_transforms[arch_key] as Transform3D)
+            var proxy: StaticBody3D = arch_bodies_by_wheel[arch_key]
+            var arch_local: Transform3D = arch_local_transforms[arch_key]
+            proxy.global_transform = base_vehicle_transform * arch_local
         await physics_frame
         steer_pivot.global_transform = original_transform
         spin_pivot.basis = original_spin_basis
