@@ -27,7 +27,7 @@ func _run_test() -> void:
     var total_collision_patches := 0
 
     for node in race.find_children("*", "RigidBody3D", true, false):
-        if not node.has_method("receive_vehicle_impact"):
+        if node.get_script() != load("res://game/scripts/environment/destructible_prop.gd"):
             continue
         var prop := node as RigidBody3D
         props.append(prop)
@@ -37,8 +37,10 @@ func _run_test() -> void:
         elif StringName(prop.get("prop_kind")) == &"fence":
             fences.append(prop)
 
-        if not prop.freeze:
-            _failures.append("A destructible prop was not initially frozen: " + prop.name)
+        if prop.freeze:
+            _failures.append("A destructible prop must remain a dynamic RigidBody3D: " + prop.name)
+        if not prop.sleeping:
+            _failures.append("A destructible prop must initially sleep in place: " + prop.name)
         if prop.collision_layer != 8 or prop.collision_mask != 5:
             _failures.append("A destructible prop must physically collide with vehicles and the track: " + prop.name)
         if prop.get_node_or_null("ImpactSensor") != null:
@@ -103,14 +105,10 @@ func _run_test() -> void:
         _failures.append("Collision geometry was not split into compact patches: " + str(total_collision_patches))
 
     for sign_prop in signs:
-        if absf(float(sign_prop.get("minimum_impact_speed_mps")) - 2.4) > 0.001:
-            _failures.append("Sign impact threshold is not 2.4 m/s: " + sign_prop.name)
         if absf((sign_prop as RigidBody3D).mass - 0.6) > 0.001:
             _failures.append("Sign mass is not 0.6 kg: " + sign_prop.name)
 
     for fence_prop in fences:
-        if absf(float(fence_prop.get("minimum_impact_speed_mps")) - 1.8) > 0.001:
-            _failures.append("Fence impact threshold is not 1.8 m/s: " + fence_prop.name)
         if absf((fence_prop as RigidBody3D).mass - 2.0) > 0.001:
             _failures.append("Fence mass is not 2.0 kg: " + fence_prop.name)
 
@@ -135,22 +133,6 @@ func _run_test() -> void:
         vehicle.set_controls(0.0, 0.0, 0.0, 0.0)
         if (vehicle.collision_mask & 8) == 0:
             _failures.append("RX-7 is not configured to physically collide with destructible props.")
-
-        if signs.size() > 1:
-            var tangential_sign := signs[1] as RigidBody3D
-            var tangential_shape := _find_horizontal_collision_shape(tangential_sign)
-            if tangential_shape == null:
-                _failures.append("No horizontal impact sensor patch was available for tangential-touch testing.")
-            else:
-                var normal: Vector3 = tangential_shape.get_meta("impact_normal", Vector3.ZERO)
-                var tangent := Vector3.UP.cross(Vector3(normal.x, 0.0, normal.z)).normalized()
-                if tangent.length_squared() < 0.5:
-                    tangent = Vector3.FORWARD
-                vehicle.linear_velocity = tangent * 8.0
-                var tangent_velocity := tangent * 8.0
-                tangential_sign.call("receive_vehicle_impact", vehicle, normal, tangent_velocity)
-                if not tangential_sign.freeze:
-                    _failures.append("A tangential 8 m/s scrape incorrectly activated a road sign.")
 
         if signs.size() > 5 and fences.size() > 5:
             await _test_vehicle_physical_collision(vehicle, props, signs[4] as RigidBody3D, 8.0)
@@ -237,32 +219,25 @@ func _test_vehicle_physical_collision(
     vehicle.angular_velocity = Vector3.ZERO
     vehicle.freeze = false
     vehicle.linear_velocity = -direction * impact_speed
-    vehicle.last_significant_velocity = -direction * impact_speed
-    vehicle.last_significant_velocity_age = 0.0
     vehicle.sleeping = false
 
     for _frame in range(16):
         await physics_frame
-        if not prop.freeze:
+        if not prop.sleeping:
             break
 
-    if prop.freeze:
+    if prop.sleeping:
         var contacts: Array[String] = []
         for body in vehicle.get_colliding_bodies():
             contacts.append(body.name)
         _failures.append(
-            "Actual vehicle did not activate " + prop.name
-            + "; pre_collision_velocity=" + str(vehicle.last_significant_velocity)
+            "Actual vehicle did not wake dynamic prop " + prop.name
             + "; vehicle_velocity=" + str(vehicle.linear_velocity)
             + "; contacts=" + str(contacts)
-            + "; prop_callbacks=" + str(prop.impact_callback_count)
-            + "; impact_speed=" + str(prop.last_impact_speed_mps)
-            + "; impact_normal=" + str(prop.last_impact_normal)
-            + "; impact_velocity=" + str(prop.last_impact_velocity)
         )
     else:
         if prop.linear_velocity.length() < 0.5:
-            _failures.append("Actual vehicle collision did not launch " + prop.name)
+            _failures.append("Actual vehicle collision did not move " + prop.name)
         var remaining_speed := absf(vehicle.linear_velocity.dot(-direction))
         if remaining_speed < impact_speed * 0.6:
             _failures.append("Actual vehicle lost too much speed hitting " + prop.name + ": " + str(remaining_speed))
