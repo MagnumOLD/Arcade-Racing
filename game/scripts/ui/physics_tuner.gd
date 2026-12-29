@@ -7,6 +7,8 @@ var _panel: PanelContainer
 var _profile_selector: OptionButton
 var _profile_name: LineEdit
 var _controls_by_key: Dictionary = {}
+var _diagnostic_labels: Dictionary = {}
+var _diagnostic_peak_stop_force_n: float = 0.0
 var _previous_mouse_mode: int = Input.MOUSE_MODE_VISIBLE
 
 
@@ -131,6 +133,32 @@ func _build_interface() -> void:
     reset_world.pressed.connect(_reset_world)
     world_box.add_child(reset_world)
 
+    var diagnostic_scroll := _create_tab_scroll("Диагностика", tabs)
+    var diagnostic_box := _create_tab_content(diagnostic_scroll)
+    _add_section_title(diagnostic_box, "ДВИЖЕНИЕ КУЗОВА")
+    var diagnostic_summary := Label.new()
+    diagnostic_summary.text = "Ожидание телеметрии..."
+    diagnostic_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    diagnostic_box.add_child(diagnostic_summary)
+    _diagnostic_labels["summary"] = diagnostic_summary
+    var diagnostic_peaks := Label.new()
+    diagnostic_peaks.text = "Пик сил ограничителей: 0 Н"
+    diagnostic_box.add_child(diagnostic_peaks)
+    _diagnostic_labels["peaks"] = diagnostic_peaks
+    var reset_peaks := Button.new()
+    reset_peaks.text = "Сбросить пиковое значение"
+    reset_peaks.pressed.connect(func(): _diagnostic_peak_stop_force_n = 0.0)
+    diagnostic_box.add_child(reset_peaks)
+    _add_section_title(diagnostic_box, "ПОКОЛЁСНАЯ ТЕЛЕМЕТРИЯ")
+    for wheel_index in range(4):
+        var wheel_label := Label.new()
+        wheel_label.text = "Колесо %d: ожидание данных" % (wheel_index + 1)
+        wheel_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        diagnostic_box.add_child(wheel_label)
+        _diagnostic_labels["wheel_%d" % wheel_index] = wheel_label
+    var diagnostic_note := _create_note("Открой эту вкладку перед заносом. Смотри, совпадает ли начало раскачивания с ростом сил ограничителей или боковых сил шин. Пиковое значение сохраняется до сброса.")
+    diagnostic_box.add_child(diagnostic_note)
+
     var divider := HSeparator.new()
     column.add_child(divider)
     var profile_title := Label.new()
@@ -174,6 +202,55 @@ func _build_interface() -> void:
     close_button.pressed.connect(func(): set_panel_open(false))
     footer.add_child(close_button)
 
+
+
+func _process(_delta: float) -> void:
+    if _panel == null or not _panel.visible or _vehicle == null:
+        return
+    var data := _vehicle.get_telemetry()
+    if data.is_empty():
+        return
+
+    var roll_rate := float(data.get("roll_rate_rad_s", 0.0))
+    var pitch_rate := float(data.get("pitch_rate_rad_s", 0.0))
+    var roll_angle := float(data.get("roll_angle_deg", 0.0))
+    var slip_angle := float(data.get("slip_angle_deg", 0.0))
+    var speed := float(data.get("speed_kmh", 0.0))
+    var summary := _diagnostic_labels.get("summary") as Label
+    if summary != null:
+        summary.text = "Скорость: %.0f км/ч | Снос: %.1f°\\nКрен: %.1f° | Скорость крена: %.2f рад/с | Тангаж: %.2f рад/с" % [
+            speed, slip_angle, roll_angle, roll_rate, pitch_rate
+        ]
+
+    var details: Array = data.get("wheel_contact_details", [])
+    for wheel_index in range(4):
+        var label := _diagnostic_labels.get("wheel_%d" % wheel_index) as Label
+        if label == null:
+            continue
+        if wheel_index >= details.size() or not details[wheel_index] is Dictionary:
+            label.text = "Колесо %d: нет контакта с дорогой" % (wheel_index + 1)
+            continue
+        var wheel: Dictionary = details[wheel_index]
+        var bump_force := float(wheel.get("bump_stop_force_n", 0.0))
+        var rebound_force := float(wheel.get("rebound_stop_force_n", 0.0))
+        var stop_force := maxf(bump_force, rebound_force)
+        _diagnostic_peak_stop_force_n = maxf(_diagnostic_peak_stop_force_n, stop_force)
+        var contact_text := "контакт" if bool(wheel.get("contact", false)) else "нет контакта"
+        label.text = "%s (%s) | ход: %.1f см (сырой %.1f) | скорость: %.2f м/с | пружина: %.0f Н | сжатие-упор: %.0f Н | отбой-упор: %.0f Н | боковая шина: %.0f Н | нагрузка: %.0f Н" % [
+            String(wheel.get("name", "W%d" % (wheel_index + 1))),
+            contact_text,
+            float(wheel.get("compression_m", 0.0)) * 100.0,
+            float(wheel.get("raw_compression_m", 0.0)) * 100.0,
+            float(wheel.get("suspension_compression_velocity_mps", 0.0)),
+            float(wheel.get("suspension_force_n", 0.0)),
+            bump_force,
+            rebound_force,
+            float(wheel.get("lateral_force_n", 0.0)),
+            float(wheel.get("normal_load_n", 0.0))
+        ]
+    var peaks := _diagnostic_labels.get("peaks") as Label
+    if peaks != null:
+        peaks.text = "Пик силы ограничителей за сессию: %.0f Н" % _diagnostic_peak_stop_force_n
 
 func _create_tab_scroll(tab_name: String, tabs: TabContainer) -> ScrollContainer:
     var scroll := ScrollContainer.new()

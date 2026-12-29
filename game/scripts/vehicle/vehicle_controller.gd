@@ -403,7 +403,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     _apply_aerodynamics(state, forward, up, speed_mps)
 
     var wheel_contact_details: Array[Dictionary] = []
-    for wheel in _wheel_states:
+    for wheel_index in range(_wheel_states.size()):
+        var wheel: Dictionary = _wheel_states[wheel_index]
         var hit_collider := wheel.get("collider") as Node
         wheel_contact_details.append({
             "name": String(wheel["name"]),
@@ -418,6 +419,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             "suspension_compression_velocity_mps": float(wheel["suspension_compression_velocity"]),
             "suspension_force_n": float(wheel["suspension_force"]),
             "normal_load_n": float(wheel["normal_load"]),
+            "longitudinal_force_n": float(wheel_long_forces[wheel_index]),
+            "lateral_force_n": float(wheel_lateral_forces[wheel_index]),
+            "slip_angle_deg": rad_to_deg(float(wheel["slip_angle"])),
             "anti_roll_force_n": 0.0,
             "omega_rad_s": float(wheel["omega"]),
             "contact_point": wheel["contact_point"],
@@ -426,6 +430,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         })
 
     var average_driven_slip := driven_slip_sum / maxf(float(driven_slip_count), 1.0)
+    var local_angular_velocity: Vector3 = body_basis.inverse() * state.angular_velocity
+    var roll_angle_rad := atan2(right.dot(Vector3.UP), up.dot(Vector3.UP))
     telemetry = {
         "vehicle_id": String(config.vehicle_id),
         "speed_mps": speed_mps,
@@ -438,6 +444,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "steering": float(_controls["steering"]),
         "slip_angle_deg": rad_to_deg(body_slip_angle),
         "yaw_rate": yaw_rate,
+        "roll_rate_rad_s": local_angular_velocity.x,
+        "pitch_rate_rad_s": local_angular_velocity.z,
+        "roll_angle_deg": rad_to_deg(roll_angle_rad),
         "wheel_contacts": contact_count,
         "wheel_contact_details": wheel_contact_details,
         "is_reversing": is_reversing,
