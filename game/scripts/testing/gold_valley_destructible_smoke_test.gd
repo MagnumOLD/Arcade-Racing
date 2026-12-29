@@ -224,7 +224,7 @@ func _test_vehicle_physical_collision(
     vehicle.linear_damp = 0.0
     vehicle.angular_damp = 0.0
     vehicle.input_enabled = false
-    vehicle.set_controls(0.0, 0.0, 0.0, 0.0)
+    vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
 
     var chassis := vehicle.get_node_or_null("ChassisCollision") as CollisionShape3D
     var chassis_offset := chassis.position if chassis != null else Vector3.ZERO
