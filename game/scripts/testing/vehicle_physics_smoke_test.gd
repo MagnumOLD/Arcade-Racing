@@ -231,10 +231,16 @@ func _run_flat_vehicle_test(
 
 func _inspect_rx7_wheel_assembly(vehicle: VehicleController) -> Dictionary:
     var expected := {
-        "t01": ["Entity94", "Entity93", "Entity92", "Entity96", "Entity95"],
-        "t02": ["Entity100", "Entity99", "Entity98", "Entity102", "Entity101"],
-        "t03": ["Entity106", "Entity105", "Entity104", "Entity108", "Entity107"],
-        "t04": ["Entity112", "Entity111", "Entity110", "Entity114", "Entity113"],
+        "t01": ["Entity94", "Entity93", "Entity92", "Entity95"],
+        "t02": ["Entity100", "Entity99", "Entity98", "Entity101"],
+        "t03": ["Entity106", "Entity105", "Entity104", "Entity107"],
+        "t04": ["Entity112", "Entity111", "Entity110", "Entity113"],
+    }
+    var calipers := {
+        "t01": "Entity96",
+        "t02": "Entity102",
+        "t03": "Entity108",
+        "t04": "Entity114",
     }
     var errors: Array[String] = []
     var mesh_counts := {}
@@ -254,7 +260,15 @@ func _inspect_rx7_wheel_assembly(vehicle: VehicleController) -> Dictionary:
         for part_name in expected_parts:
             var part := wheel_root.get_node_or_null(part_name) as MeshInstance3D
             if part == null or part.mesh == null:
-                errors.append(wheel_name + " missing attached mesh " + part_name)
+                errors.append(wheel_name + " missing rotating mesh " + part_name)
+        var steer_pivot := vehicle.find_child(wheel_name + "_SteerPivot", true, false) as Node3D
+        var caliper := vehicle.find_child(String(calipers[wheel_name]), true, false) as MeshInstance3D
+        if steer_pivot == null or caliper == null:
+            errors.append(wheel_name + " steering pivot or brake caliper is missing")
+        elif caliper.get_parent() != steer_pivot:
+            errors.append(String(calipers[wheel_name]) + " is not attached to the steering pivot")
+        elif spin_pivot.is_ancestor_of(caliper):
+            errors.append(String(calipers[wheel_name]) + " is incorrectly attached to the rotating wheel")
     var chassis_mesh_names := ["Entity87", "Entity88", "Entity89", "Entity90"]
     for mesh_name in chassis_mesh_names:
         var chassis_mesh := vehicle.find_child(mesh_name, true, false) as MeshInstance3D
@@ -271,25 +285,76 @@ func _inspect_rx7_wheel_assembly(vehicle: VehicleController) -> Dictionary:
 
 func _check_rx7_wheel_spin(vehicle: VehicleController, wheel_names: PackedStringArray) -> Dictionary:
     var before := {}
+    var caliper_local_basis_before := {}
+    var rotor_basis_before := {}
+    var rotor_names := {
+        "t01": "Entity95",
+        "t02": "Entity101",
+        "t03": "Entity107",
+        "t04": "Entity113",
+    }
+    var caliper_names := {
+        "t01": "Entity96",
+        "t02": "Entity102",
+        "t03": "Entity108",
+        "t04": "Entity114",
+    }
     for wheel_name in wheel_names:
         var pivot := vehicle.find_child(wheel_name + "_SpinPivot", true, false) as Node3D
+        var steer_pivot := vehicle.find_child(wheel_name + "_SteerPivot", true, false) as Node3D
+        var rotor := vehicle.find_child(String(rotor_names.get(wheel_name, "")), true, false) as Node3D
+        var caliper := vehicle.find_child(String(caliper_names.get(wheel_name, "")), true, false) as Node3D
         if pivot != null:
             before[wheel_name] = pivot.global_basis
+        if rotor != null:
+            rotor_basis_before[wheel_name] = rotor.global_basis
+        if caliper != null and steer_pivot != null and caliper.get_parent() == steer_pivot:
+            caliper_local_basis_before[wheel_name] = caliper.transform.basis
     for _frame in range(12):
         await physics_frame
     var rotated := {}
+    var rotors_rotated := {}
+    var calipers_stationary := {}
     var all_rotated := before.size() == 4
+    var all_rotors_rotated := rotor_basis_before.size() == 4
+    var all_calipers_stationary := caliper_local_basis_before.size() == 4
     for wheel_name in before:
         var pivot := vehicle.find_child(wheel_name + "_SpinPivot", true, false) as Node3D
+        var rotor := vehicle.find_child(String(rotor_names[wheel_name]), true, false) as Node3D
+        var caliper := vehicle.find_child(String(caliper_names[wheel_name]), true, false) as Node3D
+        var steer_pivot := vehicle.find_child(wheel_name + "_SteerPivot", true, false) as Node3D
         var start_basis: Basis = before[wheel_name]
         var changed := pivot != null and (
             (pivot.global_basis.x - start_basis.x).length() > 0.001
             or (pivot.global_basis.y - start_basis.y).length() > 0.001
             or (pivot.global_basis.z - start_basis.z).length() > 0.001
         )
+        var rotor_start: Basis = rotor_basis_before.get(wheel_name, Basis.IDENTITY)
+        var rotor_changed := rotor != null and (
+            (rotor.global_basis.x - rotor_start.x).length() > 0.001
+            or (rotor.global_basis.y - rotor_start.y).length() > 0.001
+            or (rotor.global_basis.z - rotor_start.z).length() > 0.001
+        )
+        var caliper_start: Basis = caliper_local_basis_before.get(wheel_name, Basis.IDENTITY)
+        var caliper_unchanged := caliper != null and steer_pivot != null and caliper.get_parent() == steer_pivot and (
+            (caliper.transform.basis.x - caliper_start.x).length() <= 0.001
+            and (caliper.transform.basis.y - caliper_start.y).length() <= 0.001
+            and (caliper.transform.basis.z - caliper_start.z).length() <= 0.001
+        )
         rotated[wheel_name] = changed
+        rotors_rotated[wheel_name] = rotor_changed
+        calipers_stationary[wheel_name] = caliper_unchanged
         all_rotated = all_rotated and changed
-    return {"all_wheels_rotated": all_rotated, "rotated": rotated}
+        all_rotors_rotated = all_rotors_rotated and rotor_changed
+        all_calipers_stationary = all_calipers_stationary and caliper_unchanged
+    return {
+        "all_wheels_rotated": all_rotated,
+        "rotated": rotated,
+        "all_brake_rotors_rotated": all_rotors_rotated,
+        "brake_rotors_rotated": rotors_rotated,
+        "all_brake_calipers_stationary": all_calipers_stationary,
+        "brake_calipers_stationary": calipers_stationary,
+    }
 
 
 func _run_rx7_airborne_test() -> Dictionary:
@@ -411,6 +476,10 @@ func _validate_vehicle_report(label: String, report: Dictionary, failures: Array
     var spin: Dictionary = report.get("wheel_spin", {})
     if not bool(spin.get("all_wheels_rotated", false)):
         failures.append(label + " did not rotate all four wheel visual assemblies: " + str(spin.get("rotated", {})))
+    if not bool(spin.get("all_brake_rotors_rotated", false)):
+        failures.append(label + " brake rotors did not rotate with the wheels: " + str(spin.get("brake_rotors_rotated", {})))
+    if not bool(spin.get("all_brake_calipers_stationary", false)):
+        failures.append(label + " brake calipers did not remain fixed to the steering pivots: " + str(spin.get("brake_calipers_stationary", {})))
     if float(report.get("settled_y", 0.0)) < 0.35 or float(report.get("settled_y", 0.0)) > 1.0:
         failures.append(label + " static ride height is outside the expected range.")
     if float(report.get("settled_vertical_speed_mps", INF)) > 0.25:
