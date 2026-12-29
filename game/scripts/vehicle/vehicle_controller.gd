@@ -110,10 +110,7 @@ func _physics_process(delta: float) -> void:
             steer_pivot.rotation.y = _last_steer_angle
         else:
             steer_pivot.rotation.y = 0.0
-        if bool(wheel["contact"]):
-            steer_pivot.global_position = wheel["visual_center_world"]
-        else:
-            steer_pivot.global_position = to_global(wheel["anchor_local"])
+        steer_pivot.global_position = wheel["visual_center_world"]
         wheel["spin_angle"] = float(wheel["spin_angle"]) + float(wheel["omega"]) * delta
         var spin_axis := config.wheel_spin_axis.normalized()
         if spin_axis.length_squared() < 0.5:
@@ -198,6 +195,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
         if hit.is_empty():
             wheel["suspension_velocity_initialized"] = false
+            wheel["visual_center_world"] = mount_world - up * (config.suspension_rest_length + config.suspension_travel)
             if bool(wheel["is_driven"]):
                 driven_omega_sum += float(wheel["omega"])
                 driven_wheel_count += 1
@@ -233,7 +231,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             bump_progress = clampf((compression - bump_start) / maxf(config.suspension_travel - bump_start, 0.001), 0.0, 1.0)
         var bump_stop_force: float = spring_stiffness * config.suspension_travel * config.bump_stop_stiffness_multiplier * bump_progress * bump_progress
 
-        var spring_force: float = spring_stiffness * compression + bump_stop_force - damper * compression_velocity
+        # Positive compression velocity adds damping support; rebound velocity subtracts it.
+        var spring_force: float = spring_stiffness * compression + bump_stop_force + damper * compression_velocity
         var max_suspension_force: float = config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * 2.5
         spring_force = clampf(spring_force, 0.0, max_suspension_force)
         var alignment: float = clampf(contact_normal.dot(up), 0.3, 1.0)
@@ -255,8 +254,13 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
         wheel["contact_point"] = contact_point
         wheel["contact_normal"] = contact_normal
-        # Keep the rendered wheel inside the configured suspension travel, even if the ray hits beyond it.
-        wheel["visual_center_world"] = mount_world - up * (config.suspension_rest_length - compression + config.wheel_radius) + contact_normal * config.wheel_radius
+        # Clamp the visual wheel to both compression and droop limits.
+        var visual_suspension_length := clampf(
+            suspension_length,
+            maxf(0.0, config.suspension_rest_length - config.suspension_travel),
+            config.suspension_rest_length + config.suspension_travel
+        )
+        wheel["visual_center_world"] = mount_world - up * (visual_suspension_length + config.wheel_radius) + contact_normal * config.wheel_radius
         wheel["collider"] = hit.get("collider", null)
         wheel["normal_load"] = normal_load
         wheel["compression"] = compression
@@ -566,7 +570,7 @@ func _append_wheel_state(
         "slip_angle": 0.0,
         "contact_point": Vector3.ZERO,
         "contact_normal": Vector3.UP,
-        "visual_center_world": to_global(anchor_local),
+        "visual_center_world": to_global(anchor_local - Vector3.UP * config.suspension_travel),
         "contact_offset": Vector3.ZERO,
         "wheel_forward": Vector3.FORWARD,
         "wheel_right": Vector3.RIGHT,
