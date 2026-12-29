@@ -749,6 +749,7 @@ func _reset_vehicle_for_smoke_test(vehicle: VehicleController) -> void:
     vehicle.set_controls(0.0, 0.0, 0.0, 0.0)
     vehicle.freeze = true
     vehicle.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 2.0, 0.0))
+    vehicle.reset_physics_interpolation()
     vehicle.linear_velocity = Vector3.ZERO
     vehicle.angular_velocity = Vector3.ZERO
     vehicle.sleeping = false

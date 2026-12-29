@@ -124,6 +124,7 @@ func _spawn_player_vehicle() -> void:
     _vehicle.process_mode = Node.PROCESS_MODE_PAUSABLE
     _vehicle.global_transform = _start_transform
     add_child(_vehicle)
+    _vehicle.reset_physics_interpolation()
 
 
 func _create_finish_trigger() -> void:
@@ -359,6 +360,7 @@ func _reset_vehicle() -> void:
     _vehicle.angular_velocity = Vector3.ZERO
     _vehicle.sleeping = false
     _vehicle.freeze = false
+    _vehicle.reset_physics_interpolation()
 
 
 func _exit_tree() -> void:

@@ -204,6 +204,7 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
         vehicle.linear_velocity = Vector3.ZERO
         vehicle.angular_velocity = Vector3.ZERO
         vehicle.global_position = finish_marker.global_position
+        vehicle.reset_physics_interpolation()
         for _frame in range(4):
             await get_tree().physics_frame
     var finish_reached := bool(race.call("is_race_finished"))

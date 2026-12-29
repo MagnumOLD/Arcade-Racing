@@ -27,7 +27,8 @@ func _process(delta: float) -> void:
     if target == null or not is_instance_valid(target) or camera == null:
         return
 
-    var target_basis := target.global_transform.basis.orthonormalized()
+    var target_transform: Transform3D = target.get_global_transform_interpolated()
+    var target_basis := target_transform.basis.orthonormalized()
     var forward := -target_basis.z.normalized()
     var forward_speed_mps := target.linear_velocity.dot(forward)
     var longitudinal_acceleration := 0.0
@@ -37,12 +38,12 @@ func _process(delta: float) -> void:
     _has_previous_forward_speed = true
 
     var acceleration_response := clampf(longitudinal_acceleration / 18.0, -1.0, 1.0)
-    var desired_position := target.global_position - forward * (follow_distance + acceleration_response * 0.32)
+    var desired_position := target_transform.origin - forward * (follow_distance + acceleration_response * 0.32)
     desired_position += Vector3.UP * (follow_height - acceleration_response * 0.08)
 
     var turn_look_offset := clampf(-target.angular_velocity.y * 0.75, -0.8, 0.8)
     var look_position := (
-        target.global_position
+        target_transform.origin
         + Vector3.UP * 0.85
         + forward * look_ahead_distance
         + target_basis.x * turn_look_offset
@@ -57,7 +58,7 @@ func _process(delta: float) -> void:
 
     var space := get_world_3d().direct_space_state
     var query := PhysicsRayQueryParameters3D.create(
-        target.global_position + Vector3.UP * 0.9,
+        target_transform.origin + Vector3.UP * 0.9,
         global_position,
         3,
         [target.get_rid()]

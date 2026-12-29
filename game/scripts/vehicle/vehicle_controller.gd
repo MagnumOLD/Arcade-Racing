@@ -77,6 +77,8 @@ func _ready() -> void:
         _wheel_queries.clear()
         _setup_fallback_wheels()
 
+    reset_physics_interpolation()
+
 
 func _on_body_entered(body: Node) -> void:
     if body.has_method("on_vehicle_collision"):
