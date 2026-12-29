@@ -487,8 +487,7 @@ func _create_prop(
     prop.add_child(visual)
 
     var collision_patches := _create_collision_patches(prop, triangles, center)
-    # Keep a dynamic body asleep in its initial position until a real contact wakes it.
-    prop.sleeping = true
+    # The body stays dynamic; zero gravity keeps it in place until vehicle contact.
     return collision_patches.size()
 
 
