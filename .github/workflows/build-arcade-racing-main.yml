@@ -72,8 +72,8 @@ jobs:
           $ErrorActionPreference = "Stop"
           $commit = "$env:GITHUB_SHA"
           if ($commit -notmatch "^[0-9a-f]{40}$") { throw "GITHUB_SHA is not a full commit SHA." }
-          $content = "extends RefCounted`n`nconst COMMIT_SHA := '" + $commit + "'`n"
-          [System.IO.File]::WriteAllText("game/scripts/build_info.gd", $content, [System.Text.UTF8Encoding]::new($false))
+          $lines = @("extends RefCounted", "", "const COMMIT_SHA := '$commit'")
+          [System.IO.File]::WriteAllLines("game/scripts/build_info.gd", $lines, [System.Text.UTF8Encoding]::new($false))
       - name: Download Godot 4.8 Windows editor
         shell: pwsh
         run: |
