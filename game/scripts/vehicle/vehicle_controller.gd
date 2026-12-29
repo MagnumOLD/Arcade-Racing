@@ -175,13 +175,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         var previous_compression_velocity: float = float(wheel["suspension_compression_velocity"])
         var had_suspension_sample: bool = bool(wheel["suspension_velocity_initialized"])
         var mount_local: Vector3 = anchor_local + Vector3.UP * config.suspension_rest_length
-        if config.vehicle_id == &"rx7_fd3s":
-            # A small forward arc models the RX-7 control-arm path under compression.
-            var compression_ratio := clampf(previous_compression / config.suspension_travel, 0.0, 1.0)
-            if bool(wheel["is_front"]):
-                mount_local.z -= 0.015 * sin(PI * compression_ratio)
-            else:
-                mount_local.z += 0.02 * compression_ratio
         var mount_world: Vector3 = state.transform * mount_local
         var ray_origin: Vector3 = mount_world
         var ray_end: Vector3 = mount_world - up * (config.suspension_rest_length + config.suspension_travel + config.wheel_radius)
@@ -543,6 +536,12 @@ func _attach_rx7_wheel_components() -> void:
     # Wheel rims and brake rotors rotate with the hub. Brake calipers are
     # attached separately to the steering pivot and must not spin.
     # Entity87-Entity90 are body/arch pieces and remain on VehicleModel.
+    # Expand the inner arch liners slightly to preserve clearance through full bump.
+    for arch_name in ["Entity87", "Entity88", "Entity89", "Entity90"]:
+        var arch_mesh := _model_root.find_child(arch_name, true, false) as MeshInstance3D
+        if arch_mesh != null:
+            arch_mesh.scale = Vector3(arch_mesh.scale.x, arch_mesh.scale.y * 1.05, arch_mesh.scale.z * 1.05)
+
     var wheel_parts := {
         "t01": ["Entity94", "Entity93", "Entity92", "Entity95"],
         "t02": ["Entity100", "Entity99", "Entity98", "Entity101"],
