@@ -147,8 +147,8 @@ func _run_test() -> void:
                 if tangent.length_squared() < 0.5:
                     tangent = Vector3.FORWARD
                 vehicle.linear_velocity = tangent * 8.0
-                var tangent_samples: Array[Vector3] = [tangent * 8.0]
-                tangential_sign.call("receive_vehicle_impact", vehicle, normal, tangent_samples)
+                var tangent_velocity := tangent * 8.0
+                tangential_sign.call("receive_vehicle_impact", vehicle, normal, tangent_velocity)
                 if not tangential_sign.freeze:
                     _failures.append("A tangential 8 m/s scrape incorrectly activated a road sign.")
 
@@ -237,8 +237,8 @@ func _test_vehicle_physical_collision(
     vehicle.angular_velocity = Vector3.ZERO
     vehicle.freeze = false
     vehicle.linear_velocity = -direction * impact_speed
-    vehicle.recent_linear_velocity_samples.clear()
-    vehicle.recent_linear_velocity_samples.append(-direction * impact_speed)
+    vehicle.last_significant_velocity = -direction * impact_speed
+    vehicle.last_significant_velocity_age = 0.0
     vehicle.sleeping = false
 
     for _frame in range(16):
@@ -252,7 +252,7 @@ func _test_vehicle_physical_collision(
             contacts.append(body.name)
         _failures.append(
             "Actual vehicle did not activate " + prop.name
-            + "; pre_collision_velocity=" + str(vehicle.recent_linear_velocity_samples)
+            + "; pre_collision_velocity=" + str(vehicle.last_significant_velocity)
             + "; vehicle_velocity=" + str(vehicle.linear_velocity)
             + "; contacts=" + str(contacts)
         )

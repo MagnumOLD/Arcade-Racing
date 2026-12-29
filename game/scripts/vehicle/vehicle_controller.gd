@@ -12,7 +12,8 @@ var current_gear: int = 1
 var is_reversing: bool = false
 var _reverse_latched: bool = false
 var speed_mps: float = 0.0
-var recent_linear_velocity_samples: Array[Vector3] = []
+var last_significant_velocity: Vector3 = Vector3.ZERO
+var last_significant_velocity_age: float = 0.0
 var body_slip_angle: float = 0.0
 var yaw_rate: float = 0.0
 var telemetry: Dictionary = {}
@@ -77,7 +78,7 @@ func _ready() -> void:
 
 func _on_body_entered(body: Node) -> void:
     if body.has_method("receive_vehicle_impact"):
-        body.call("receive_vehicle_impact", self, Vector3.ZERO, recent_linear_velocity_samples)
+        body.call("receive_vehicle_impact", self, Vector3.ZERO, last_significant_velocity)
 
 
 func set_controls(throttle: float, brake: float, steering: float, handbrake: float) -> void:
@@ -119,9 +120,13 @@ func _physics_process(delta: float) -> void:
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
-    recent_linear_velocity_samples.append(state.linear_velocity)
-    if recent_linear_velocity_samples.size() > 8:
-        recent_linear_velocity_samples.pop_front()
+    if state.linear_velocity.length() >= 1.5:
+        last_significant_velocity = state.linear_velocity
+        last_significant_velocity_age = 0.0
+    else:
+        last_significant_velocity_age += state.step
+        if last_significant_velocity_age > 0.15:
+            last_significant_velocity = state.linear_velocity
     if config == null or _wheel_states.is_empty():
         return
 
