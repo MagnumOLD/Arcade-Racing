@@ -494,6 +494,9 @@ func _create_prop(
 
 func _create_collision_patches(prop: RigidBody3D, triangles: Array, center: Vector3) -> Array[Dictionary]:
     var generated_patches: Array[Dictionary] = []
+    var surface_thickness := COLLISION_SURFACE_THICKNESS
+    if StringName(prop.get("prop_kind")) == &"fence":
+        surface_thickness = 0.025
     var patch_groups := _partition_collision_triangles(triangles)
     var patch_index := 0
 
@@ -519,7 +522,7 @@ func _create_collision_patches(prop: RigidBody3D, triangles: Array, center: Vect
             for world_point in world_points:
                 var local_point: Vector3 = world_point - center
                 for side in [-1.0, 1.0]:
-                    var expanded_point := local_point + normal * COLLISION_SURFACE_THICKNESS * float(side)
+                    var expanded_point := local_point + normal * surface_thickness * float(side)
                     var key := Vector3i(
                         roundi(expanded_point.x * POSITION_QUANTIZATION),
                         roundi(expanded_point.y * POSITION_QUANTIZATION),
