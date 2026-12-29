@@ -21,6 +21,7 @@ func _run_test() -> void:
         "res://game/resources/vehicles/rx7_fd3s.tres",
         "res://assets/vehicles/mazda_rx7/RX7.glb"
     )
+    var rx7_anti_roll_disabled_report := await _run_rx7_cornering_variant(true)
     var rx7_airborne_report := await _run_rx7_airborne_test()
     ground.queue_free()
     await process_frame
@@ -28,12 +29,19 @@ func _run_test() -> void:
     var canyon_report := await _run_canyon_spawn_test()
     var combined_report := {
         "rx7_flat_ground": rx7_report,
+        "rx7_anti_roll_disabled_cornering": rx7_anti_roll_disabled_report,
         "rx7_airborne": rx7_airborne_report,
         "rx7_canyon_spawn": canyon_report,
     }
     print("VEHICLE_PHYSICS_SMOKE_TEST=" + JSON.stringify(combined_report))
 
     _validate_vehicle_report("RX-7", rx7_report, failures)
+    if float(rx7_report.get("cornering_start_speed_kmh", 0.0)) < 75.0:
+        failures.append("RX-7 baseline cornering diagnostic did not reach high speed.")
+    if float(rx7_anti_roll_disabled_report.get("cornering_start_speed_kmh", 0.0)) < 75.0:
+        failures.append("RX-7 anti-roll-disabled cornering diagnostic did not reach high speed.")
+    if float(rx7_anti_roll_disabled_report.get("cornering_peak_anti_roll_force_n", INF)) > 0.01:
+        failures.append("RX-7 anti-roll-disabled diagnostic still applied anti-roll force.")
     if int(rx7_airborne_report.get("wheel_contacts", -1)) != 0:
         failures.append("RX-7 airborne test unexpectedly retained wheel contact.")
     if float(rx7_airborne_report.get("max_angular_speed_rad_s", INF)) > 0.02:
@@ -279,6 +287,69 @@ func _run_flat_vehicle_test(
     await process_frame
     return report
 
+
+
+func _run_rx7_cornering_variant(disable_anti_roll: bool) -> Dictionary:
+    var base_config := load("res://game/resources/vehicles/rx7_fd3s.tres") as VehicleConfig
+    var model := load("res://assets/vehicles/mazda_rx7/RX7.glb") as PackedScene
+    if base_config == null or model == null:
+        return {"error": "RX-7 cornering diagnostic config or model missing"}
+    var variant_config := base_config.duplicate(true) as VehicleConfig
+    if disable_anti_roll:
+        variant_config.front_anti_roll_stiffness_n_m = 0.0
+        variant_config.rear_anti_roll_stiffness_n_m = 0.0
+
+    var vehicle := VehicleController.new()
+    vehicle.name = "RX7_AntiRollDisabledDiagnostic" if disable_anti_roll else "RX7_CorneringDiagnostic"
+    vehicle.config = variant_config
+    vehicle.model_scene = model
+    vehicle.input_enabled = false
+    vehicle.position = Vector3(0.0, 2.0, 0.0)
+    _test_root.add_child(vehicle)
+
+    for _frame in range(240):
+        await physics_frame
+    vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
+    for _frame in range(1200):
+        await physics_frame
+
+    var start := vehicle.get_telemetry()
+    var start_speed_kmh := float(start.get("speed_kmh", 0.0))
+    var peak_vertical_speed_mps := absf(vehicle.linear_velocity.y)
+    var peak_angular_speed_rad_s := vehicle.angular_velocity.length()
+    var peak_suspension_velocity_mps := 0.0
+    var peak_anti_roll_force_n := 0.0
+    var min_contacts := 4
+    vehicle.set_controls(0.35, 0.0, 0.65, 0.0)
+    for _frame in range(240):
+        await physics_frame
+        var sample := vehicle.get_telemetry()
+        peak_vertical_speed_mps = maxf(peak_vertical_speed_mps, absf(vehicle.linear_velocity.y))
+        peak_angular_speed_rad_s = maxf(peak_angular_speed_rad_s, vehicle.angular_velocity.length())
+        peak_suspension_velocity_mps = maxf(
+            peak_suspension_velocity_mps,
+            _max_abs_float_array(sample.get("wheel_suspension_compression_velocities_mps", []))
+        )
+        peak_anti_roll_force_n = maxf(
+            peak_anti_roll_force_n,
+            _max_abs_float_array(sample.get("wheel_anti_roll_forces_n", []))
+        )
+        min_contacts = mini(min_contacts, int(sample.get("wheel_contacts", 0)))
+
+    var finish := vehicle.get_telemetry()
+    var report := {
+        "anti_roll_disabled": disable_anti_roll,
+        "cornering_start_speed_kmh": start_speed_kmh,
+        "cornering_end_speed_kmh": float(finish.get("speed_kmh", 0.0)),
+        "cornering_peak_vertical_speed_mps": peak_vertical_speed_mps,
+        "cornering_peak_angular_speed_rad_s": peak_angular_speed_rad_s,
+        "cornering_peak_suspension_velocity_mps": peak_suspension_velocity_mps,
+        "cornering_peak_anti_roll_force_n": peak_anti_roll_force_n,
+        "cornering_min_contacts": min_contacts,
+    }
+    vehicle.queue_free()
+    await process_frame
+    return report
 
 
 func _inspect_rx7_wheel_assembly(vehicle: VehicleController) -> Dictionary:
