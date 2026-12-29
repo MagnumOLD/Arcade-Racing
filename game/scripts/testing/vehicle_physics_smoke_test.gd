@@ -703,7 +703,8 @@ func _get_average_contact_normal(details: Array) -> Vector3:
     for detail in details:
         if not detail is Dictionary or not bool(detail.get("contact", false)):
             continue
-        normal_sum += Vector3(detail.get("contact_normal", Vector3.UP)).normalized()
+        var contact_normal: Vector3 = detail.get("contact_normal", Vector3.UP)
+        normal_sum += contact_normal.normalized()
         contact_count += 1
     return normal_sum.normalized() if contact_count > 0 and normal_sum.length_squared() > 0.001 else Vector3.UP
 
