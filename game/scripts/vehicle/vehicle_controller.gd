@@ -525,6 +525,9 @@ func _setup_wheel_visuals() -> void:
         _attach_rx7_brake_caliper(wheel_name, steer_pivot)
 
         var anchor_local: Vector3 = to_local(steer_pivot.global_position)
+        if config.vehicle_id == &"rx7_fd3s":
+            # The imported RX-7 wheel pivots sit slightly rearward of the arch centers.
+            anchor_local.z -= 0.02
         var is_front: bool = config.front_wheel_names.has(wheel_name)
         var is_driven: bool = config.driven_wheel_names.has(wheel_name)
         _append_wheel_state(wheel_name, anchor_local, is_front, is_driven, steer_pivot, spin_pivot)
