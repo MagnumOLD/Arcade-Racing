@@ -171,7 +171,14 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     for index in range(_wheel_states.size()):
         var wheel: Dictionary = _wheel_states[index]
         var anchor_local: Vector3 = wheel["anchor_local"]
+        var previous_compression: float = float(wheel["compression"])
+        var previous_compression_velocity: float = float(wheel["suspension_compression_velocity"])
+        var had_suspension_sample: bool = bool(wheel["suspension_velocity_initialized"])
         var mount_local: Vector3 = anchor_local + Vector3.UP * config.suspension_rest_length
+        if config.vehicle_id == &"rx7_fd3s":
+            # A small forward arc models the RX-7 control-arm path under compression.
+            var compression_ratio := clampf(previous_compression / config.suspension_travel, 0.0, 1.0)
+            mount_local.z -= 0.01 * compression_ratio
         var mount_world: Vector3 = state.transform * mount_local
         var ray_origin: Vector3 = mount_world
         var ray_end: Vector3 = mount_world - up * (config.suspension_rest_length + config.suspension_travel + config.wheel_radius)
@@ -179,10 +186,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         query.from = ray_origin
         query.to = ray_end
         var hit: Dictionary = space_state.intersect_ray(query)
-
-        var previous_compression: float = float(wheel["compression"])
-        var previous_compression_velocity: float = float(wheel["suspension_compression_velocity"])
-        var had_suspension_sample: bool = bool(wheel["suspension_velocity_initialized"])
         wheel["contact"] = not hit.is_empty()
         wheel["normal_load"] = 0.0
         wheel["anti_roll_force"] = 0.0
@@ -525,9 +528,6 @@ func _setup_wheel_visuals() -> void:
         _attach_rx7_brake_caliper(wheel_name, steer_pivot)
 
         var anchor_local: Vector3 = to_local(steer_pivot.global_position)
-        if config.vehicle_id == &"rx7_fd3s":
-            # The imported RX-7 wheel pivots sit slightly rearward of the arch centers.
-            anchor_local.z -= 0.02
         var is_front: bool = config.front_wheel_names.has(wheel_name)
         var is_driven: bool = config.driven_wheel_names.has(wheel_name)
         _append_wheel_state(wheel_name, anchor_local, is_front, is_driven, steer_pivot, spin_pivot)
