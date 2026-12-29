@@ -615,7 +615,6 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
                 var arch_local: Transform3D = arch_local_transforms[arch_key]
                 proxy.global_transform = vehicle.global_transform * arch_local
             await physics_frame
-            var scenario_up: Vector3 = vehicle.global_basis.y.normalized()
             var anchor_world: Vector3 = vehicle.global_transform * anchor_local
             var scenario_offset: Vector3 = scenario["offset"]
             var world_offset: Vector3 = vehicle.global_basis * scenario_offset
