@@ -408,9 +408,9 @@ func _test_physical_collision_probe(prop: RigidBody3D, impact_speed: float) -> v
     probe.contact_monitor = true
     probe.max_contacts_reported = 8
     var probe_shape := CollisionShape3D.new()
-    var box_shape := BoxShape3D.new()
-    box_shape.size = Vector3(1.8, 1.2, 3.8)
-    probe_shape.shape = box_shape
+    var sphere_shape := SphereShape3D.new()
+    sphere_shape.radius = 0.4
+    probe_shape.shape = sphere_shape
     probe.add_child(probe_shape)
     probe.body_entered.connect(func(body: Node3D) -> void:
         if body == prop:
@@ -418,18 +418,26 @@ func _test_physical_collision_probe(prop: RigidBody3D, impact_speed: float) -> v
     )
     prop.get_parent().add_child(probe)
 
-    var basis := Basis.looking_at(-direction, Vector3.UP)
-    probe.global_transform = Transform3D(basis, target_center + direction * 3.0)
+    probe.global_position = target_center + direction * 0.8
     probe.linear_velocity = -direction * impact_speed
     probe.sleeping = false
 
-    for _frame in range(16):
+    for _frame in range(12):
         await physics_frame
         if not prop.freeze:
             break
 
     if prop.freeze:
-        _failures.append("A physical body collision did not activate " + prop.name)
+        var contacts: Array[String] = []
+        for body in probe.get_colliding_bodies():
+            contacts.append(body.name)
+        _failures.append(
+            "A physical body collision did not activate " + prop.name
+            + "; probe_velocity=" + str(probe.linear_velocity)
+            + "; contacts=" + str(contacts)
+            + "; prop_layer=" + str(prop.collision_layer)
+            + "; probe_mask=" + str(probe.collision_mask)
+        )
     elif prop.linear_velocity.length() < 0.5:
         _failures.append("A physical body collision did not launch " + prop.name)
 
