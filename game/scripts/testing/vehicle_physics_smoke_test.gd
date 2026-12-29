@@ -665,9 +665,9 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
                             var rest_info := space.get_rest_info(query)
                             if not rest_info.is_empty():
                                 scenario_contacts.append({
-                                    "point": rest_info.get("point", Vector3.ZERO),
-                                    "normal": rest_info.get("normal", Vector3.ZERO),
-                                    "tire_sample": tire_local_point,
+                                    "point": str(rest_info.get("point", Vector3.ZERO)),
+                                    "normal": str(rest_info.get("normal", Vector3.ZERO)),
+                                    "tire_sample": str(tire_local_point),
                                 })
             var scenario_key := wheel_name + "/" + String(scenario["name"])
             results[scenario_key] = hit_samples
