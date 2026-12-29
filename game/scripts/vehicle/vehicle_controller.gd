@@ -489,6 +489,7 @@ func _create_chassis_collision() -> void:
 
 func _setup_wheel_visuals() -> void:
     wheel_visuals_found = 0
+    _attach_rx7_wheel_components()
     for wheel_name in config.wheel_names:
         var wheel_node := _model_root.find_child(wheel_name, true, false) as Node3D
         if wheel_node == null:
@@ -515,6 +516,35 @@ func _setup_wheel_visuals() -> void:
         var is_front: bool = config.front_wheel_names.has(wheel_name)
         var is_driven: bool = config.driven_wheel_names.has(wheel_name)
         _append_wheel_state(wheel_name, anchor_local, is_front, is_driven, steer_pivot, spin_pivot)
+
+
+func _attach_rx7_wheel_components() -> void:
+    if config.vehicle_id != &"rx7_fd3s" or _model_root == null:
+        return
+
+    # The source RX-7 GLB exports the tyre, rim and wheel-detail meshes as
+    # separate root nodes. Attach each wheel's six companion meshes to its
+    # original t01-t04 pivot while preserving their assembled world transforms.
+    var wheel_parts := {
+        "t01": ["Entity94", "Entity93", "Entity92", "Entity87", "Entity96", "Entity95"],
+        "t02": ["Entity100", "Entity99", "Entity98", "Entity88", "Entity102", "Entity101"],
+        "t03": ["Entity106", "Entity105", "Entity104", "Entity89", "Entity108", "Entity107"],
+        "t04": ["Entity112", "Entity111", "Entity110", "Entity90", "Entity114", "Entity113"],
+    }
+
+    for wheel_name in wheel_parts:
+        var wheel_root := _model_root.find_child(wheel_name, true, false) as Node3D
+        if wheel_root == null:
+            push_warning("RX-7 wheel assembly is missing its pivot: " + wheel_name)
+            continue
+        for part_name in wheel_parts[wheel_name]:
+            var part := _model_root.find_child(part_name, true, false) as Node3D
+            if part == null:
+                push_warning("RX-7 wheel assembly is missing mesh: " + part_name)
+                continue
+            if part == wheel_root or wheel_root.is_ancestor_of(part):
+                continue
+            part.reparent(wheel_root, true)
 
 
 func _setup_fallback_wheels() -> void:
