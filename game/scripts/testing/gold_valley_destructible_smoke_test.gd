@@ -182,22 +182,59 @@ func _test_physical_impact(
         _failures.append("Prop collision mask does not include the vehicle: " + prop.name)
         return
 
+    var target_shape: CollisionShape3D
+    for child in prop.get_children():
+        if child is CollisionShape3D and (child as CollisionShape3D).shape is ConvexPolygonShape3D:
+            target_shape = child as CollisionShape3D
+            break
+    if target_shape == null:
+        _failures.append("No convex physical collision patch found for " + prop.name)
+        return
+
+    var points := (target_shape.shape as ConvexPolygonShape3D).get_points()
+    if points.is_empty():
+        _failures.append("The physical collision patch is empty: " + prop.name)
+        return
+
+    var minimum := Vector3(INF, INF, INF)
+    var maximum := Vector3(-INF, -INF, -INF)
+    for point in points:
+        minimum = minimum.min(point)
+        maximum = maximum.max(point)
+    var patch_size := maximum - minimum
+    var use_x_axis := patch_size.x <= patch_size.z
+    var direction := Vector3.RIGHT if use_x_axis else Vector3.FORWARD
+    var prop_half_extent := patch_size.x * 0.5 if use_x_axis else patch_size.z * 0.5
+    var vehicle_half_extent := vehicle.config.collision_size.z * 0.5
+    var patch_center := target_shape.position + (minimum + maximum) * 0.5
+    var target_center_world := prop.global_transform * patch_center
+    var vehicle_basis := Basis.looking_at(-direction, Vector3.UP)
+    var start_position := (
+        target_center_world
+        + direction * (prop_half_extent + vehicle_half_extent + 0.8)
+        - vehicle_basis * vehicle.config.collision_offset
+    )
+
     vehicle.freeze = true
-    vehicle.linear_velocity = Vector3(0.0, 0.0, -impact_speed)
+    vehicle.global_transform = Transform3D(vehicle_basis, start_position)
+    vehicle.linear_velocity = Vector3.ZERO
     vehicle.angular_velocity = Vector3.ZERO
     vehicle.freeze = false
     vehicle.sleeping = false
+    vehicle.linear_velocity = -direction * impact_speed
+
     prop.freeze = true
     prop.sleeping = true
 
-    # Exercise the same body-entered callback used by the physics engine.
-    vehicle.call("_on_body_entered", prop)
-    await physics_frame
+    for _frame in range(90):
+        await physics_frame
+        if not prop.freeze:
+            break
+
     if prop.freeze:
-        _failures.append("A physical vehicle hit did not activate " + prop.name)
-        return
-    if prop.linear_velocity.length() < 0.5:
-        _failures.append("A physical vehicle hit did not launch " + prop.name)
+        _failures.append("A real vehicle/prop physics collision did not activate " + prop.name)
+    elif prop.linear_velocity.length() < 0.5:
+        _failures.append("A real vehicle hit did not launch " + prop.name)
 
 
 func _mesh_triangles(mesh: Mesh) -> Array[PackedVector3Array]:
