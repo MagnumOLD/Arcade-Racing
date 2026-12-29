@@ -120,13 +120,13 @@ func _physics_process(delta: float) -> void:
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
-    if state.linear_velocity.length() >= 1.5:
+    var current_speed := state.linear_velocity.length()
+    var stored_speed := last_significant_velocity.length()
+    if last_significant_velocity_age > 0.15 or current_speed > stored_speed:
         last_significant_velocity = state.linear_velocity
         last_significant_velocity_age = 0.0
     else:
         last_significant_velocity_age += state.step
-        if last_significant_velocity_age > 0.15:
-            last_significant_velocity = state.linear_velocity
     if config == null or _wheel_states.is_empty():
         return
 
