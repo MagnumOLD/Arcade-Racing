@@ -30,7 +30,7 @@ func _on_impact_sensor_body_entered(body: Node3D) -> void:
         if not child is CollisionShape3D:
             continue
         var collision_shape := child as CollisionShape3D
-        if not collision_shape.shape is ConvexPolygonShape3D:
+        if collision_shape.disabled or not collision_shape.shape is ConvexPolygonShape3D:
             continue
         var points := (collision_shape.shape as ConvexPolygonShape3D).get_points()
         if points.is_empty():
