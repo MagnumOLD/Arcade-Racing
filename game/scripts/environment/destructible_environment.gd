@@ -469,9 +469,6 @@ func _create_prop(
     prop.name = "%s_%04d" % [String(kind), index]
     prop.set_script(PROP_SCRIPT)
     prop.set("prop_kind", kind)
-    prop.set("minimum_impact_speed_mps", 2.4 if kind == &"sign" else 1.8)
-    prop.set("impulse_scale", 1.0 if kind == &"sign" else 0.95)
-    prop.set("upward_impulse_scale", 0.11 if kind == &"sign" else 0.09)
     prop.mass = 0.6 if kind == &"sign" else 2.0
     prop.linear_damp = 0.04
     prop.angular_damp = 0.08
@@ -480,9 +477,6 @@ func _create_prop(
     # Frozen props behave as static collision bodies until the vehicle hits them.
     prop.collision_layer = 8
     prop.collision_mask = 5
-    prop.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
-    prop.freeze = true
-    prop.sleeping = true
     track_root.add_child(prop)
     prop.global_position = center
 
@@ -492,6 +486,8 @@ func _create_prop(
     prop.add_child(visual)
 
     var collision_patches := _create_collision_patches(prop, triangles, center)
+    # Keep a dynamic body asleep in its initial position until a real contact wakes it.
+    prop.sleeping = true
     return collision_patches.size()
 
 
