@@ -474,7 +474,7 @@ func _create_prop(
     prop.angular_damp = 0.08
     prop.can_sleep = true
     prop.continuous_cd = true
-    # Frozen props behave as static collision bodies until the vehicle hits them.
+    # Dynamic props sleep in place and wake on a real vehicle collision.
     prop.collision_layer = 8
     prop.collision_mask = 5
     track_root.add_child(prop)
