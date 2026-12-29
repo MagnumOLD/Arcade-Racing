@@ -369,7 +369,7 @@ func _on_vehicle_telemetry_updated(data: Dictionary) -> void:
         var wheel: Dictionary = details[wheel_index] if wheel_index < details.size() else {}
         for field in wheel_fields:
             var value: Variant = wheel.get(field, false if field == "contact" else 0.0)
-            row.append("1" if bool(value) else "0" if field == "contact" else "%.6f" % float(value))
+            row.append(("1" if bool(value) else "0") if field == "contact" else "%.6f" % float(value))
     _recording_file.store_line(",".join(row))
     _recording_sample_index += 1
     if _recording_sample_index % 120 == 0:
