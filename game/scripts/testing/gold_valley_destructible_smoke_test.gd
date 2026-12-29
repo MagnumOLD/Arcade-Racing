@@ -109,8 +109,8 @@ func _run_test() -> void:
             _failures.append("Sign mass is not 0.6 kg: " + sign_prop.name)
 
     for fence_prop in fences:
-        if absf(float(fence_prop.get("minimum_impact_speed_mps")) - 2.0) > 0.001:
-            _failures.append("Fence impact threshold is not 2.0 m/s: " + fence_prop.name)
+        if absf(float(fence_prop.get("minimum_impact_speed_mps")) - 1.8) > 0.001:
+            _failures.append("Fence impact threshold is not 1.8 m/s: " + fence_prop.name)
         if absf((fence_prop as RigidBody3D).mass - 2.0) > 0.001:
             _failures.append("Fence mass is not 2.0 kg: " + fence_prop.name)
 

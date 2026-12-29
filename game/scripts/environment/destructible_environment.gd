@@ -469,7 +469,7 @@ func _create_prop(
     prop.name = "%s_%04d" % [String(kind), index]
     prop.set_script(PROP_SCRIPT)
     prop.set("prop_kind", kind)
-    prop.set("minimum_impact_speed_mps", 2.4 if kind == &"sign" else 2.0)
+    prop.set("minimum_impact_speed_mps", 2.4 if kind == &"sign" else 1.8)
     prop.set("impulse_scale", 1.0 if kind == &"sign" else 0.95)
     prop.set("upward_impulse_scale", 0.11 if kind == &"sign" else 0.09)
     prop.mass = 0.6 if kind == &"sign" else 2.0
