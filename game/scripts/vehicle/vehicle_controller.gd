@@ -120,7 +120,7 @@ func _physics_process(delta: float) -> void:
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     recent_linear_velocity_samples.append(state.linear_velocity)
-    if recent_linear_velocity_samples.size() > 4:
+    if recent_linear_velocity_samples.size() > 8:
         recent_linear_velocity_samples.pop_front()
     if config == null or _wheel_states.is_empty():
         return
