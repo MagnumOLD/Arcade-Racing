@@ -255,6 +255,10 @@ func _test_vehicle_physical_collision(
             + "; pre_collision_velocity=" + str(vehicle.last_significant_velocity)
             + "; vehicle_velocity=" + str(vehicle.linear_velocity)
             + "; contacts=" + str(contacts)
+            + "; prop_callbacks=" + str(prop.impact_callback_count)
+            + "; impact_speed=" + str(prop.last_impact_speed_mps)
+            + "; impact_normal=" + str(prop.last_impact_normal)
+            + "; impact_velocity=" + str(prop.last_impact_velocity)
         )
     else:
         if prop.linear_velocity.length() < 0.5:

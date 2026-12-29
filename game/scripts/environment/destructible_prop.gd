@@ -6,6 +6,10 @@ extends RigidBody3D
 @export var upward_impulse_scale: float = 0.11
 
 var _has_been_hit: bool = false
+var impact_callback_count: int = 0
+var last_impact_speed_mps: float = 0.0
+var last_impact_normal: Vector3 = Vector3.ZERO
+var last_impact_velocity: Vector3 = Vector3.ZERO
 
 
 func receive_vehicle_impact(
@@ -18,6 +22,7 @@ func receive_vehicle_impact(
     if not vehicle is RigidBody3D:
         return
 
+    impact_callback_count += 1
     var vehicle_body := vehicle as RigidBody3D
     var toward_prop := global_position - vehicle_body.global_position
     toward_prop.y = 0.0
@@ -40,6 +45,9 @@ func receive_vehicle_impact(
         impact_velocity = vehicle_body.linear_velocity
     var relative_velocity := impact_velocity - linear_velocity
     var impact_speed := absf(relative_velocity.dot(normal))
+    last_impact_speed_mps = impact_speed
+    last_impact_normal = normal
+    last_impact_velocity = impact_velocity
     if impact_speed < minimum_impact_speed_mps:
         return
 
