@@ -68,63 +68,12 @@ jobs:
         uses: actions/checkout@v4
       - name: Embed exact Git commit in game menu
         shell: pwsh
+        env:
+          BUILD_COMMIT_SHA: ${{ github.sha }}
         run: |
           $ErrorActionPreference = "Stop"
-          $commit = "$env:GITHUB_SHA"
-          if ($commit -notmatch "^[0-9a-f]{40}$") { throw "GITHUB_SHA is not a full commit SHA." }
-          $lines = @("extends RefCounted", "", "const COMMIT_SHA := '$commit'")
-          [System.IO.File]::WriteAllLines("game/scripts/build_info.gd", $lines, [System.Text.UTF8Encoding]::new($false))
-      - name: Download Godot 4.8 Windows editor
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip" -OutFile "$env:TEMP/godot-windows.zip"
-          Expand-Archive -Path "$env:TEMP/godot-windows.zip" -DestinationPath "$env:TEMP/godot-windows" -Force
-          $godot = Get-ChildItem "$env:TEMP/godot-windows" -Filter "Godot_v4.8-stable_win64.exe" -Recurse | Select-Object -First 1
-          if ($null -eq $godot) { throw "Godot 4.8 Windows executable was not found." }
-          "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
-      - name: Install Windows export template
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -OutFile "$env:TEMP\godot-export-templates.tpz"
-          Expand-Archive -Path "$env:TEMP\godot-export-templates.tpz" -DestinationPath "$env:TEMP\godot-export-templates" -Force
-          $template = Get-ChildItem "$env:TEMP\godot-export-templates" -Filter "windows_release_x86_64.exe" -Recurse | Select-Object -First 1
-          if ($null -eq $template) { throw "Windows x86_64 release export template was not found." }
-          $templateDirectory = Join-Path $env:APPDATA "Godot\export_templates\4.8.stable"
-          New-Item -ItemType Directory -Force -Path $templateDirectory | Out-Null
-          Copy-Item $template.FullName (Join-Path $templateDirectory "windows_release_x86_64.exe") -Force
-      - name: Import resources and export Windows release
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          New-Item -ItemType Directory -Force -Path "reports", "build" | Out-Null
-          $import = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--editor", "--path", ".", "--import") -WorkingDirectory (Get-Location).Path -Wait -PassThru -NoNewWindow -RedirectStandardOutput "reports/windows-import.stdout.log" -RedirectStandardError "reports/windows-import.stderr.log"
-          if ($import.ExitCode -ne 0) { throw "Godot Windows import failed with exit code $($import.ExitCode)." }
-          $export = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--path", ".", "--export-release", '"Windows Desktop"', '"build/Arcade Racing.exe"') -WorkingDirectory (Get-Location).Path -Wait -PassThru -NoNewWindow -RedirectStandardOutput "reports/windows-export.stdout.log" -RedirectStandardError "reports/windows-export.stderr.log"
-          if ($export.ExitCode -ne 0) { throw "Godot Windows export failed with exit code $($export.ExitCode)." }
-          if (-not (Test-Path "build/Arcade Racing.exe")) { throw "Windows executable was not created." }
-      - name: Test exported game menu-to-race startup
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          $runtime = Start-Process -FilePath (Join-Path (Get-Location).Path "build/Arcade Racing.exe") -ArgumentList @("--headless", "--", "--arcade-self-test") -WorkingDirectory (Get-Location).Path -Wait -PassThru -NoNewWindow -RedirectStandardOutput "reports/windows-runtime-self-test.stdout.log" -RedirectStandardError "reports/windows-runtime-self-test.stderr.log"
-          if ($runtime.ExitCode -ne 0) { throw "Exported game runtime self-test failed with exit code $($runtime.ExitCode)." }
-          $runtimeLog = Get-Content "reports/windows-runtime-self-test.stdout.log" -Raw
-          if ($runtimeLog -notmatch "ARCADE_RACING_EXPORTED_RUNTIME_SELF_TEST_RESULT=PASS") { throw "Exported game runtime self-test did not report PASS." }
-      - name: Upload Windows x64 build and runtime logs
-        uses: actions/upload-artifact@v4
-        with:
-          name: arcade-racing-windows-x64
-          path: |
-            build/Arcade Racing.exe
-            reports/windows-runtime-self-test.stdout.log
-            reports/windows-runtime-self-test.stderr.log
-          if-no-files-found: error
-          retention-days: 14
-) { throw "GITHUB_SHA is not a full commit SHA." }
-          $content = "extends RefCounted`n`nconst COMMIT_SHA := `"$commit`"`n"
-          [System.IO.File]::WriteAllText("game/scripts/build_info.gd", $content, [System.Text.UTF8Encoding]::new($false))
+          $lines = @("extends RefCounted", "", "const COMMIT_SHA := '$env:BUILD_COMMIT_SHA'")
+          [System.IO.File]::WriteAllLines("game/scripts/build_info.gd", $lines)
       - name: Download Godot 4.8 Windows editor
         shell: pwsh
         run: |
