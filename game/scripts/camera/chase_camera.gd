@@ -14,6 +14,7 @@ var _has_previous_forward_speed: bool = false
 
 
 func _ready() -> void:
+    physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     camera = Camera3D.new()
     camera.name = "ChaseCamera"
     camera.current = true
