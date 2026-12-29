@@ -1,0 +1,103 @@
+name: Build destructible collision fix — Windows portable
+
+on:
+  push:
+    branches:
+      - fix/restore-destructible-prop-collisions
+    paths:
+      - ".github/workflows/build-destructibles-portable.yml"
+      - "game/**"
+      - "GoldValleyRun/**"
+      - "assets/**"
+      - "project.godot"
+      - "export_presets.cfg"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: destructibles-portable-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout approved fix branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/restore-destructible-prop-collisions
+
+      - name: Download Godot 4.8 and export templates
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $base = "https://github.com/godotengine/godot/releases/download/4.8-stable"
+          Invoke-WebRequest "$base/Godot_v4.8-stable_win64.exe.zip" -OutFile "$env:TEMP/godot.zip"
+          Invoke-WebRequest "$base/Godot_v4.8-stable_export_templates.tpz" -OutFile "$env:TEMP/templates.tpz"
+          Expand-Archive "$env:TEMP/godot.zip" "$env:TEMP/godot" -Force
+          Expand-Archive "$env:TEMP/templates.tpz" "$env:TEMP/templates" -Force
+          $godot = Get-ChildItem "$env:TEMP/godot" -Filter "Godot_v4.8-stable_win64.exe" -Recurse | Select-Object -First 1
+          if (-not $godot) { throw "Godot 4.8 executable not found." }
+          $template = Get-ChildItem "$env:TEMP/templates" -Filter "windows_release_x86_64.exe" -Recurse | Select-Object -First 1
+          if (-not $template) { throw "Windows release export template not found." }
+          $templateDir = Join-Path $env:APPDATA "Godot\export_templates\4.8.stable"
+          New-Item -ItemType Directory -Force -Path $templateDir | Out-Null
+          Copy-Item $template.FullName (Join-Path $templateDir "windows_release_x86_64.exe") -Force
+          "GODOT_EXE=$($godot.FullName)" | Out-File $env:GITHUB_ENV -Append
+          & $godot.FullName --version
+
+      - name: Import project resources
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path reports, portable | Out-Null
+          $p = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--editor", "--path", ".", "--import") -Wait -PassThru -NoNewWindow -RedirectStandardOutput reports/import.log -RedirectStandardError reports/import-error.log
+          Get-Content reports/import.log -ErrorAction SilentlyContinue
+          Get-Content reports/import-error.log -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Godot import failed: $($p.ExitCode)" }
+
+      - name: Run destructible-object smoke test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $p = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--path", ".", "--script", "res://game/scripts/testing/gold_valley_destructible_smoke_test.gd") -Wait -PassThru -NoNewWindow -RedirectStandardOutput reports/destructibles-test.log -RedirectStandardError reports/destructibles-test-error.log
+          Get-Content reports/destructibles-test.log -ErrorAction SilentlyContinue
+          Get-Content reports/destructibles-test-error.log -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Destructible smoke test failed: $($p.ExitCode)" }
+          if (-not (Select-String -Path reports/destructibles-test.log -Pattern "GOLD_VALLEY_DESTRUCTIBLE_SMOKE_TEST_PASS" -Quiet)) { throw "Smoke test did not report PASS." }
+
+      - name: Export Windows portable executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $p = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--path", ".", "--export-release", '"Windows Desktop"', '"portable/Arcade Racing.exe"') -Wait -PassThru -NoNewWindow -RedirectStandardOutput reports/export.log -RedirectStandardError reports/export-error.log
+          Get-Content reports/export.log -ErrorAction SilentlyContinue
+          Get-Content reports/export-error.log -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Windows export failed: $($p.ExitCode)" }
+          if (-not (Test-Path "portable/Arcade Racing.exe")) { throw "Portable executable was not created." }
+          if ((Get-Item "portable/Arcade Racing.exe").Length -lt 10000000) { throw "Portable executable is unexpectedly small." }
+          @"
+          Arcade Racing — Windows Portable
+          Build branch: fix/restore-destructible-prop-collisions
+          The game data is embedded in Arcade Racing.exe.
+          Extract the ZIP and run Arcade Racing.exe.
+          "@ | Set-Content portable/README.txt -Encoding UTF8
+
+      - name: Upload portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-racing-destructibles-windows-portable
+          path: portable/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-racing-destructibles-build-logs
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14
