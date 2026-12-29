@@ -474,9 +474,7 @@ func _create_prop(
     prop.angular_damp = 0.08
     var prop_material := PhysicsMaterial.new()
     prop_material.friction = 0.0
-    prop_material.friction_combine_mode = PhysicsMaterial.COMBINE_MODE_MIN
     prop_material.bounce = 0.0
-    prop_material.bounce_combine_mode = PhysicsMaterial.COMBINE_MODE_MIN
     prop.physics_material_override = prop_material
     prop.can_sleep = true
     prop.continuous_cd = true
