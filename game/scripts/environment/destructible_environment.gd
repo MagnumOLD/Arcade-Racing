@@ -431,7 +431,7 @@ func _create_collision_patches(prop: RigidBody3D, triangles: Array, center: Vect
         for world_point in world_points:
             var local_point: Vector3 = world_point - center
             for side in [-1.0, 1.0]:
-                var expanded_point := local_point + normal * COLLISION_SURFACE_THICKNESS * side
+                var expanded_point: Vector3 = local_point + normal * COLLISION_SURFACE_THICKNESS * float(side)
                 var key := Vector3i(
                     roundi(expanded_point.x * POSITION_QUANTIZATION),
                     roundi(expanded_point.y * POSITION_QUANTIZATION),
