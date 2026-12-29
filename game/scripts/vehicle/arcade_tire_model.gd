@@ -6,7 +6,6 @@ static func evaluate(
     wheel_omega: float,
     wheel_radius: float,
     normal_load: float,
-    vehicle_mass: float,
     surface_friction: float,
     peak_friction: float,
     sliding_friction: float,
