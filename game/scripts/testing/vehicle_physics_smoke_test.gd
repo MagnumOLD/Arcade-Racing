@@ -16,6 +16,7 @@ func _run_test() -> void:
     _test_root.add_child(ground)
 
     var failures: Array[String] = []
+    var suspension_response_report := _run_suspension_response_test()
     var rx7_report := await _run_flat_vehicle_test(
         "RX-7",
         "res://game/resources/vehicles/rx7_fd3s.tres",
@@ -30,6 +31,7 @@ func _run_test() -> void:
     var canyon_report := await _run_canyon_spawn_test()
     var combined_report := {
         "rx7_flat_ground": rx7_report,
+        "rx7_suspension_response": suspension_response_report,
         "rx7_anti_roll_disabled_cornering": rx7_anti_roll_disabled_report,
         "rx7_airborne": rx7_airborne_report,
         "rx7_arch_clearance": rx7_arch_clearance_report,
@@ -38,6 +40,8 @@ func _run_test() -> void:
     print("VEHICLE_PHYSICS_SMOKE_TEST=" + JSON.stringify(combined_report))
 
     _validate_vehicle_report("RX-7", rx7_report, failures)
+    if not bool(suspension_response_report.get("valid", false)):
+        failures.append("RX-7 suspension force/stop response test failed: " + str(suspension_response_report.get("errors", [])))
     if float(rx7_report.get("cornering_start_speed_kmh", 0.0)) < 75.0:
         failures.append("RX-7 baseline cornering diagnostic did not reach high speed.")
     if float(rx7_anti_roll_disabled_report.get("cornering_start_speed_kmh", 0.0)) < 75.0:
@@ -86,6 +90,35 @@ func _run_test() -> void:
         quit(0)
 
 
+func _run_suspension_response_test() -> Dictionary:
+    var errors: Array[String] = []
+    var normal := VehicleController.calculate_suspension_response(0.05, 0.0, 42000.0, 5000.0, 4500.0, 0.10, 0.06, 0.85, 5.0, 5.0)
+    var bump_zone := VehicleController.calculate_suspension_response(0.095, 0.0, 42000.0, 5000.0, 4500.0, 0.10, 0.06, 0.85, 5.0, 5.0)
+    var full_compression := VehicleController.calculate_suspension_response(0.13, 0.0, 42000.0, 5000.0, 4500.0, 0.10, 0.06, 0.85, 5.0, 5.0)
+    var full_rebound := VehicleController.calculate_suspension_response(-0.08, 0.0, 42000.0, 5000.0, 4500.0, 0.10, 0.06, 0.85, 5.0, 5.0)
+    var damped_compression := VehicleController.calculate_suspension_response(0.05, 1.0, 42000.0, 5000.0, 4500.0, 0.10, 0.06, 0.85, 5.0, 5.0)
+    if absf(float(normal["compression"]) - 0.05) > 0.0001 or float(normal["bump_stop_force"]) > 0.01:
+        errors.append("Normal spring range did not remain free of bump-stop force.")
+    if float(bump_zone["bump_stop_force"]) <= 0.0:
+        errors.append("Bump stop did not add resistance inside its activation zone.")
+    if absf(float(full_compression["compression"]) - 0.10) > 0.0001 or float(full_compression["bump_stop_force"]) <= 0.0:
+        errors.append("Compression travel did not clamp at its independent limit with a working stop force.")
+    if absf(float(full_rebound["compression"]) + 0.06) > 0.0001 or float(full_rebound["rebound_stop_force"]) <= 0.0 or float(full_rebound["total_force"]) >= 0.0:
+        errors.append("Rebound travel did not clamp at its independent limit with a working opposing force.")
+    if float(damped_compression["damper_force"]) <= 0.0 or float(damped_compression["total_force"]) <= float(normal["total_force"]):
+        errors.append("Spring damping was not included in the suspension force response.")
+    return {
+        "valid": errors.is_empty(),
+        "errors": errors,
+        "normal_spring_force_n": float(normal["total_force"]),
+        "bump_stop_force_n": float(bump_zone["bump_stop_force"]),
+        "full_compression_m": float(full_compression["compression"]),
+        "full_rebound_m": float(full_rebound["compression"]),
+        "rebound_stop_force_n": float(full_rebound["rebound_stop_force"]),
+        "damper_force_n": float(damped_compression["damper_force"]),
+    }
+
+
 func _create_test_ground() -> StaticBody3D:
     var ground := StaticBody3D.new()
     ground.name = "TestGround"
@@ -125,6 +158,9 @@ func _run_flat_vehicle_test(
     var settled_vertical_speed_mps := absf(vehicle.linear_velocity.y)
     var settled_angular_speed_rad_s := vehicle.angular_velocity.length()
     var settled_max_suspension_velocity_mps := _max_abs_float_array(settled.get("wheel_suspension_compression_velocities_mps", []))
+    var max_static_compression_m := 0.0
+    for wheel_detail in settled.get("wheel_contact_details", []):
+        max_static_compression_m = maxf(max_static_compression_m, float(wheel_detail.get("raw_compression_m", 0.0)))
     var static_peak_vertical_speed_mps := settled_vertical_speed_mps
     var static_peak_angular_speed_rad_s := settled_angular_speed_rad_s
     var static_peak_suspension_velocity_mps := settled_max_suspension_velocity_mps
@@ -252,6 +288,8 @@ func _run_flat_vehicle_test(
         "settled_vertical_speed_mps": settled_vertical_speed_mps,
         "settled_angular_speed_rad_s": settled_angular_speed_rad_s,
         "settled_max_suspension_velocity_mps": settled_max_suspension_velocity_mps,
+        "max_static_compression_m": max_static_compression_m,
+        "bump_stop_start_m": config.suspension_compression_travel_m * config.bump_stop_start_ratio,
         "static_peak_vertical_speed_mps": static_peak_vertical_speed_mps,
         "static_peak_angular_speed_rad_s": static_peak_angular_speed_rad_s,
         "static_peak_suspension_velocity_mps": static_peak_suspension_velocity_mps,
@@ -615,10 +653,10 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
         var original_spin_basis := spin_pivot.basis
         var scenarios: Array[Dictionary] = [
             {"name": "rest", "offset": Vector3.ZERO, "steer": 0.0, "roll_deg": 0.0},
-            {"name": "full_compression", "offset": Vector3.UP * config.suspension_travel, "steer": 0.0, "roll_deg": 0.0},
-            {"name": "full_droop", "offset": Vector3.DOWN * config.suspension_travel, "steer": 0.0, "roll_deg": 0.0},
+            {"name": "full_compression", "offset": Vector3.UP * config.suspension_compression_travel_m, "steer": 0.0, "roll_deg": 0.0},
+            {"name": "full_droop", "offset": Vector3.DOWN * config.suspension_rebound_travel_m, "steer": 0.0, "roll_deg": 0.0},
         ]
-        for compression_m in [0.04, 0.08, 0.12, 0.16, 0.18]:
+        for compression_m in [0.025, 0.05, 0.075, 0.09, config.suspension_compression_travel_m]:
             scenarios.append({
                 "name": "compression_%.2f" % compression_m,
                 "offset": Vector3.UP * compression_m,
@@ -641,8 +679,8 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
         if bool(wheel["is_front"]):
             scenarios.append({"name": "steer_left", "offset": Vector3.ZERO, "steer": config.max_steer_angle_rad, "roll_deg": 0.0})
             scenarios.append({"name": "steer_right", "offset": Vector3.ZERO, "steer": -config.max_steer_angle_rad, "roll_deg": 0.0})
-            scenarios.append({"name": "full_compression_steer_left", "offset": Vector3.UP * config.suspension_travel, "steer": config.max_steer_angle_rad, "roll_deg": 0.0})
-            scenarios.append({"name": "full_compression_steer_right", "offset": Vector3.UP * config.suspension_travel, "steer": -config.max_steer_angle_rad, "roll_deg": 0.0})
+            scenarios.append({"name": "full_compression_steer_left", "offset": Vector3.UP * config.suspension_compression_travel_m, "steer": config.max_steer_angle_rad, "roll_deg": 0.0})
+            scenarios.append({"name": "full_compression_steer_right", "offset": Vector3.UP * config.suspension_compression_travel_m, "steer": -config.max_steer_angle_rad, "roll_deg": 0.0})
         for slope_degrees in [15.0, 30.0, 45.0]:
             for slope_sign in [-1.0, 1.0]:
                 # The corrected visual wheel center stays on the suspension axis;
@@ -656,13 +694,13 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
                 })
                 scenarios.append({
                     "name": "slope_%d_compressed_%s" % [int(slope_degrees), "left" if slope_sign < 0.0 else "right"],
-                    "offset": slope_offset + Vector3.UP * config.suspension_travel,
+                    "offset": slope_offset + Vector3.UP * config.suspension_compression_travel_m,
                     "steer": config.max_steer_angle_rad if bool(wheel["is_front"]) else 0.0,
                     "roll_deg": slope_degrees * slope_sign,
                 })
                 scenarios.append({
                     "name": "slope_%d_drooped_%s" % [int(slope_degrees), "left" if slope_sign < 0.0 else "right"],
-                    "offset": slope_offset + Vector3.DOWN * config.suspension_travel,
+                    "offset": slope_offset + Vector3.DOWN * config.suspension_rebound_travel_m,
                     "steer": 0.0,
                     "roll_deg": slope_degrees * slope_sign,
                 })
@@ -912,6 +950,8 @@ func _validate_vehicle_report(label: String, report: Dictionary, failures: Array
         failures.append(label + " chassis continued oscillating after the settling period.")
     if float(report.get("settled_max_suspension_velocity_mps", INF)) > 0.20:
         failures.append(label + " suspension compression velocity remained unstable after settling.")
+    if label == "RX-7" and float(report.get("max_static_compression_m", INF)) >= float(report.get("bump_stop_start_m", 0.0)):
+        failures.append(label + " static spring compression already reaches the bump-stop activation zone.")
     var accelerated_speed: float = float(report.get("acceleration_speed_kmh", 0.0))
     var braked_speed: float = float(report.get("braking_speed_kmh", 0.0))
     if accelerated_speed < 10.0:

@@ -4,6 +4,7 @@ extends RigidBody3D
 signal telemetry_updated(data: Dictionary)
 
 const ArcadeTireModel = preload("res://game/scripts/vehicle/arcade_tire_model.gd")
+const SUSPENSION_STOP_DETECTION_MARGIN_M: float = 0.15
 
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
@@ -155,27 +156,34 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     var driven_omega_sum := 0.0
     var driven_wheel_count := 0
 
-    # Four independent raycast suspension points. Godot integrates the rigid body;
-    # this controller contributes only spring and damper forces at each mount.
+    # Four independent raycast suspension points. RX-7 uses the bounded
+    # spring/stop model; other vehicles retain their existing suspension.
     for index in range(4):
         var wheel: Dictionary = _wheel_states[index]
         var anchor_local: Vector3 = wheel["anchor_local"]
         var previous_compression := float(wheel["compression"])
+        var previous_raw_compression := float(wheel["raw_compression"])
         var previous_compression_velocity := float(wheel["suspension_compression_velocity"])
         var had_suspension_sample := bool(wheel["suspension_velocity_initialized"])
+        var is_rx7 := config.vehicle_id == &"rx7_fd3s"
+        var rebound_travel := config.suspension_rebound_travel_m if is_rx7 else config.suspension_travel
         var mount_local := anchor_local + Vector3.UP * config.suspension_rest_length
         var mount_world: Vector3 = state.transform * mount_local
         var query: PhysicsRayQueryParameters3D = _wheel_queries[index]
         query.from = mount_world
-        query.to = mount_world - up * (
-            config.suspension_rest_length + config.suspension_travel + config.wheel_radius
-        )
+        var ray_length := config.suspension_rest_length + rebound_travel + config.wheel_radius
+        if is_rx7:
+            ray_length += SUSPENSION_STOP_DETECTION_MARGIN_M
+        query.to = mount_world - up * ray_length
         var hit := space_state.intersect_ray(query)
 
         wheel["contact"] = not hit.is_empty()
         wheel["normal_load"] = 0.0
         wheel["compression"] = 0.0
+        wheel["raw_compression"] = 0.0
         wheel["suspension_force"] = 0.0
+        wheel["bump_stop_force"] = 0.0
+        wheel["rebound_stop_force"] = 0.0
         wheel["suspension_compression_velocity"] = 0.0
         wheel["contact_point"] = Vector3.ZERO
         wheel["contact_normal"] = up
@@ -190,9 +198,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
         if hit.is_empty():
             wheel["suspension_velocity_initialized"] = false
-            wheel["visual_center_world"] = mount_world - up * (
-                config.suspension_rest_length + config.suspension_travel
-            )
+            wheel["visual_center_world"] = mount_world - up * (config.suspension_rest_length + rebound_travel)
             if bool(wheel["is_driven"]):
                 driven_omega_sum += float(wheel["omega"])
                 driven_wheel_count += 1
@@ -200,35 +206,58 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             continue
 
         var contact_point: Vector3 = hit["position"]
-        var contact_normal: Vector3 = hit["normal"]
-        contact_normal = contact_normal.normalized()
+        var contact_normal: Vector3 = hit["normal"].normalized()
         var suspension_length := mount_world.distance_to(contact_point) - config.wheel_radius
-        var compression := clampf(
-            config.suspension_rest_length - suspension_length,
-            0.0,
-            config.suspension_travel
-        )
+        var raw_compression := config.suspension_rest_length - suspension_length
         var compression_velocity := 0.0
-        if had_suspension_sample and dt > 0.0:
-            var raw_velocity := (compression - previous_compression) / dt
-            var alpha := clampf(dt / (0.025 + dt), 0.0, 1.0)
-            compression_velocity = lerpf(previous_compression_velocity, raw_velocity, alpha)
-
         var is_front: bool = bool(wheel["is_front"])
         var spring_rate := config.front_spring_stiffness_n_m if is_front else config.rear_spring_stiffness_n_m
-        var damper_rate := (
-            config.front_damper_compression_n_s_m if is_front else config.rear_damper_compression_n_s_m
-        ) if compression_velocity >= 0.0 else (
-            config.front_damper_rebound_n_s_m if is_front else config.rear_damper_rebound_n_s_m
-        )
-        var spring_force := maxf(0.0, spring_rate * compression + damper_rate * compression_velocity)
-        var maximum_force := config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * 2.2 / 4.0
-        spring_force = minf(spring_force, maximum_force)
-        var alignment := clampf(contact_normal.dot(up), 0.25, 1.0)
-        var normal_load := spring_force * alignment
+        var damper_compression := config.front_damper_compression_n_s_m if is_front else config.rear_damper_compression_n_s_m
+        var damper_rebound := config.front_damper_rebound_n_s_m if is_front else config.rear_damper_rebound_n_s_m
+        var compression: float = 0.0
+        var suspension_force: float = 0.0
+        var bump_stop_force: float = 0.0
+        var rebound_stop_force: float = 0.0
+        var visual_min_length: float
+        var visual_max_length: float
 
-        if spring_force > 0.0:
-            state.apply_force(up * spring_force, mount_world - state.transform.origin)
+        if is_rx7:
+            if had_suspension_sample and dt > 0.0:
+                var raw_velocity := (raw_compression - previous_raw_compression) / dt
+                var alpha := clampf(dt / (0.025 + dt), 0.0, 1.0)
+                compression_velocity = lerpf(previous_compression_velocity, raw_velocity, alpha)
+            var response := calculate_suspension_response(
+                raw_compression, compression_velocity, spring_rate,
+                damper_compression, damper_rebound,
+                config.suspension_compression_travel_m, config.suspension_rebound_travel_m,
+                config.bump_stop_start_ratio, config.bump_stop_stiffness_multiplier,
+                config.rebound_stop_stiffness_multiplier
+            )
+            compression = float(response["compression"])
+            bump_stop_force = float(response["bump_stop_force"])
+            rebound_stop_force = float(response["rebound_stop_force"])
+            suspension_force = float(response["total_force"])
+            visual_min_length = maxf(0.0, config.suspension_rest_length - config.suspension_compression_travel_m)
+            visual_max_length = config.suspension_rest_length + config.suspension_rebound_travel_m
+            var maximum_stop_force := config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * 6.0 / 4.0
+            suspension_force = clampf(suspension_force, -maximum_stop_force, maximum_stop_force)
+        else:
+            compression = clampf(raw_compression, 0.0, config.suspension_travel)
+            if had_suspension_sample and dt > 0.0:
+                var raw_velocity := (compression - previous_compression) / dt
+                var alpha := clampf(dt / (0.025 + dt), 0.0, 1.0)
+                compression_velocity = lerpf(previous_compression_velocity, raw_velocity, alpha)
+            var damper_rate := damper_compression if compression_velocity >= 0.0 else damper_rebound
+            suspension_force = maxf(0.0, spring_rate * compression + damper_rate * compression_velocity)
+            var maximum_force := config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * 2.2 / 4.0
+            suspension_force = minf(suspension_force, maximum_force)
+            visual_min_length = maxf(0.0, config.suspension_rest_length - config.suspension_travel)
+            visual_max_length = config.suspension_rest_length + config.suspension_travel
+
+        var alignment := clampf(contact_normal.dot(up), 0.25, 1.0)
+        var normal_load := maxf(0.0, suspension_force) * alignment
+        if absf(suspension_force) > 0.1:
+            state.apply_force(up * suspension_force, mount_world - state.transform.origin)
 
         var wheel_forward := forward
         if is_front:
@@ -239,11 +268,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         var contact_velocity := state.linear_velocity + state.angular_velocity.cross(contact_offset)
         var longitudinal_speed := contact_velocity.dot(wheel_forward)
         var lateral_speed := contact_velocity.dot(wheel_right)
-        var visual_length := clampf(
-            suspension_length,
-            maxf(0.0, config.suspension_rest_length - config.suspension_travel),
-            config.suspension_rest_length + config.suspension_travel
-        )
+        var visual_length := clampf(suspension_length, visual_min_length, visual_max_length)
 
         wheel["contact_point"] = contact_point
         wheel["contact_normal"] = contact_normal
@@ -251,9 +276,12 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         wheel["collider"] = hit.get("collider", null)
         wheel["normal_load"] = normal_load
         wheel["compression"] = compression
+        wheel["raw_compression"] = raw_compression
         wheel["suspension_compression_velocity"] = compression_velocity
         wheel["suspension_velocity_initialized"] = true
-        wheel["suspension_force"] = spring_force
+        wheel["suspension_force"] = suspension_force
+        wheel["bump_stop_force"] = bump_stop_force
+        wheel["rebound_stop_force"] = rebound_stop_force
         wheel["wheel_forward"] = wheel_forward
         wheel["wheel_right"] = wheel_right
         wheel["longitudinal_speed"] = longitudinal_speed
@@ -276,6 +304,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     var wheel_loads: Array[float] = []
     var suspension_velocities: Array[float] = []
     var suspension_forces: Array[float] = []
+    var bump_stop_forces: Array[float] = []
+    var rebound_stop_forces: Array[float] = []
     var anti_roll_forces: Array[float] = []
     var wheel_slips: Array[float] = []
     var wheel_long_slips: Array[float] = []
@@ -357,6 +387,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         wheel_loads.append(normal_load)
         suspension_velocities.append(float(wheel["suspension_compression_velocity"]))
         suspension_forces.append(float(wheel["suspension_force"]))
+        bump_stop_forces.append(float(wheel["bump_stop_force"]))
+        rebound_stop_forces.append(float(wheel["rebound_stop_force"]))
         anti_roll_forces.append(0.0)
         wheel_slips.append(absf(slip_angle))
         wheel_long_slips.append(absf(long_slip))
@@ -380,6 +412,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             "surface_friction": float(wheel.get("surface_friction", 1.0)),
             "contact": bool(wheel["contact"]),
             "compression_m": float(wheel["compression"]),
+            "raw_compression_m": float(wheel["raw_compression"]),
+            "bump_stop_force_n": float(wheel["bump_stop_force"]),
+            "rebound_stop_force_n": float(wheel["rebound_stop_force"]),
             "suspension_compression_velocity_mps": float(wheel["suspension_compression_velocity"]),
             "suspension_force_n": float(wheel["suspension_force"]),
             "normal_load_n": float(wheel["normal_load"]),
@@ -411,6 +446,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "wheel_loads": wheel_loads,
         "wheel_suspension_compression_velocities_mps": suspension_velocities,
         "wheel_suspension_forces_n": suspension_forces,
+        "wheel_bump_stop_forces_n": bump_stop_forces,
+        "wheel_rebound_stop_forces_n": rebound_stop_forces,
         "wheel_anti_roll_forces_n": anti_roll_forces,
         "wheel_slip_angles_deg": wheel_slips.map(func(value): return rad_to_deg(value)),
         "wheel_long_slip_ratios": wheel_long_slips,
@@ -429,6 +466,40 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "traction_control_scale": 1.0,
     }
     telemetry_updated.emit(telemetry)
+
+static func calculate_suspension_response(
+    raw_compression: float,
+    compression_velocity: float,
+    spring_rate: float,
+    damper_compression: float,
+    damper_rebound: float,
+    compression_travel: float,
+    rebound_travel: float,
+    bump_start_ratio: float,
+    bump_stop_multiplier: float,
+    rebound_stop_multiplier: float
+) -> Dictionary:
+    var compression_limit := maxf(compression_travel, 0.001)
+    var rebound_limit := maxf(rebound_travel, 0.001)
+    var compression := clampf(raw_compression, -rebound_limit, compression_limit)
+    var damper_rate := damper_compression if compression_velocity >= 0.0 else damper_rebound
+    var spring_force := maxf(0.0, spring_rate * maxf(compression, 0.0))
+    var damper_force := damper_rate * compression_velocity
+    var base_force := maxf(0.0, spring_force + damper_force)
+    var bump_start := compression_limit * clampf(bump_start_ratio, 0.0, 1.0)
+    var bump_overtravel := maxf(0.0, raw_compression - bump_start)
+    var rebound_overtravel := maxf(0.0, -raw_compression - rebound_limit)
+    var bump_stop_force := spring_rate * maxf(0.0, bump_stop_multiplier) * bump_overtravel
+    var rebound_stop_force := spring_rate * maxf(0.0, rebound_stop_multiplier) * rebound_overtravel
+    return {
+        "compression": compression,
+        "spring_force": spring_force,
+        "damper_force": damper_force,
+        "bump_stop_force": bump_stop_force,
+        "rebound_stop_force": rebound_stop_force,
+        "total_force": base_force + bump_stop_force - rebound_stop_force,
+    }
+
 
 func _create_chassis_collision() -> void:
     var collision := CollisionShape3D.new()
@@ -572,15 +643,18 @@ func _append_wheel_state(
         "contact": false,
         "normal_load": 0.0,
         "compression": 0.0,
+        "raw_compression": 0.0,
         "suspension_compression_velocity": 0.0,
         "suspension_velocity_initialized": false,
         "suspension_force": 0.0,
+        "bump_stop_force": 0.0,
+        "rebound_stop_force": 0.0,
         "anti_roll_force": 0.0,
         "long_slip": 0.0,
         "slip_angle": 0.0,
         "contact_point": Vector3.ZERO,
         "contact_normal": Vector3.UP,
-        "visual_center_world": to_global(anchor_local - Vector3.UP * config.suspension_travel),
+        "visual_center_world": to_global(anchor_local - Vector3.UP * (config.suspension_rebound_travel_m if config.vehicle_id == &"rx7_fd3s" else config.suspension_travel)),
         "contact_offset": Vector3.ZERO,
         "wheel_forward": Vector3.FORWARD,
         "wheel_right": Vector3.RIGHT,
@@ -677,6 +751,8 @@ func get_runtime_tuning() -> Dictionary:
         "front_damper_compression_n_s_m": config.front_damper_compression_n_s_m,
         "rear_damper_compression_n_s_m": config.rear_damper_compression_n_s_m,
         "front_damper_rebound_n_s_m": config.front_damper_rebound_n_s_m,
+        "suspension_compression_travel_m": config.suspension_compression_travel_m,
+        "suspension_rebound_travel_m": config.suspension_rebound_travel_m,
         "rear_damper_rebound_n_s_m": config.rear_damper_rebound_n_s_m,
         "front_grip_multiplier": runtime_front_grip_multiplier,
         "rear_grip_multiplier": runtime_rear_grip_multiplier,
