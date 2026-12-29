@@ -11,7 +11,7 @@ var _has_been_hit: bool = false
 func receive_vehicle_impact(
     vehicle: Node,
     impact_normal: Vector3 = Vector3.ZERO,
-    incoming_velocity: Vector3 = Vector3.ZERO
+    incoming_velocity_samples: Array[Vector3] = []
 ) -> void:
     if _has_been_hit or not is_instance_valid(vehicle):
         return
@@ -19,11 +19,6 @@ func receive_vehicle_impact(
         return
 
     var vehicle_body := vehicle as RigidBody3D
-    var impact_velocity := incoming_velocity
-    if impact_velocity.length_squared() < 0.0001:
-        impact_velocity = vehicle_body.linear_velocity
-    var relative_velocity := impact_velocity - linear_velocity
-
     var toward_prop := global_position - vehicle_body.global_position
     toward_prop.y = 0.0
     var normal := impact_normal.normalized()
@@ -39,7 +34,15 @@ func receive_vehicle_impact(
         normal = -normal
 
     # A frozen prop can reduce the car's velocity to almost zero before
-    # body_entered is delivered; use the pre-collision snapshot instead.
+    # body_entered is delivered. Choose the strongest recent velocity sample.
+    var impact_velocity := vehicle_body.linear_velocity
+    var best_impact_speed := absf((impact_velocity - linear_velocity).dot(normal))
+    for sample in incoming_velocity_samples:
+        var sample_speed := absf((sample - linear_velocity).dot(normal))
+        if sample_speed > best_impact_speed:
+            best_impact_speed = sample_speed
+            impact_velocity = sample
+    var relative_velocity := impact_velocity - linear_velocity
     var impact_speed := absf(relative_velocity.dot(normal))
     if impact_speed < minimum_impact_speed_mps:
         return
@@ -50,9 +53,9 @@ func receive_vehicle_impact(
 
     # Preserve arcade momentum: only ten percent of the incoming normal
     # velocity is lost when the car breaks through the object.
-    if incoming_velocity.length_squared() > 0.0001:
-        var normal_speed := incoming_velocity.dot(normal)
-        vehicle_body.linear_velocity = incoming_velocity - normal * normal_speed * 0.1
+    if impact_velocity.length_squared() > 0.0001:
+        var normal_speed := impact_velocity.dot(normal)
+        vehicle_body.linear_velocity = impact_velocity - normal * normal_speed * 0.1
 
     var horizontal_velocity := Vector3(relative_velocity.x, 0.0, relative_velocity.z)
     var away_direction := toward_prop
