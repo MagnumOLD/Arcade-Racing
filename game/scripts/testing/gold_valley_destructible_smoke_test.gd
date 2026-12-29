@@ -246,14 +246,32 @@ func _test_vehicle_physical_collision(
 
 
 func _find_horizontal_collision_shape(prop: RigidBody3D) -> CollisionShape3D:
+    var best_shape: CollisionShape3D
+    var best_area_score := 0.0
     for child in prop.get_children():
         if not child is CollisionShape3D:
             continue
         var collision := child as CollisionShape3D
+        if not collision.shape is ConvexPolygonShape3D:
+            continue
         var normal: Vector3 = collision.get_meta("impact_normal", Vector3.ZERO)
-        if Vector3(normal.x, 0.0, normal.z).length_squared() > 0.5:
-            return collision
-    return null
+        if Vector3(normal.x, 0.0, normal.z).length_squared() <= 0.5:
+            continue
+
+        var points := (collision.shape as ConvexPolygonShape3D).get_points()
+        if points.is_empty():
+            continue
+        var minimum := Vector3(INF, INF, INF)
+        var maximum := Vector3(-INF, -INF, -INF)
+        for point in points:
+            minimum = minimum.min(point)
+            maximum = maximum.max(point)
+        var extent := maximum - minimum
+        var area_score := extent.x * extent.y + extent.x * extent.z + extent.y * extent.z
+        if area_score > best_area_score:
+            best_area_score = area_score
+            best_shape = collision
+    return best_shape
 
 
 func _mesh_triangles(mesh: Mesh) -> Array[PackedVector3Array]:
