@@ -55,8 +55,8 @@ static func release_space() -> void:
 
 static func _apply_gravity() -> void:
     if _active_space.is_valid():
-        PhysicsServer3D.space_set_param(
+        PhysicsServer3D.area_set_param(
             _active_space,
-            PhysicsServer3D.SPACE_PARAM_GRAVITY,
+            PhysicsServer3D.AREA_PARAM_GRAVITY,
             gravity_mps2
         )
