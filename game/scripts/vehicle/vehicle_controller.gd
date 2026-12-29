@@ -395,7 +395,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             driven_slip_sum += absf(long_slip)
             driven_slip_count += 1
 
-    _apply_aerodynamics(state, forward, up, speed_mps)
+    _apply_aerodynamics(state, up)
 
     var wheel_contact_details: Array[Dictionary] = []
     for wheel in _wheel_states:
@@ -717,14 +717,31 @@ func _update_powertrain(
 
 func _apply_aerodynamics(
     state: PhysicsDirectBodyState3D,
-    forward: Vector3,
-    up: Vector3,
-    forward_speed: float
+    up: Vector3
 ) -> void:
-    var speed_squared: float = forward_speed * absf(forward_speed)
-    var drag_magnitude: float = 0.5 * 1.225 * PhysicsRuntimeConfig.air_density_multiplier * config.drag_coefficient * config.frontal_area_m2 * speed_squared
-    state.apply_central_force(-forward * drag_magnitude)
-    var downforce_magnitude: float = 0.5 * 1.225 * PhysicsRuntimeConfig.air_density_multiplier * config.downforce_coefficient * config.frontal_area_m2 * forward_speed * forward_speed
+    var air_velocity := state.linear_velocity
+    var air_speed := air_velocity.length()
+    if air_speed > 0.01:
+        var drag_scale := (
+            0.5
+            * 1.225
+            * PhysicsRuntimeConfig.air_density_multiplier
+            * config.drag_coefficient
+            * config.frontal_area_m2
+            * air_speed
+        )
+        state.apply_central_force(-air_velocity * drag_scale)
+
+    var planar_velocity := Vector3(air_velocity.x, 0.0, air_velocity.z)
+    var planar_speed_squared := planar_velocity.length_squared()
+    var downforce_magnitude := (
+        0.5
+        * 1.225
+        * PhysicsRuntimeConfig.air_density_multiplier
+        * config.downforce_coefficient
+        * config.frontal_area_m2
+        * planar_speed_squared
+    )
     state.apply_central_force(-up * downforce_magnitude)
 
 
