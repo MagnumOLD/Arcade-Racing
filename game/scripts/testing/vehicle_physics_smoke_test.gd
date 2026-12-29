@@ -527,6 +527,8 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
         "t04": "Entity90",
     }
     var arch_bodies: Array[StaticBody3D] = []
+    var arch_bodies_by_wheel := {}
+    var arch_local_transforms := {}
     var arch_errors: Array[String] = []
     for wheel_name in arch_names:
         var arch_mesh := vehicle.find_child(String(arch_names[wheel_name]), true, false) as MeshInstance3D
@@ -547,6 +549,8 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
         _test_root.add_child(arch_body)
         arch_body.global_transform = arch_mesh.global_transform
         arch_bodies.append(arch_body)
+        arch_bodies_by_wheel[String(wheel_name)] = arch_body
+        arch_local_transforms[String(wheel_name)] = vehicle.global_transform.affine_inverse() * arch_mesh.global_transform
 
     await physics_frame
     var errors := arch_errors.duplicate()
@@ -556,11 +560,10 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
     var query := PhysicsShapeQueryParameters3D.new()
     query.shape = probe
     query.collision_mask = 16
+    query.margin = 0.001
     query.collide_with_bodies = true
     query.collide_with_areas = false
     var space := vehicle.get_world_3d().direct_space_state
-    var up: Vector3 = vehicle.global_basis.y.normalized()
-    var right: Vector3 = vehicle.global_basis.x.normalized()
     var maximum_samples := 0
     var total_hits := 0
 
@@ -573,19 +576,19 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
             errors.append(wheel_name + " tyre or wheel pivots are missing")
             continue
         var anchor_local: Vector3 = wheel["anchor_local"]
-        var anchor_world: Vector3 = vehicle.global_transform * anchor_local
+        var base_vehicle_transform := vehicle.global_transform
         var original_transform := steer_pivot.global_transform
         var original_spin_basis := spin_pivot.basis
         var scenarios: Array[Dictionary] = [
-            {"name": "rest", "offset": Vector3.ZERO, "steer": 0.0},
-            {"name": "full_compression", "offset": up * config.suspension_travel, "steer": 0.0},
-            {"name": "full_droop", "offset": -up * config.suspension_travel, "steer": 0.0},
+            {"name": "rest", "offset": Vector3.ZERO, "steer": 0.0, "roll_deg": 0.0},
+            {"name": "full_compression", "offset": Vector3.UP * config.suspension_travel, "steer": 0.0, "roll_deg": 0.0},
+            {"name": "full_droop", "offset": Vector3.DOWN * config.suspension_travel, "steer": 0.0, "roll_deg": 0.0},
         ]
         if bool(wheel["is_front"]):
-            scenarios.append({"name": "steer_left", "offset": Vector3.ZERO, "steer": config.max_steer_angle_rad})
-            scenarios.append({"name": "steer_right", "offset": Vector3.ZERO, "steer": -config.max_steer_angle_rad})
-            scenarios.append({"name": "full_compression_steer_left", "offset": up * config.suspension_travel, "steer": config.max_steer_angle_rad})
-            scenarios.append({"name": "full_compression_steer_right", "offset": up * config.suspension_travel, "steer": -config.max_steer_angle_rad})
+            scenarios.append({"name": "steer_left", "offset": Vector3.ZERO, "steer": config.max_steer_angle_rad, "roll_deg": 0.0})
+            scenarios.append({"name": "steer_right", "offset": Vector3.ZERO, "steer": -config.max_steer_angle_rad, "roll_deg": 0.0})
+            scenarios.append({"name": "full_compression_steer_left", "offset": Vector3.UP * config.suspension_travel, "steer": config.max_steer_angle_rad, "roll_deg": 0.0})
+            scenarios.append({"name": "full_compression_steer_right", "offset": Vector3.UP * config.suspension_travel, "steer": -config.max_steer_angle_rad, "roll_deg": 0.0})
         for slope_degrees in [15.0, 30.0, 45.0]:
             for slope_sign in [-1.0, 1.0]:
                 # The corrected visual wheel center stays on the suspension axis;
@@ -595,15 +598,27 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
                     "name": "slope_%d_%s" % [int(slope_degrees), "left" if slope_sign < 0.0 else "right"],
                     "offset": slope_offset,
                     "steer": 0.0,
+                    "roll_deg": slope_degrees * slope_sign,
                 })
                 scenarios.append({
                     "name": "slope_%d_compressed_%s" % [int(slope_degrees), "left" if slope_sign < 0.0 else "right"],
-                    "offset": slope_offset + up * config.suspension_travel,
+                    "offset": slope_offset + Vector3.UP * config.suspension_travel,
                     "steer": config.max_steer_angle_rad if bool(wheel["is_front"]) else 0.0,
+                    "roll_deg": slope_degrees * slope_sign,
                 })
 
         for scenario in scenarios:
-            steer_pivot.global_position = anchor_world + scenario["offset"]
+            var roll_transform := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(float(scenario["roll_deg"]))), Vector3.ZERO)
+            vehicle.global_transform = base_vehicle_transform * roll_transform
+            for arch_key in arch_bodies_by_wheel:
+                var proxy := arch_bodies_by_wheel[arch_key] as StaticBody3D
+                proxy.global_transform = vehicle.global_transform * (arch_local_transforms[arch_key] as Transform3D)
+            await physics_frame
+            var scenario_up: Vector3 = vehicle.global_basis.y.normalized()
+            var anchor_world: Vector3 = vehicle.global_transform * anchor_local
+            var scenario_offset: Vector3 = scenario["offset"]
+            scenario_offset = scenario_offset.rotated(vehicle.global_basis.x.normalized(), deg_to_rad(float(scenario["roll_deg"])))
+            steer_pivot.global_position = anchor_world + scenario_up * scenario_offset.y
             steer_pivot.rotation.y = float(scenario["steer"])
             spin_pivot.basis = Basis.IDENTITY
             var hit_samples := 0
@@ -622,6 +637,11 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
             maximum_samples = maxi(maximum_samples, hit_samples)
             total_hits += hit_samples
 
+        vehicle.global_transform = base_vehicle_transform
+        for arch_key in arch_bodies_by_wheel:
+            var proxy := arch_bodies_by_wheel[arch_key] as StaticBody3D
+            proxy.global_transform = base_vehicle_transform * (arch_local_transforms[arch_key] as Transform3D)
+        await physics_frame
         steer_pivot.global_transform = original_transform
         spin_pivot.basis = original_spin_basis
 
