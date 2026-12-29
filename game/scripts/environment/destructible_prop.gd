@@ -3,8 +3,8 @@ extends RigidBody3D
 @export var prop_kind: StringName = &"sign"
 
 
-func _integrate_forces(_state: PhysicsDirectBodyState3D) -> void:
-    # A sleeping dynamic body is kept in place without gravity.
-    # The physics engine wakes it on collision; gravity resumes on that step.
-    if is_zero_approx(gravity_scale) and not sleeping:
-        gravity_scale = 1.0
+func on_vehicle_collision() -> void:
+    # The prop is not grounded until the vehicle hits it, avoiding embedded support geometry.
+    collision_mask = 5
+    gravity_scale = 1.0
+    sleeping = false
