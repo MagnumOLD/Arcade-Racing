@@ -72,7 +72,7 @@ func receive_vehicle_impact(vehicle: Node, impact_normal: Vector3 = Vector3.ZERO
 
     _has_been_hit = true
     if _impact_sensor != null:
-        _impact_sensor.monitoring = false
+        _impact_sensor.set_deferred("monitoring", false)
     freeze = false
     sleeping = false
 
