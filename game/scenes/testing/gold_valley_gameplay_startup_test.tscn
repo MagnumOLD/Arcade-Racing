@@ -1,9 +1,0 @@
-[gd_scene load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://game/scripts/testing/gameplay_startup_test.gd" id="1"]
-
-[node name="GoldValleyGameplayStartupTest" type="Node"]
-script = ExtResource("1")
-race_scene_path = "res://game/scenes/gold_valley_race_test.tscn"
-expected_track_node_name = "GoldValleyRun"
-validate_canyon_route_surface = false

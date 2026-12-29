@@ -105,6 +105,23 @@ func _run_test() -> void:
             await _test_impact(vehicle, signs[2] as RigidBody3D, 8.0)
             await _test_impact(vehicle, fences[1] as RigidBody3D, 8.0)
 
+            var challenger := VehicleFactory.create_vehicle(&"challenger_concept", false)
+            if challenger == null:
+                _failures.append("Challenger could not be instantiated for destructible-impact testing.")
+            else:
+                race.add_child(challenger)
+                challenger.global_position = vehicle.global_position + Vector3(0.0, 0.0, -10.0)
+                await process_frame
+                await physics_frame
+                if not challenger.body_entered.is_connected(Callable(challenger, "_on_body_entered")):
+                    _failures.append("Challenger is not connected to the destructible-object collision handler.")
+                if (challenger.collision_mask & 8) == 0:
+                    _failures.append("Challenger does not detect destructible props on collision layer 8.")
+                await _test_impact(challenger, signs[3] as RigidBody3D, 1.0)
+                await _test_impact(challenger, fences[2] as RigidBody3D, 1.0)
+                await _test_impact(challenger, signs[4] as RigidBody3D, 8.0)
+                await _test_impact(challenger, fences[3] as RigidBody3D, 8.0)
+
     race.queue_free()
     await process_frame
     await physics_frame
