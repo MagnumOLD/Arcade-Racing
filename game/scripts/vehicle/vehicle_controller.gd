@@ -465,6 +465,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "wheel_lateral_forces_n": wheel_lateral_forces,
         "wheel_forward_alignments": wheel_forward_alignments,
         "linear_velocity": state.linear_velocity,
+        "angular_velocity": state.angular_velocity,
         "body_forward": forward,
         "forward_speed_mps": speed_mps,
         "linear_speed_mps": state.linear_velocity.length(),
@@ -522,14 +523,14 @@ func _attach_rx7_wheel_components() -> void:
     if config.vehicle_id != &"rx7_fd3s" or _model_root == null:
         return
 
-    # The source RX-7 GLB exports the tyre, rim and wheel-detail meshes as
-    # separate root nodes. Attach each wheel's six companion meshes to its
-    # original t01-t04 pivot while preserving their assembled world transforms.
+    # The RX-7 exports wheel hardware as separate root nodes. Only the five
+    # hub/rim components belong to each rotating assembly. Entity87-Entity90
+    # are larger upper wheel-arch/body pieces and must remain on VehicleModel.
     var wheel_parts := {
-        "t01": ["Entity94", "Entity93", "Entity92", "Entity87", "Entity96", "Entity95"],
-        "t02": ["Entity100", "Entity99", "Entity98", "Entity88", "Entity102", "Entity101"],
-        "t03": ["Entity106", "Entity105", "Entity104", "Entity89", "Entity108", "Entity107"],
-        "t04": ["Entity112", "Entity111", "Entity110", "Entity90", "Entity114", "Entity113"],
+        "t01": ["Entity94", "Entity93", "Entity92", "Entity96", "Entity95"],
+        "t02": ["Entity100", "Entity99", "Entity98", "Entity102", "Entity101"],
+        "t03": ["Entity106", "Entity105", "Entity104", "Entity108", "Entity107"],
+        "t04": ["Entity112", "Entity111", "Entity110", "Entity114", "Entity113"],
     }
 
     for wheel_name in wheel_parts:
