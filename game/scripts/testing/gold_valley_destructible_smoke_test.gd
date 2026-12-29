@@ -28,6 +28,7 @@ func _run_test() -> void:
 
     var signs: Array[Node] = []
     var fences: Array[Node] = []
+    var total_collision_patches := 0
     for prop in props:
         if StringName(prop.get("prop_kind")) == &"sign":
             signs.append(prop)
@@ -35,10 +36,25 @@ func _run_test() -> void:
             fences.append(prop)
         if not bool(prop.get("freeze")):
             _failures.append("A destructible prop was not initially frozen: " + prop.name)
-        if prop.find_child("PropCollision", true, false) == null:
-            _failures.append("A destructible prop has no collision shape: " + prop.name)
-        if prop.find_child("PropVisual", true, false) == null:
+        var visual := prop.find_child("PropVisual", true, false) as MeshInstance3D
+        if visual == null or visual.mesh == null:
             _failures.append("A destructible prop has no visual mesh: " + prop.name)
+        var collision_nodes := prop.find_children("*", "CollisionShape3D", true, false)
+        if collision_nodes.is_empty():
+            _failures.append("A destructible prop has no collision shapes: " + prop.name)
+        elif visual != null and visual.mesh != null:
+            var visual_bounds: AABB = visual.mesh.get_aabb().grow(0.03)
+            for collision_node in collision_nodes:
+                var collision := collision_node as CollisionShape3D
+                total_collision_patches += 1
+                if not collision.shape is ConvexPolygonShape3D:
+                    _failures.append("A destructible prop is not using a convex geometry patch: " + prop.name)
+                    continue
+                var convex := collision.shape as ConvexPolygonShape3D
+                for point in convex.get_points():
+                    if not visual_bounds.has_point(point):
+                        _failures.append("Collision extends beyond visible mesh bounds: " + prop.name)
+                        break
         if (int(prop.get("collision_layer")) & 8) == 0:
             _failures.append("A destructible prop is not on collision layer 8: " + prop.name)
         if (int(prop.get("collision_mask")) & 5) != 5:
@@ -48,6 +64,19 @@ func _run_test() -> void:
         _failures.append("Expected 157 individual signs, found " + str(signs.size()) + ".")
     if fences.size() != 282:
         _failures.append("Expected 282 fence sections, found " + str(fences.size()) + ".")
+    if total_collision_patches <= props.size():
+        _failures.append("Collision geometry was not split into compact patches: " + str(total_collision_patches))
+
+    for sign_prop in signs:
+        if absf(float(sign_prop.get("minimum_impact_speed_mps")) - 0.7) > 0.001:
+            _failures.append("Sign impact threshold is not 0.7 m/s: " + sign_prop.name)
+        if absf((sign_prop as RigidBody3D).mass - 0.6) > 0.001:
+            _failures.append("Sign mass is not 0.6 kg: " + sign_prop.name)
+    for fence_prop in fences:
+        if absf(float(fence_prop.get("minimum_impact_speed_mps")) - 0.9) > 0.001:
+            _failures.append("Fence impact threshold is not 0.9 m/s: " + fence_prop.name)
+        if absf((fence_prop as RigidBody3D).mass - 2.0) > 0.001:
+            _failures.append("Fence mass is not 2.0 kg: " + fence_prop.name)
 
     var manager := race.find_child("DestructibleEnvironment", true, false)
     var report: Dictionary = manager.get_meta("build_report", {}) if manager != null else {}
@@ -66,13 +95,13 @@ func _run_test() -> void:
 
         if signs.size() > 1 and fences.size() > 0:
             var weak_sign := signs[1] as RigidBody3D
-            vehicle.linear_velocity = Vector3(0.0, 0.0, 0.8)
+            vehicle.linear_velocity = Vector3(0.0, 0.0, 0.5)
             vehicle.call("_on_body_entered", weak_sign)
             if not weak_sign.freeze:
-                _failures.append("A very light touch incorrectly broke a road sign.")
+                _failures.append("A sub-threshold 0.5 m/s touch incorrectly broke a road sign.")
 
-            await _test_impact(vehicle, signs[0] as RigidBody3D, 3.0)
-            await _test_impact(vehicle, fences[0] as RigidBody3D, 3.0)
+            await _test_impact(vehicle, signs[0] as RigidBody3D, 1.0)
+            await _test_impact(vehicle, fences[0] as RigidBody3D, 1.0)
             await _test_impact(vehicle, signs[2] as RigidBody3D, 8.0)
             await _test_impact(vehicle, fences[1] as RigidBody3D, 8.0)
 
@@ -81,7 +110,7 @@ func _run_test() -> void:
     await physics_frame
 
     if _failures.is_empty():
-        print("GOLD_VALLEY_DESTRUCTIBLE_SMOKE_TEST_PASS signs=" + str(signs.size()) + " fence_sections=" + str(fences.size()))
+        print("GOLD_VALLEY_DESTRUCTIBLE_SMOKE_TEST_PASS signs=" + str(signs.size()) + " fence_sections=" + str(fences.size()) + " collision_patches=" + str(total_collision_patches))
         quit(0)
     else:
         _finish()

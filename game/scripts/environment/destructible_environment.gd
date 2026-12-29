@@ -6,6 +6,8 @@ const FENCE_CELL_SIZE := 5.0
 const POSITION_QUANTIZATION := 10000.0
 const COLLISION_MATCH_CELL_SIZE := 0.1
 const COLLISION_MATCH_DISTANCE_SQUARED := 0.01
+const COLLISION_PATCH_CELL_SIZE := 0.5
+const COLLISION_SURFACE_THICKNESS := 0.012
 
 
 func build(track_root: Node3D) -> Dictionary:
@@ -384,10 +386,10 @@ func _create_prop(
     prop.name = "%s_%04d" % [String(kind), index]
     prop.set_script(PROP_SCRIPT)
     prop.set("prop_kind", kind)
-    prop.set("minimum_impact_speed_mps", 1.2 if kind == &"sign" else 1.6)
-    prop.set("impulse_scale", 0.95 if kind == &"sign" else 0.85)
+    prop.set("minimum_impact_speed_mps", 0.7 if kind == &"sign" else 0.9)
+    prop.set("impulse_scale", 1.0 if kind == &"sign" else 0.95)
     prop.set("upward_impulse_scale", 0.11 if kind == &"sign" else 0.09)
-    prop.mass = 1.0 if kind == &"sign" else 3.5
+    prop.mass = 0.6 if kind == &"sign" else 2.0
     prop.linear_damp = 0.04
     prop.angular_damp = 0.08
     prop.can_sleep = true
@@ -405,13 +407,59 @@ func _create_prop(
     visual.mesh = generated_mesh
     prop.add_child(visual)
 
-    var shape := BoxShape3D.new()
-    var size := maximum - minimum + Vector3(0.04, 0.04, 0.04)
-    shape.size = Vector3(maxf(size.x, 0.08), maxf(size.y, 0.08), maxf(size.z, 0.08))
-    var collision := CollisionShape3D.new()
-    collision.name = "PropCollision"
-    collision.shape = shape
-    prop.add_child(collision)
+    _create_collision_patches(prop, triangles, center)
+
+
+func _create_collision_patches(prop: RigidBody3D, triangles: Array, center: Vector3) -> void:
+    var patches: Dictionary = {}
+    for triangle in triangles:
+        var world_points: PackedVector3Array = triangle["points"]
+        var normal := (world_points[1] - world_points[0]).cross(world_points[2] - world_points[0]).normalized()
+        if normal.length_squared() < 0.5:
+            continue
+        var centroid := (world_points[0] + world_points[1] + world_points[2]) / 3.0
+        var cell := Vector3i(
+            floori(centroid.x / COLLISION_PATCH_CELL_SIZE),
+            floori(centroid.y / COLLISION_PATCH_CELL_SIZE),
+            floori(centroid.z / COLLISION_PATCH_CELL_SIZE)
+        )
+        if not patches.has(cell):
+            patches[cell] = {"points": PackedVector3Array(), "lookup": {}}
+        var patch: Dictionary = patches[cell]
+        var patch_points: PackedVector3Array = patch["points"]
+        var lookup: Dictionary = patch["lookup"]
+        for world_point in world_points:
+            var local_point: Vector3 = world_point - center
+            for side in [-1.0, 1.0]:
+                var expanded_point := local_point + normal * COLLISION_SURFACE_THICKNESS * side
+                var key := Vector3i(
+                    roundi(expanded_point.x * POSITION_QUANTIZATION),
+                    roundi(expanded_point.y * POSITION_QUANTIZATION),
+                    roundi(expanded_point.z * POSITION_QUANTIZATION)
+                )
+                if not lookup.has(key):
+                    lookup[key] = true
+                    patch_points.append(expanded_point)
+        patch["points"] = patch_points
+        patch["lookup"] = lookup
+        patches[cell] = patch
+
+    var patch_index := 0
+    for patch_variant in patches.values():
+        var patch: Dictionary = patch_variant
+        var points: PackedVector3Array = patch["points"]
+        if points.size() < 4:
+            continue
+        var shape := ConvexPolygonShape3D.new()
+        shape.points = points
+        shape.margin = 0.01
+        var collision := CollisionShape3D.new()
+        collision.name = "PropCollision_%03d" % patch_index
+        collision.shape = shape
+        prop.add_child(collision)
+        patch_index += 1
+    if patch_index == 0:
+        push_warning("Gold Valley destructibles: no valid convex collision patches were generated for " + prop.name)
 
 
 func _find_root(parents: Array[int], index: int) -> int:
