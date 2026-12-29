@@ -39,8 +39,8 @@ func _run_test() -> void:
 
         if prop.freeze:
             _failures.append("A destructible prop must remain a dynamic RigidBody3D: " + prop.name)
-        if prop.linear_velocity.length() > 0.05 or prop.angular_velocity.length() > 0.05:
-            _failures.append("A destructible prop must remain stationary before impact: " + prop.name)
+        if not prop.sleeping:
+            _failures.append("A destructible prop must sleep in place before impact: " + prop.name)
         if absf(prop.gravity_scale) > 0.001:
             _failures.append("A destructible prop must keep gravity disabled before impact: " + prop.name)
         if prop.collision_layer != 8 or prop.collision_mask != 5:
