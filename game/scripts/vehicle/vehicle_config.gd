@@ -29,11 +29,17 @@ extends Resource
 @export_group("Suspension")
 @export var suspension_rest_length: float = 0.34
 @export var suspension_travel: float = 0.20
-@export var spring_stiffness_n_m: float = 24000.0
-@export var damper_compression_n_s_m: float = 4200.0
-@export var damper_rebound_n_s_m: float = 3600.0
+@export var front_spring_stiffness_n_m: float = 24000.0
+@export var rear_spring_stiffness_n_m: float = 24000.0
+@export var front_damper_compression_n_s_m: float = 4200.0
+@export var rear_damper_compression_n_s_m: float = 4200.0
+@export var front_damper_rebound_n_s_m: float = 3600.0
+@export var rear_damper_rebound_n_s_m: float = 3600.0
 @export_range(0.3, 1.0, 0.01) var suspension_alignment_factor: float = 0.85
-@export var anti_roll_stiffness_n_m: float = 4500.0
+@export var front_anti_roll_stiffness_n_m: float = 4500.0
+@export var rear_anti_roll_stiffness_n_m: float = 4500.0
+@export_range(0.60, 0.95, 0.01) var bump_stop_start_ratio: float = 0.80
+@export_range(0.5, 5.0, 0.1) var bump_stop_stiffness_multiplier: float = 2.5
 
 @export_group("Tyres")
 @export var tire_static_friction: float = 1.25

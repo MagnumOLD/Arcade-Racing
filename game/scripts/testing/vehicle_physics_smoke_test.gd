@@ -180,6 +180,9 @@ func _run_flat_vehicle_test(
         "settled_contacts": int(settled.get("wheel_contacts", 0)),
         "wheel_visuals_found": int(settled.get("wheel_visuals_found", 0)),
         "settled_y": settled_y,
+        "settled_vertical_speed_mps": absf(vehicle.linear_velocity.y),
+        "settled_angular_speed_rad_s": vehicle.angular_velocity.length(),
+        "settled_max_suspension_velocity_mps": _max_abs_float_array(settled.get("wheel_suspension_compression_velocities_mps", [])),
         "acceleration_speed_kmh": accelerated_speed,
         "braking_speed_kmh": braked_speed,
         "steering_right_yaw_rate": float(steering_right.get("yaw_rate", 0.0)),
@@ -295,6 +298,12 @@ func _validate_vehicle_report(label: String, report: Dictionary, failures: Array
         failures.append(label + " did not bind all four original wheel pivots.")
     if float(report.get("settled_y", 0.0)) < 0.35 or float(report.get("settled_y", 0.0)) > 1.0:
         failures.append(label + " static ride height is outside the expected range.")
+    if float(report.get("settled_vertical_speed_mps", INF)) > 0.25:
+        failures.append(label + " suspension did not settle vertically within the stability threshold.")
+    if float(report.get("settled_angular_speed_rad_s", INF)) > 0.45:
+        failures.append(label + " chassis continued oscillating after the settling period.")
+    if float(report.get("settled_max_suspension_velocity_mps", INF)) > 0.20:
+        failures.append(label + " suspension compression velocity remained unstable after settling.")
     var accelerated_speed: float = float(report.get("acceleration_speed_kmh", 0.0))
     var braked_speed: float = float(report.get("braking_speed_kmh", 0.0))
     if accelerated_speed < 10.0:
@@ -322,6 +331,13 @@ func _sum_float_array(values: Array) -> float:
     for value in values:
         total += float(value)
     return total
+
+
+func _max_abs_float_array(values: Array) -> float:
+    var maximum := 0.0
+    for value in values:
+        maximum = maxf(maximum, absf(float(value)))
+    return maximum
 
 
 func _is_finite_vector(value: Vector3) -> bool:
