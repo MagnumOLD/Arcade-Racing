@@ -732,7 +732,7 @@ func _apply_anti_roll_forces(state: PhysicsDirectBodyState3D, up: Vector3) -> vo
         if stiffness <= 0.0:
             continue
 
-        # The more-compressed side receives a downward chassis force; the opposite side receives an upward force.
+        # The more-compressed side receives an upward chassis force; the opposite side receives a downward force.
         var compression_difference: float = float(right_wheel["compression"]) - float(left["compression"])
         var raw_anti_roll_force: float = compression_difference * stiffness
         var force_limit: float = minf(float(left["normal_load"]), float(right_wheel["normal_load"])) * 0.75
@@ -747,8 +747,8 @@ func _apply_anti_roll_forces(state: PhysicsDirectBodyState3D, up: Vector3) -> vo
 
         var right_offset: Vector3 = (state.transform * right_wheel["anchor_local"]) - state.transform.origin
         var left_offset: Vector3 = (state.transform * left["anchor_local"]) - state.transform.origin
-        state.apply_force(-up * anti_roll_force, right_offset)
-        state.apply_force(up * anti_roll_force, left_offset)
+        state.apply_force(up * anti_roll_force, right_offset)
+        state.apply_force(-up * anti_roll_force, left_offset)
 
 
 func _apply_aerodynamics(

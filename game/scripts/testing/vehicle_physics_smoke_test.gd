@@ -42,6 +42,8 @@ func _run_test() -> void:
         failures.append("RX-7 anti-roll-disabled cornering diagnostic did not reach high speed.")
     if float(rx7_anti_roll_disabled_report.get("cornering_peak_anti_roll_force_n", INF)) > 0.01:
         failures.append("RX-7 anti-roll-disabled diagnostic still applied anti-roll force.")
+    if not bool(rx7_report.get("cornering_anti_roll_direction_valid", false)):
+        failures.append("RX-7 anti-roll force direction did not oppose the measured suspension compression difference.")
     if int(rx7_airborne_report.get("wheel_contacts", -1)) != 0:
         failures.append("RX-7 airborne test unexpectedly retained wheel contact.")
     if float(rx7_airborne_report.get("max_angular_speed_rad_s", INF)) > 0.02:
@@ -162,8 +164,11 @@ func _run_flat_vehicle_test(
     var cornering_peak_speed_kmh := cornering_start_speed_kmh
     var cornering_peak_vertical_speed_mps := absf(vehicle.linear_velocity.y)
     var cornering_peak_angular_speed_rad_s := vehicle.angular_velocity.length()
+    var cornering_peak_roll_pitch_rate_rad_s := _get_roll_pitch_angular_speed(vehicle)
+    var cornering_peak_yaw_rate_rad_s := absf(vehicle.angular_velocity.dot(vehicle.global_basis.y))
     var cornering_peak_suspension_velocity_mps := 0.0
     var cornering_peak_anti_roll_force_n := 0.0
+    var cornering_anti_roll_direction_valid := true
     var cornering_min_contacts := 4
     vehicle.set_controls(0.35, 0.0, 0.65, 0.0)
     for _frame in range(240):
@@ -172,6 +177,9 @@ func _run_flat_vehicle_test(
         cornering_peak_speed_kmh = maxf(cornering_peak_speed_kmh, float(corner_sample.get("speed_kmh", 0.0)))
         cornering_peak_vertical_speed_mps = maxf(cornering_peak_vertical_speed_mps, absf(vehicle.linear_velocity.y))
         cornering_peak_angular_speed_rad_s = maxf(cornering_peak_angular_speed_rad_s, vehicle.angular_velocity.length())
+        cornering_peak_roll_pitch_rate_rad_s = maxf(cornering_peak_roll_pitch_rate_rad_s, _get_roll_pitch_angular_speed(vehicle))
+        cornering_peak_yaw_rate_rad_s = maxf(cornering_peak_yaw_rate_rad_s, absf(vehicle.angular_velocity.dot(vehicle.global_basis.y)))
+        cornering_anti_roll_direction_valid = cornering_anti_roll_direction_valid and _has_correct_anti_roll_force_direction(corner_sample.get("wheel_contact_details", []))
         cornering_peak_suspension_velocity_mps = maxf(
             cornering_peak_suspension_velocity_mps,
             _max_abs_float_array(corner_sample.get("wheel_suspension_compression_velocities_mps", []))
@@ -248,6 +256,9 @@ func _run_flat_vehicle_test(
         "cornering_peak_speed_kmh": cornering_peak_speed_kmh,
         "cornering_peak_vertical_speed_mps": cornering_peak_vertical_speed_mps,
         "cornering_peak_angular_speed_rad_s": cornering_peak_angular_speed_rad_s,
+        "cornering_peak_roll_pitch_rate_rad_s": cornering_peak_roll_pitch_rate_rad_s,
+        "cornering_peak_yaw_rate_rad_s": cornering_peak_yaw_rate_rad_s,
+        "cornering_anti_roll_direction_valid": cornering_anti_roll_direction_valid,
         "cornering_peak_suspension_velocity_mps": cornering_peak_suspension_velocity_mps,
         "cornering_peak_anti_roll_force_n": cornering_peak_anti_roll_force_n,
         "cornering_min_contacts": cornering_min_contacts,
@@ -317,8 +328,11 @@ func _run_rx7_cornering_variant(disable_anti_roll: bool) -> Dictionary:
     var start_speed_kmh := float(start.get("speed_kmh", 0.0))
     var peak_vertical_speed_mps := absf(vehicle.linear_velocity.y)
     var peak_angular_speed_rad_s := vehicle.angular_velocity.length()
+    var peak_roll_pitch_rate_rad_s := _get_roll_pitch_angular_speed(vehicle)
+    var peak_yaw_rate_rad_s := absf(vehicle.angular_velocity.dot(vehicle.global_basis.y))
     var peak_suspension_velocity_mps := 0.0
     var peak_anti_roll_force_n := 0.0
+    var anti_roll_direction_valid := true
     var min_contacts := 4
     vehicle.set_controls(0.35, 0.0, 0.65, 0.0)
     for _frame in range(240):
@@ -326,6 +340,9 @@ func _run_rx7_cornering_variant(disable_anti_roll: bool) -> Dictionary:
         var sample := vehicle.get_telemetry()
         peak_vertical_speed_mps = maxf(peak_vertical_speed_mps, absf(vehicle.linear_velocity.y))
         peak_angular_speed_rad_s = maxf(peak_angular_speed_rad_s, vehicle.angular_velocity.length())
+        peak_roll_pitch_rate_rad_s = maxf(peak_roll_pitch_rate_rad_s, _get_roll_pitch_angular_speed(vehicle))
+        peak_yaw_rate_rad_s = maxf(peak_yaw_rate_rad_s, absf(vehicle.angular_velocity.dot(vehicle.global_basis.y)))
+        anti_roll_direction_valid = anti_roll_direction_valid and _has_correct_anti_roll_force_direction(sample.get("wheel_contact_details", []))
         peak_suspension_velocity_mps = maxf(
             peak_suspension_velocity_mps,
             _max_abs_float_array(sample.get("wheel_suspension_compression_velocities_mps", []))
@@ -343,6 +360,9 @@ func _run_rx7_cornering_variant(disable_anti_roll: bool) -> Dictionary:
         "cornering_end_speed_kmh": float(finish.get("speed_kmh", 0.0)),
         "cornering_peak_vertical_speed_mps": peak_vertical_speed_mps,
         "cornering_peak_angular_speed_rad_s": peak_angular_speed_rad_s,
+        "cornering_peak_roll_pitch_rate_rad_s": peak_roll_pitch_rate_rad_s,
+        "cornering_peak_yaw_rate_rad_s": peak_yaw_rate_rad_s,
+        "cornering_anti_roll_direction_valid": anti_roll_direction_valid,
         "cornering_peak_suspension_velocity_mps": peak_suspension_velocity_mps,
         "cornering_peak_anti_roll_force_n": peak_anti_roll_force_n,
         "cornering_min_contacts": min_contacts,
@@ -560,6 +580,22 @@ func _run_canyon_spawn_test() -> Dictionary:
     for _frame in range(240):
         await physics_frame
     var settled := vehicle.get_telemetry()
+    var settled_y := vehicle.global_position.y
+    var settled_vertical_speed_mps := absf(vehicle.linear_velocity.y)
+    var settled_angular_speed_rad_s := vehicle.angular_velocity.length()
+    var settled_max_suspension_velocity_mps := _max_abs_float_array(settled.get("wheel_suspension_compression_velocities_mps", []))
+    var static_peak_vertical_speed_mps := settled_vertical_speed_mps
+    var static_peak_angular_speed_rad_s := settled_angular_speed_rad_s
+    var static_peak_suspension_velocity_mps := settled_max_suspension_velocity_mps
+    for _frame in range(120):
+        await physics_frame
+        var static_sample := vehicle.get_telemetry()
+        static_peak_vertical_speed_mps = maxf(static_peak_vertical_speed_mps, absf(vehicle.linear_velocity.y))
+        static_peak_angular_speed_rad_s = maxf(static_peak_angular_speed_rad_s, vehicle.angular_velocity.length())
+        static_peak_suspension_velocity_mps = maxf(
+            static_peak_suspension_velocity_mps,
+            _max_abs_float_array(static_sample.get("wheel_suspension_compression_velocities_mps", []))
+        )
     vehicle.set_controls(0.4, 0.0, 0.0, 0.0)
     for _frame in range(360):
         await physics_frame
@@ -568,7 +604,13 @@ func _run_canyon_spawn_test() -> Dictionary:
     var report := {
         "wheel_contacts": int(settled.get("wheel_contacts", 0)),
         "wheel_visuals_found": int(settled.get("wheel_visuals_found", 0)),
-        "settled_y": vehicle.global_position.y,
+        "settled_y": settled_y,
+        "settled_vertical_speed_mps": settled_vertical_speed_mps,
+        "settled_angular_speed_rad_s": settled_angular_speed_rad_s,
+        "settled_max_suspension_velocity_mps": settled_max_suspension_velocity_mps,
+        "static_peak_vertical_speed_mps": static_peak_vertical_speed_mps,
+        "static_peak_angular_speed_rad_s": static_peak_angular_speed_rad_s,
+        "static_peak_suspension_velocity_mps": static_peak_suspension_velocity_mps,
         "race_start_position": spawn_position,
         "spawn_surface_hit": not spawn_surface_hit.is_empty(),
         "spawn_surface_position": spawn_surface_position,
@@ -645,6 +687,38 @@ func _max_abs_float_array(values: Array) -> float:
     for value in values:
         maximum = maxf(maximum, absf(float(value)))
     return maximum
+
+
+func _get_roll_pitch_angular_speed(vehicle: VehicleController) -> float:
+    var local_angular_velocity: Vector3 = vehicle.global_basis.inverse() * vehicle.angular_velocity
+    return Vector2(local_angular_velocity.x, local_angular_velocity.z).length()
+
+
+func _has_correct_anti_roll_force_direction(details: Array) -> bool:
+    for front_axle in [true, false]:
+        var left: Dictionary = {}
+        var right: Dictionary = {}
+        for detail in details:
+            if not detail is Dictionary or not bool(detail.get("contact", false)):
+                continue
+            if bool(detail.get("is_front", false)) != front_axle:
+                continue
+            var anchor: Vector3 = detail.get("anchor_local", Vector3.ZERO)
+            if anchor.x < 0.0:
+                left = detail
+            elif anchor.x > 0.0:
+                right = detail
+        if left.is_empty() or right.is_empty():
+            continue
+        var compression_difference := float(right.get("compression_m", 0.0)) - float(left.get("compression_m", 0.0))
+        if absf(compression_difference) < 0.0001:
+            continue
+        var expected_sign := signf(compression_difference)
+        var right_force := float(right.get("anti_roll_force_n", 0.0))
+        var left_force := float(left.get("anti_roll_force_n", 0.0))
+        if right_force * expected_sign < -0.01 or left_force * expected_sign > 0.01:
+            return false
+    return true
 
 
 func _is_finite_vector(value: Vector3) -> bool:
