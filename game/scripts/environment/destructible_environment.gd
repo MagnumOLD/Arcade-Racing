@@ -478,7 +478,7 @@ func _create_prop(
     prop.gravity_scale = 0.0
     # Dynamic props remain at rest until the vehicle wakes them through contact.
     prop.collision_layer = 8
-    prop.collision_mask = 5
+    prop.collision_mask = 4
     track_root.add_child(prop)
     prop.global_position = center
 
@@ -488,7 +488,7 @@ func _create_prop(
     prop.add_child(visual)
 
     var collision_patches := _create_collision_patches(prop, triangles, center)
-    # The dynamic body sleeps in place and wakes from a real physics collision.
+    # It stays asleep without ground contact until the vehicle hits it.
     prop.sleeping = true
     return collision_patches.size()
 
