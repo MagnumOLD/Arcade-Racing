@@ -14,6 +14,9 @@ var _reverse_latched: bool = false
 var speed_mps: float = 0.0
 var last_significant_velocity: Vector3 = Vector3.ZERO
 var last_significant_velocity_age: float = 0.0
+var _recent_prop_contact_normals: Dictionary = {}
+var _recent_prop_contact_velocities: Dictionary = {}
+var _recent_prop_contact_ages: Dictionary = {}
 var body_slip_angle: float = 0.0
 var yaw_rate: float = 0.0
 var telemetry: Dictionary = {}
@@ -77,8 +80,12 @@ func _ready() -> void:
 
 
 func _on_body_entered(body: Node) -> void:
-    if body.has_method("receive_vehicle_impact"):
-        body.call("receive_vehicle_impact", self, Vector3.ZERO, last_significant_velocity)
+    if not body.has_method("receive_vehicle_impact"):
+        return
+    var instance_id := body.get_instance_id()
+    var impact_normal: Vector3 = _recent_prop_contact_normals.get(instance_id, Vector3.ZERO)
+    var impact_velocity: Vector3 = _recent_prop_contact_velocities.get(instance_id, last_significant_velocity)
+    body.call("receive_vehicle_impact", self, impact_normal, impact_velocity)
 
 
 func set_controls(throttle: float, brake: float, steering: float, handbrake: float) -> void:
@@ -127,6 +134,32 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         last_significant_velocity_age = 0.0
     else:
         last_significant_velocity_age += state.step
+
+    for instance_id in _recent_prop_contact_ages.keys():
+        var contact_age := float(_recent_prop_contact_ages[instance_id]) + state.step
+        if contact_age > 0.15:
+            _recent_prop_contact_ages.erase(instance_id)
+            _recent_prop_contact_normals.erase(instance_id)
+            _recent_prop_contact_velocities.erase(instance_id)
+        else:
+            _recent_prop_contact_ages[instance_id] = contact_age
+
+    for contact_index in range(state.get_contact_count()):
+        var collider := state.get_contact_collider_object(contact_index)
+        if collider == null or not collider is Node:
+            continue
+        var collider_node := collider as Node
+        if not collider_node.has_method("receive_vehicle_impact"):
+            continue
+        var local_normal := state.get_contact_local_normal(contact_index)
+        var world_normal := (state.transform.basis * local_normal).normalized()
+        if world_normal.length_squared() < 0.5:
+            continue
+        var collider_id := collider_node.get_instance_id()
+        _recent_prop_contact_normals[collider_id] = world_normal
+        _recent_prop_contact_velocities[collider_id] = last_significant_velocity
+        _recent_prop_contact_ages[collider_id] = 0.0
+
     if config == null or _wheel_states.is_empty():
         return
 
