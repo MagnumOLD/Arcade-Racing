@@ -588,6 +588,8 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
     var results := {}
     var probe := SphereShape3D.new()
     probe.radius = 0.005
+    var outer_probe := SphereShape3D.new()
+    outer_probe.radius = 0.001
     var query := PhysicsShapeQueryParameters3D.new()
     query.shape = probe
     query.collision_mask = 16
@@ -696,9 +698,11 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
                     )
                     query.transform = Transform3D(Basis.IDENTITY, tire.global_transform * tire_local_point)
                     query.collision_mask = 16
+                    query.shape = probe
                     if not space.intersect_shape(query, 1).is_empty():
                         liner_hit_samples += 1
                     query.collision_mask = 32
+                    query.shape = outer_probe
                     if not space.intersect_shape(query, 1).is_empty():
                         outer_hit_samples += 1
                         if scenario_contacts.size() < 3:
@@ -743,7 +747,7 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
         "contact_details": contact_details,
         "arch_meshes_checked": arch_names,
         "outer_fender_meshes_checked": outer_fender_names,
-        "tire_probe": {"circumference_samples": 32, "width_offsets_m": [-0.12, -0.06, 0.0, 0.06, 0.12], "probe_radius_m": probe.radius},
+        "tire_probe": {"circumference_samples": 32, "width_offsets_m": [-0.12, -0.06, 0.0, 0.06, 0.12], "inner_liner_probe_radius_m": probe.radius, "outer_fender_probe_radius_m": outer_probe.radius},
     }
 
 
