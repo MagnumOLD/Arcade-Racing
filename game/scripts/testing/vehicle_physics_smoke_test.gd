@@ -584,7 +584,7 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
             {"name": "full_compression", "offset": Vector3.UP * config.suspension_travel, "steer": 0.0, "roll_deg": 0.0},
             {"name": "full_droop", "offset": Vector3.DOWN * config.suspension_travel, "steer": 0.0, "roll_deg": 0.0},
         ]
-        for compression_m in [0.02, 0.04, 0.05]:
+        for compression_m in [0.04, 0.08, 0.12, 0.16, 0.18]:
             scenarios.append({
                 "name": "compression_%.2f" % compression_m,
                 "offset": Vector3.UP * compression_m,
