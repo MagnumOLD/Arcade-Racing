@@ -39,8 +39,8 @@ func _run_test() -> void:
 
         if not prop.freeze:
             _failures.append("A destructible prop was not initially frozen: " + prop.name)
-        if (prop.collision_layer & 8) == 0 or prop.collision_mask != 1:
-            _failures.append("A prop must collide with the track only, not the vehicle: " + prop.name)
+        if prop.collision_layer != 0 or prop.collision_mask != 1:
+            _failures.append("A physical prop body must stay outside vehicle layers and collide only with the track: " + prop.name)
 
         var visual := prop.get_node_or_null("PropVisual") as MeshInstance3D
         if visual == null or visual.mesh == null:
@@ -92,7 +92,7 @@ func _run_test() -> void:
         if sensor == null:
             _failures.append("A destructible prop has no impact sensor: " + prop.name)
         else:
-            if sensor.collision_layer != 0 or sensor.collision_mask != 4 or not sensor.monitoring:
+            if sensor.collision_layer != 8 or sensor.collision_mask != 4 or not sensor.monitoring:
                 _failures.append("A destructible impact sensor has incorrect layers or monitoring: " + prop.name)
             var sensor_shapes := sensor.find_children("*", "CollisionShape3D", false, false)
             if sensor_shapes.size() != physical_shapes.size():
