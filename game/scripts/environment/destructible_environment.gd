@@ -4,10 +4,12 @@ const PROP_SCRIPT := preload("res://game/scripts/environment/destructible_prop.g
 const SIGN_JOIN_DISTANCE := 0.05
 const FENCE_CELL_SIZE := 5.0
 const POSITION_QUANTIZATION := 10000.0
-const COLLISION_MATCH_CELL_SIZE := 0.1
-const COLLISION_MATCH_DISTANCE_SQUARED := 0.01
+const COLLISION_MATCH_CELL_SIZE := 0.05
+const COLLISION_MATCH_DISTANCE_SQUARED := 0.0004
 const COLLISION_PATCH_CELL_SIZE := 0.5
-const COLLISION_SURFACE_THICKNESS := 0.012
+const COLLISION_SURFACE_THICKNESS := 0.008
+const COLLISION_SHAPE_MARGIN := 0.002
+const IMPACT_SENSOR_MARGIN := 0.06
 
 
 func build(track_root: Node3D) -> Dictionary:
@@ -25,8 +27,9 @@ func build(track_root: Node3D) -> Dictionary:
     var sign_data := _collect_triangles(signs_root)
     var sign_groups := _cluster_sign_triangles(sign_data)
     var sign_index := 0
+    var collision_patch_count := 0
     for group in sign_groups:
-        _create_prop(track_root, sign_data["surfaces"], group, &"sign", sign_index)
+        collision_patch_count += _create_prop(track_root, sign_data["surfaces"], group, &"sign", sign_index)
         sign_index += 1
 
     var fence_data := _collect_triangles(fence_root)
@@ -34,7 +37,7 @@ func build(track_root: Node3D) -> Dictionary:
     var fence_groups := _partition_fence_triangles(fence_data["triangles"])
     var fence_index := 0
     for group in fence_groups:
-        _create_prop(track_root, fence_data["surfaces"], group, &"fence", fence_index)
+        collision_patch_count += _create_prop(track_root, fence_data["surfaces"], group, &"fence", fence_index)
         fence_index += 1
 
     signs_root.visible = false
@@ -46,6 +49,7 @@ func build(track_root: Node3D) -> Dictionary:
         "source_sign_triangles": sign_data["triangles"].size(),
         "source_fence_triangles": fence_data["triangles"].size(),
         "collision_triangles_removed": collision_triangles_removed,
+        "collision_patches": collision_patch_count,
     }
     set_meta("build_report", report)
     print("GOLD_VALLEY_DESTRUCTIBLES_BUILT=" + JSON.stringify(report))
@@ -110,19 +114,17 @@ func _remove_static_prop_collision(track_root: Node3D, sign_data: Dictionary, fe
         push_warning("Gold Valley destructibles: static collision body was not found.")
         return 0
 
+    # Match complete triangles. The old vertex-by-vertex test could combine
+    # three unrelated nearby prop vertices and accidentally remove other geometry.
     var target_grid: Dictionary = {}
-    var target_exact: Dictionary = {}
     for data in [sign_data, fence_data]:
         for triangle in data["triangles"]:
-            for point in triangle["points"]:
-                var exact_key := _position_key(point)
-                if target_exact.has(exact_key):
-                    continue
-                target_exact[exact_key] = true
-                var cell := _collision_grid_cell(point)
-                if not target_grid.has(cell):
-                    target_grid[cell] = []
-                target_grid[cell].append(point)
+            var points: PackedVector3Array = triangle["points"]
+            var centroid := (points[0] + points[1] + points[2]) / 3.0
+            var cell := _collision_grid_cell(centroid)
+            if not target_grid.has(cell):
+                target_grid[cell] = []
+            target_grid[cell].append(points)
 
     var removed_triangles := 0
     var collision_shapes := road_body.find_children("*", "CollisionShape3D", true, false)
@@ -139,14 +141,30 @@ func _remove_static_prop_collision(track_root: Node3D, sign_data: Dictionary, fe
         var filtered_data := PackedVector3Array()
         var shape_transform := collision.global_transform
         for vertex_index in range(0, source_data.size() - 2, 3):
-            var p0 := shape_transform * source_data[vertex_index]
-            var p1 := shape_transform * source_data[vertex_index + 1]
-            var p2 := shape_transform * source_data[vertex_index + 2]
-            var belongs_to_prop := (
-                _is_target_vertex(p0, target_grid, target_exact)
-                and _is_target_vertex(p1, target_grid, target_exact)
-                and _is_target_vertex(p2, target_grid, target_exact)
-            )
+            var source_points := PackedVector3Array([
+                shape_transform * source_data[vertex_index],
+                shape_transform * source_data[vertex_index + 1],
+                shape_transform * source_data[vertex_index + 2],
+            ])
+            var centroid := (source_points[0] + source_points[1] + source_points[2]) / 3.0
+            var cell := _collision_grid_cell(centroid)
+            var belongs_to_prop := false
+
+            for x in range(-1, 2):
+                for y in range(-1, 2):
+                    for z in range(-1, 2):
+                        var candidates: Array = target_grid.get(cell + Vector3i(x, y, z), [])
+                        for target_points in candidates:
+                            if _triangles_match(source_points, target_points):
+                                belongs_to_prop = true
+                                break
+                        if belongs_to_prop:
+                            break
+                    if belongs_to_prop:
+                        break
+                if belongs_to_prop:
+                    break
+
             if belongs_to_prop:
                 removed_triangles += 1
             else:
@@ -172,26 +190,34 @@ func _collision_grid_cell(point: Vector3) -> Vector3i:
     )
 
 
-func _is_target_vertex(point: Vector3, target_grid: Dictionary, target_exact: Dictionary) -> bool:
-    if target_exact.has(_position_key(point)):
-        return true
-    var cell := _collision_grid_cell(point)
-    for x in range(-1, 2):
-        for y in range(-1, 2):
-            for z in range(-1, 2):
-                var bucket: Array = target_grid.get(cell + Vector3i(x, y, z), [])
-                for target_point in bucket:
-                    if point.distance_squared_to(target_point) <= COLLISION_MATCH_DISTANCE_SQUARED:
-                        return true
-    return false
-
-
-func _position_key(point: Vector3) -> Vector3i:
-    return Vector3i(
-        roundi(point.x * 1000.0),
-        roundi(point.y * 1000.0),
-        roundi(point.z * 1000.0)
+func _triangles_match(first: PackedVector3Array, second: PackedVector3Array) -> bool:
+    var tolerance := COLLISION_MATCH_DISTANCE_SQUARED
+    return (
+        first[0].distance_squared_to(second[0]) <= tolerance
+        and first[1].distance_squared_to(second[1]) <= tolerance
+        and first[2].distance_squared_to(second[2]) <= tolerance
+    ) or (
+        first[0].distance_squared_to(second[0]) <= tolerance
+        and first[1].distance_squared_to(second[2]) <= tolerance
+        and first[2].distance_squared_to(second[1]) <= tolerance
+    ) or (
+        first[0].distance_squared_to(second[1]) <= tolerance
+        and first[1].distance_squared_to(second[0]) <= tolerance
+        and first[2].distance_squared_to(second[2]) <= tolerance
+    ) or (
+        first[0].distance_squared_to(second[1]) <= tolerance
+        and first[1].distance_squared_to(second[2]) <= tolerance
+        and first[2].distance_squared_to(second[0]) <= tolerance
+    ) or (
+        first[0].distance_squared_to(second[2]) <= tolerance
+        and first[1].distance_squared_to(second[0]) <= tolerance
+        and first[2].distance_squared_to(second[1]) <= tolerance
+    ) or (
+        first[0].distance_squared_to(second[2]) <= tolerance
+        and first[1].distance_squared_to(second[1]) <= tolerance
+        and first[2].distance_squared_to(second[0]) <= tolerance
     )
+
 
 func _cluster_sign_triangles(data: Dictionary) -> Array:
     var triangles: Array = data["triangles"]
@@ -289,9 +315,9 @@ func _create_prop(
     triangles: Array,
     kind: StringName,
     index: int
-) -> void:
+) -> int:
     if triangles.is_empty():
-        return
+        return 0
 
     var minimum := Vector3(INF, INF, INF)
     var maximum := Vector3(-INF, -INF, -INF)
@@ -380,13 +406,13 @@ func _create_prop(
             generated_mesh.surface_set_material(generated_surface_index, material)
 
     if generated_mesh.get_surface_count() == 0:
-        return
+        return 0
 
     var prop := RigidBody3D.new()
     prop.name = "%s_%04d" % [String(kind), index]
     prop.set_script(PROP_SCRIPT)
     prop.set("prop_kind", kind)
-    prop.set("minimum_impact_speed_mps", 0.7 if kind == &"sign" else 0.9)
+    prop.set("minimum_impact_speed_mps", 2.4 if kind == &"sign" else 2.0)
     prop.set("impulse_scale", 1.0 if kind == &"sign" else 0.95)
     prop.set("upward_impulse_scale", 0.11 if kind == &"sign" else 0.09)
     prop.mass = 0.6 if kind == &"sign" else 2.0
@@ -395,7 +421,9 @@ func _create_prop(
     prop.can_sleep = true
     prop.continuous_cd = true
     prop.collision_layer = 8
-    prop.collision_mask = 5
+    # Props are launched by an Area3D sensor. They collide with the track,
+    # but not with the vehicle, so they cannot abruptly stop the car.
+    prop.collision_mask = 1
     prop.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
     prop.freeze = true
     prop.sleeping = true
@@ -407,59 +435,147 @@ func _create_prop(
     visual.mesh = generated_mesh
     prop.add_child(visual)
 
-    _create_collision_patches(prop, triangles, center)
+    var collision_patches := _create_collision_patches(prop, triangles, center)
+    _create_impact_sensor(prop, collision_patches)
+    return collision_patches.size()
 
 
-func _create_collision_patches(prop: RigidBody3D, triangles: Array, center: Vector3) -> void:
-    var patches: Dictionary = {}
-    for triangle in triangles:
-        var world_points: PackedVector3Array = triangle["points"]
-        var normal := (world_points[1] - world_points[0]).cross(world_points[2] - world_points[0]).normalized()
-        if normal.length_squared() < 0.5:
+func _create_collision_patches(prop: RigidBody3D, triangles: Array, center: Vector3) -> Array[Dictionary]:
+    var generated_patches: Array[Dictionary] = []
+    var patch_groups := _partition_collision_triangles(triangles)
+    var patch_index := 0
+
+    for patch_triangles in patch_groups:
+        var patch_points := PackedVector3Array()
+        var point_lookup: Dictionary = {}
+        var normal_sum := Vector3.ZERO
+        var dominant_normal := Vector3.UP
+        var dominant_area := 0.0
+
+        for triangle in patch_triangles:
+            var world_points: PackedVector3Array = triangle["points"]
+            var cross_product := (world_points[1] - world_points[0]).cross(world_points[2] - world_points[0])
+            var double_area := cross_product.length()
+            if double_area < 0.000001:
+                continue
+            var normal := cross_product / double_area
+            normal_sum += normal * double_area
+            if double_area > dominant_area:
+                dominant_area = double_area
+                dominant_normal = normal
+
+            for world_point in world_points:
+                var local_point: Vector3 = world_point - center
+                for side in [-1.0, 1.0]:
+                    var expanded_point := local_point + normal * COLLISION_SURFACE_THICKNESS * float(side)
+                    var key := Vector3i(
+                        roundi(expanded_point.x * POSITION_QUANTIZATION),
+                        roundi(expanded_point.y * POSITION_QUANTIZATION),
+                        roundi(expanded_point.z * POSITION_QUANTIZATION)
+                    )
+                    if not point_lookup.has(key):
+                        point_lookup[key] = true
+                        patch_points.append(expanded_point)
+
+        if patch_points.size() < 4:
             continue
-        var centroid := (world_points[0] + world_points[1] + world_points[2]) / 3.0
+        if normal_sum.length_squared() < 0.000001:
+            normal_sum = dominant_normal
+
+        var shape := ConvexPolygonShape3D.new()
+        shape.points = patch_points
+        shape.margin = COLLISION_SHAPE_MARGIN
+
+        var collision := CollisionShape3D.new()
+        collision.name = "PropCollision_%03d" % patch_index
+        collision.shape = shape
+        prop.add_child(collision)
+
+        generated_patches.append({
+            "shape": shape,
+            "normal": normal_sum.normalized(),
+        })
+        patch_index += 1
+
+    if patch_index == 0:
+        push_warning("Gold Valley destructibles: no valid convex collision patches were generated for " + prop.name)
+    return generated_patches
+
+
+func _partition_collision_triangles(triangles: Array) -> Array:
+    # Keep hulls local, and split each spatial cell by actual shared triangle
+    # edges. Unrelated bars or panels in the same cell cannot become one hull.
+    var cell_groups: Dictionary = {}
+    for triangle in triangles:
+        var points: PackedVector3Array = triangle["points"]
+        var centroid := (points[0] + points[1] + points[2]) / 3.0
         var cell := Vector3i(
             floori(centroid.x / COLLISION_PATCH_CELL_SIZE),
             floori(centroid.y / COLLISION_PATCH_CELL_SIZE),
             floori(centroid.z / COLLISION_PATCH_CELL_SIZE)
         )
-        if not patches.has(cell):
-            patches[cell] = {"points": PackedVector3Array(), "lookup": {}}
-        var patch: Dictionary = patches[cell]
-        var patch_points: PackedVector3Array = patch["points"]
-        var lookup: Dictionary = patch["lookup"]
-        for world_point in world_points:
-            var local_point: Vector3 = world_point - center
-            for side in [-1.0, 1.0]:
-                var expanded_point: Vector3 = local_point + normal * COLLISION_SURFACE_THICKNESS * float(side)
-                var key := Vector3i(
-                    roundi(expanded_point.x * POSITION_QUANTIZATION),
-                    roundi(expanded_point.y * POSITION_QUANTIZATION),
-                    roundi(expanded_point.z * POSITION_QUANTIZATION)
-                )
-                if not lookup.has(key):
-                    lookup[key] = true
-                    patch_points.append(expanded_point)
-        patch["points"] = patch_points
-        patch["lookup"] = lookup
-        patches[cell] = patch
+        var key := str(triangle["surface_id"]) + ":" + str(cell)
+        if not cell_groups.has(key):
+            cell_groups[key] = []
+        cell_groups[key].append(triangle)
 
-    var patch_index := 0
-    for patch_variant in patches.values():
-        var patch: Dictionary = patch_variant
-        var points: PackedVector3Array = patch["points"]
-        if points.size() < 4:
-            continue
-        var shape := ConvexPolygonShape3D.new()
-        shape.points = points
-        shape.margin = 0.01
+    var output: Array = []
+    for cell_triangles_variant in cell_groups.values():
+        var cell_triangles: Array = cell_triangles_variant
+        var parents: Array[int] = []
+        parents.resize(cell_triangles.size())
+        for index in range(cell_triangles.size()):
+            parents[index] = index
+
+        var edge_owners: Dictionary = {}
+        for triangle_index in range(cell_triangles.size()):
+            var points: PackedVector3Array = cell_triangles[triangle_index]["points"]
+            for edge in [[0, 1], [1, 2], [2, 0]]:
+                var first_key := str(_position_key(points[edge[0]]))
+                var second_key := str(_position_key(points[edge[1]]))
+                if first_key > second_key:
+                    var swap_key := first_key
+                    first_key = second_key
+                    second_key = swap_key
+                var edge_key := first_key + "|" + second_key
+                if edge_owners.has(edge_key):
+                    _union(parents, triangle_index, int(edge_owners[edge_key]))
+                else:
+                    edge_owners[edge_key] = triangle_index
+
+        var components: Dictionary = {}
+        for triangle_index in range(cell_triangles.size()):
+            var root := _find_root(parents, triangle_index)
+            if not components.has(root):
+                components[root] = []
+            components[root].append(cell_triangles[triangle_index])
+
+        for component in components.values():
+            output.append(component)
+
+    return output
+
+
+func _create_impact_sensor(prop: RigidBody3D, patches: Array[Dictionary]) -> void:
+    var sensor := Area3D.new()
+    sensor.name = "ImpactSensor"
+    sensor.collision_layer = 0
+    sensor.collision_mask = 4
+    sensor.monitoring = true
+    sensor.monitorable = false
+    prop.add_child(sensor)
+    prop.call("configure_impact_sensor", sensor)
+
+    for patch_index in range(patches.size()):
+        var patch: Dictionary = patches[patch_index]
+        var sensor_shape := (patch["shape"] as ConvexPolygonShape3D).duplicate() as ConvexPolygonShape3D
+        sensor_shape.margin = IMPACT_SENSOR_MARGIN
+
         var collision := CollisionShape3D.new()
-        collision.name = "PropCollision_%03d" % patch_index
-        collision.shape = shape
-        prop.add_child(collision)
-        patch_index += 1
-    if patch_index == 0:
-        push_warning("Gold Valley destructibles: no valid convex collision patches were generated for " + prop.name)
+        collision.name = "ImpactSensorShape_%03d" % patch_index
+        collision.shape = sensor_shape
+        collision.set_meta("impact_normal", patch["normal"])
+        sensor.add_child(collision)
 
 
 func _find_root(parents: Array[int], index: int) -> int:
