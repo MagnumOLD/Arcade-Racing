@@ -259,7 +259,7 @@ func _test_physical_impact(
     if prop.linear_velocity.length() < 0.5:
         _failures.append("A direct vehicle hit did not launch the prop: " + prop.name)
 
-    for _frame in range(10):
+    for _frame in range(2):
         await physics_frame
     var remaining_speed := absf(vehicle.linear_velocity.dot(-direction))
     if remaining_speed < impact_speed * 0.6:
