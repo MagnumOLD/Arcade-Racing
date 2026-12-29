@@ -645,8 +645,10 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
             var scenario_offset: Vector3 = scenario["offset"]
             var compression_ratio := clampf(scenario_offset.y / config.suspension_travel, 0.0, 1.0)
             var scenario_anchor_local := anchor_local
-            var longitudinal_arc_direction := -1.0 if bool(wheel["is_front"]) else 1.0
-            scenario_anchor_local.z += longitudinal_arc_direction * 0.02 * compression_ratio
+            if bool(wheel["is_front"]):
+                scenario_anchor_local.z -= 0.015 * sin(PI * compression_ratio)
+            else:
+                scenario_anchor_local.z += 0.02 * compression_ratio
             var anchor_world: Vector3 = vehicle.global_transform * scenario_anchor_local
             var world_offset: Vector3 = vehicle.global_basis * scenario_offset
             steer_pivot.global_position = anchor_world + world_offset
