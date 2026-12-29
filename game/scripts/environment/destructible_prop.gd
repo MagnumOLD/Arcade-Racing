@@ -111,3 +111,4 @@ func _nearest_collision_normal(vehicle_body: RigidBody3D) -> Vector3:
             nearest_distance_squared = distance_squared
             nearest_normal = collision_shape.get_meta("impact_normal", Vector3.ZERO)
     return nearest_normal
+
