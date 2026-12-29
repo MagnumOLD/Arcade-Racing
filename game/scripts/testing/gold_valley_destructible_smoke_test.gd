@@ -41,6 +41,8 @@ func _run_test() -> void:
             _failures.append("A destructible prop must remain a dynamic RigidBody3D: " + prop.name)
         if not prop.sleeping:
             _failures.append("A destructible prop must initially sleep in place: " + prop.name)
+        if absf(prop.gravity_scale) > 0.001:
+            _failures.append("A destructible prop must keep gravity disabled before impact: " + prop.name)
         if prop.collision_layer != 8 or prop.collision_mask != 5:
             _failures.append("A destructible prop must physically collide with vehicles and the track: " + prop.name)
         if prop.get_node_or_null("ImpactSensor") != null:
@@ -236,6 +238,8 @@ func _test_vehicle_physical_collision(
             + "; contacts=" + str(contacts)
         )
     else:
+        if absf(prop.gravity_scale - 1.0) > 0.001:
+            _failures.append("Vehicle contact did not restore gravity on " + prop.name)
         if prop.linear_velocity.length() < 0.5:
             _failures.append("Actual vehicle collision did not move " + prop.name)
         var remaining_speed := absf(vehicle.linear_velocity.dot(-direction))
