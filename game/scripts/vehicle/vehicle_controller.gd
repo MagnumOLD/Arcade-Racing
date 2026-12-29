@@ -12,6 +12,7 @@ var current_gear: int = 1
 var is_reversing: bool = false
 var _reverse_latched: bool = false
 var speed_mps: float = 0.0
+var last_pre_collision_velocity: Vector3 = Vector3.ZERO
 var body_slip_angle: float = 0.0
 var yaw_rate: float = 0.0
 var telemetry: Dictionary = {}
@@ -76,7 +77,7 @@ func _ready() -> void:
 
 func _on_body_entered(body: Node) -> void:
     if body.has_method("receive_vehicle_impact"):
-        body.call("receive_vehicle_impact", self)
+        body.call("receive_vehicle_impact", self, Vector3.ZERO, last_pre_collision_velocity)
 
 
 func set_controls(throttle: float, brake: float, steering: float, handbrake: float) -> void:
@@ -87,6 +88,7 @@ func set_controls(throttle: float, brake: float, steering: float, handbrake: flo
 
 
 func _physics_process(delta: float) -> void:
+    last_pre_collision_velocity = linear_velocity
     if input_enabled:
         set_controls(
             Input.get_action_strength("accelerate"),
@@ -118,6 +120,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+    last_pre_collision_velocity = state.linear_velocity
     if config == null or _wheel_states.is_empty():
         return
 

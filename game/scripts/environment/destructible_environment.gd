@@ -10,7 +10,6 @@ const COLLISION_MATCH_NORMAL_DOT := 0.55
 const COLLISION_PATCH_CELL_SIZE := 0.5
 const COLLISION_SURFACE_THICKNESS := 0.008
 const COLLISION_SHAPE_MARGIN := 0.002
-const IMPACT_SENSOR_MARGIN := 0.06
 
 
 func build(track_root: Node3D) -> Dictionary:
@@ -478,12 +477,9 @@ func _create_prop(
     prop.angular_damp = 0.08
     prop.can_sleep = true
     prop.continuous_cd = true
-    # The rigid body itself is not on the vehicle collision layer.
-    # Its Area3D sensor owns layer 8 and detects vehicles separately.
-    prop.collision_layer = 0
-    # Props are launched by an Area3D sensor. They collide with the track,
-    # but not with the vehicle, so they cannot abruptly stop the car.
-    prop.collision_mask = 1
+    # Frozen props behave as static collision bodies until the vehicle hits them.
+    prop.collision_layer = 8
+    prop.collision_mask = 5
     prop.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
     prop.freeze = true
     prop.sleeping = true
@@ -496,7 +492,6 @@ func _create_prop(
     prop.add_child(visual)
 
     var collision_patches := _create_collision_patches(prop, triangles, center)
-    _create_impact_sensor(prop, collision_patches)
     return collision_patches.size()
 
 
@@ -549,6 +544,7 @@ func _create_collision_patches(prop: RigidBody3D, triangles: Array, center: Vect
         var collision := CollisionShape3D.new()
         collision.name = "PropCollision_%03d" % patch_index
         collision.shape = shape
+        collision.set_meta("impact_normal", normal_sum.normalized())
         prop.add_child(collision)
 
         generated_patches.append({
@@ -614,28 +610,6 @@ func _partition_collision_triangles(triangles: Array) -> Array:
             output.append(component)
 
     return output
-
-
-func _create_impact_sensor(prop: RigidBody3D, patches: Array[Dictionary]) -> void:
-    var sensor := Area3D.new()
-    sensor.name = "ImpactSensor"
-    sensor.collision_layer = 8
-    sensor.collision_mask = 4
-    sensor.monitoring = true
-    sensor.monitorable = false
-    prop.add_child(sensor)
-    prop.call("configure_impact_sensor", sensor)
-
-    for patch_index in range(patches.size()):
-        var patch: Dictionary = patches[patch_index]
-        var sensor_shape := (patch["shape"] as ConvexPolygonShape3D).duplicate() as ConvexPolygonShape3D
-        sensor_shape.margin = IMPACT_SENSOR_MARGIN
-
-        var collision := CollisionShape3D.new()
-        collision.name = "ImpactSensorShape_%03d" % patch_index
-        collision.shape = sensor_shape
-        collision.set_meta("impact_normal", patch["normal"])
-        sensor.add_child(collision)
 
 
 func _find_root(parents: Array[int], index: int) -> int:
