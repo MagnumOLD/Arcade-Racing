@@ -183,6 +183,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         var had_suspension_sample: bool = bool(wheel["suspension_velocity_initialized"])
         wheel["contact"] = not hit.is_empty()
         wheel["normal_load"] = 0.0
+        wheel["anti_roll_force"] = 0.0
         wheel["compression"] = 0.0
         wheel["suspension_compression_velocity"] = 0.0
         wheel["suspension_force"] = 0.0
@@ -292,6 +293,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     var wheel_loads: Array[float] = []
     var wheel_suspension_velocities: Array[float] = []
     var wheel_suspension_forces: Array[float] = []
+    var wheel_anti_roll_forces: Array[float] = []
     var wheel_slips: Array[float] = []
     var wheel_long_slips: Array[float] = []
     var wheel_long_forces: Array[float] = []
@@ -411,6 +413,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         wheel_loads.append(normal_load)
         wheel_suspension_velocities.append(float(wheel["suspension_compression_velocity"]))
         wheel_suspension_forces.append(float(wheel["suspension_force"]))
+        wheel_anti_roll_forces.append(float(wheel.get("anti_roll_force", 0.0)))
         wheel_slips.append(absf(slip_angle))
         wheel_long_slips.append(absf(long_slip))
         wheel_long_forces.append(longitudinal_force)
@@ -433,6 +436,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             "suspension_compression_velocity_mps": float(wheel["suspension_compression_velocity"]),
             "suspension_force_n": float(wheel["suspension_force"]),
             "normal_load_n": float(wheel["normal_load"]),
+            "anti_roll_force_n": float(wheel.get("anti_roll_force", 0.0)),
             "omega_rad_s": float(wheel["omega"]),
             "contact_point": wheel["contact_point"],
             "contact_normal": wheel["contact_normal"],
@@ -459,6 +463,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "wheel_loads": wheel_loads,
         "wheel_suspension_compression_velocities_mps": wheel_suspension_velocities,
         "wheel_suspension_forces_n": wheel_suspension_forces,
+        "wheel_anti_roll_forces_n": wheel_anti_roll_forces,
         "wheel_slip_angles_deg": wheel_slips.map(func(value): return rad_to_deg(value)),
         "wheel_long_slip_ratios": wheel_long_slips,
         "wheel_longitudinal_forces_n": wheel_long_forces,
@@ -621,6 +626,7 @@ func _append_wheel_state(
         "suspension_compression_velocity": 0.0,
         "suspension_velocity_initialized": false,
         "suspension_force": 0.0,
+        "anti_roll_force": 0.0,
         "long_slip": 0.0,
         "slip_angle": 0.0,
         "contact_point": Vector3.ZERO,
@@ -734,6 +740,8 @@ func _apply_anti_roll_forces(state: PhysicsDirectBodyState3D, up: Vector3) -> vo
 
         right_wheel["normal_load"] = maxf(0.0, float(right_wheel["normal_load"]) + anti_roll_force)
         left["normal_load"] = maxf(0.0, float(left["normal_load"]) - anti_roll_force)
+        right_wheel["anti_roll_force"] = anti_roll_force
+        left["anti_roll_force"] = -anti_roll_force
         _wheel_states[right_index] = right_wheel
         _wheel_states[left_index] = left
 

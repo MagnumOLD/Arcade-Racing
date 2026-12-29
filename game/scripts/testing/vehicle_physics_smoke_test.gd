@@ -108,6 +108,21 @@ func _run_flat_vehicle_test(
         await physics_frame
     var settled := vehicle.get_telemetry()
     var settled_y := vehicle.global_position.y
+    var settled_vertical_speed_mps := absf(vehicle.linear_velocity.y)
+    var settled_angular_speed_rad_s := vehicle.angular_velocity.length()
+    var settled_max_suspension_velocity_mps := _max_abs_float_array(settled.get("wheel_suspension_compression_velocities_mps", []))
+    var static_peak_vertical_speed_mps := settled_vertical_speed_mps
+    var static_peak_angular_speed_rad_s := settled_angular_speed_rad_s
+    var static_peak_suspension_velocity_mps := settled_max_suspension_velocity_mps
+    for _frame in range(120):
+        await physics_frame
+        var static_sample := vehicle.get_telemetry()
+        static_peak_vertical_speed_mps = maxf(static_peak_vertical_speed_mps, absf(vehicle.linear_velocity.y))
+        static_peak_angular_speed_rad_s = maxf(static_peak_angular_speed_rad_s, vehicle.angular_velocity.length())
+        static_peak_suspension_velocity_mps = maxf(
+            static_peak_suspension_velocity_mps,
+            _max_abs_float_array(static_sample.get("wheel_suspension_compression_velocities_mps", []))
+        )
 
     vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
     var acceleration_samples: Array[Dictionary] = []
@@ -133,6 +148,32 @@ func _run_flat_vehicle_test(
     var acceleration := vehicle.get_telemetry()
     var accelerated_speed := float(acceleration.get("speed_kmh", 0.0))
     var wheel_spin_report := await _check_rx7_wheel_spin(vehicle, config.wheel_names)
+
+    # Reproduce the reported high-speed cornering condition before braking.
+    var cornering_start_speed_kmh := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
+    var cornering_peak_speed_kmh := cornering_start_speed_kmh
+    var cornering_peak_vertical_speed_mps := absf(vehicle.linear_velocity.y)
+    var cornering_peak_angular_speed_rad_s := vehicle.angular_velocity.length()
+    var cornering_peak_suspension_velocity_mps := 0.0
+    var cornering_peak_anti_roll_force_n := 0.0
+    var cornering_min_contacts := 4
+    vehicle.set_controls(0.35, 0.0, 0.65, 0.0)
+    for _frame in range(240):
+        await physics_frame
+        var corner_sample := vehicle.get_telemetry()
+        cornering_peak_speed_kmh = maxf(cornering_peak_speed_kmh, float(corner_sample.get("speed_kmh", 0.0)))
+        cornering_peak_vertical_speed_mps = maxf(cornering_peak_vertical_speed_mps, absf(vehicle.linear_velocity.y))
+        cornering_peak_angular_speed_rad_s = maxf(cornering_peak_angular_speed_rad_s, vehicle.angular_velocity.length())
+        cornering_peak_suspension_velocity_mps = maxf(
+            cornering_peak_suspension_velocity_mps,
+            _max_abs_float_array(corner_sample.get("wheel_suspension_compression_velocities_mps", []))
+        )
+        cornering_peak_anti_roll_force_n = maxf(
+            cornering_peak_anti_roll_force_n,
+            _max_abs_float_array(corner_sample.get("wheel_anti_roll_forces_n", []))
+        )
+        cornering_min_contacts = mini(cornering_min_contacts, int(corner_sample.get("wheel_contacts", 0)))
+    var cornering_end := vehicle.get_telemetry()
 
     vehicle.set_controls(0.0, 1.0, 0.0, 0.0)
     for _frame in range(240):
@@ -188,9 +229,20 @@ func _run_flat_vehicle_test(
         "wheel_assembly": _inspect_rx7_wheel_assembly(vehicle),
         "wheel_spin": wheel_spin_report,
         "settled_y": settled_y,
-        "settled_vertical_speed_mps": absf(vehicle.linear_velocity.y),
-        "settled_angular_speed_rad_s": vehicle.angular_velocity.length(),
-        "settled_max_suspension_velocity_mps": _max_abs_float_array(settled.get("wheel_suspension_compression_velocities_mps", [])),
+        "settled_vertical_speed_mps": settled_vertical_speed_mps,
+        "settled_angular_speed_rad_s": settled_angular_speed_rad_s,
+        "settled_max_suspension_velocity_mps": settled_max_suspension_velocity_mps,
+        "static_peak_vertical_speed_mps": static_peak_vertical_speed_mps,
+        "static_peak_angular_speed_rad_s": static_peak_angular_speed_rad_s,
+        "static_peak_suspension_velocity_mps": static_peak_suspension_velocity_mps,
+        "cornering_start_speed_kmh": cornering_start_speed_kmh,
+        "cornering_end_speed_kmh": float(cornering_end.get("speed_kmh", 0.0)),
+        "cornering_peak_speed_kmh": cornering_peak_speed_kmh,
+        "cornering_peak_vertical_speed_mps": cornering_peak_vertical_speed_mps,
+        "cornering_peak_angular_speed_rad_s": cornering_peak_angular_speed_rad_s,
+        "cornering_peak_suspension_velocity_mps": cornering_peak_suspension_velocity_mps,
+        "cornering_peak_anti_roll_force_n": cornering_peak_anti_roll_force_n,
+        "cornering_min_contacts": cornering_min_contacts,
         "acceleration_speed_kmh": accelerated_speed,
         "braking_speed_kmh": braked_speed,
         "steering_right_yaw_rate": float(steering_right.get("yaw_rate", 0.0)),
