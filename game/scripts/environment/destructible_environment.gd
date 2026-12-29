@@ -420,7 +420,9 @@ func _create_prop(
     prop.angular_damp = 0.08
     prop.can_sleep = true
     prop.continuous_cd = true
-    prop.collision_layer = 8
+    # The rigid body itself is not on the vehicle collision layer.
+    # Its Area3D sensor owns layer 8 and detects vehicles separately.
+    prop.collision_layer = 0
     # Props are launched by an Area3D sensor. They collide with the track,
     # but not with the vehicle, so they cannot abruptly stop the car.
     prop.collision_mask = 1
@@ -559,7 +561,7 @@ func _partition_collision_triangles(triangles: Array) -> Array:
 func _create_impact_sensor(prop: RigidBody3D, patches: Array[Dictionary]) -> void:
     var sensor := Area3D.new()
     sensor.name = "ImpactSensor"
-    sensor.collision_layer = 0
+    sensor.collision_layer = 8
     sensor.collision_mask = 4
     sensor.monitoring = true
     sensor.monitorable = false
