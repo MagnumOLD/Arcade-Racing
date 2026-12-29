@@ -96,10 +96,21 @@ jobs:
           $export = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--path", ".", "--export-release", '"Windows Desktop"', '"build/Arcade Racing.exe"') -WorkingDirectory (Get-Location).Path -Wait -PassThru -NoNewWindow -RedirectStandardOutput "reports/windows-export.stdout.log" -RedirectStandardError "reports/windows-export.stderr.log"
           if ($export.ExitCode -ne 0) { throw "Godot Windows export failed with exit code $($export.ExitCode)." }
           if (-not (Test-Path "build/Arcade Racing.exe")) { throw "Windows executable was not created." }
-      - name: Upload Windows x64 build
+      - name: Test exported game menu-to-race startup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $runtime = Start-Process -FilePath (Join-Path (Get-Location).Path "build/Arcade Racing.exe") -ArgumentList @("--headless", "--", "--arcade-self-test") -WorkingDirectory (Get-Location).Path -Wait -PassThru -NoNewWindow -RedirectStandardOutput "reports/windows-runtime-self-test.stdout.log" -RedirectStandardError "reports/windows-runtime-self-test.stderr.log"
+          if ($runtime.ExitCode -ne 0) { throw "Exported game runtime self-test failed with exit code $($runtime.ExitCode)." }
+          $runtimeLog = Get-Content "reports/windows-runtime-self-test.stdout.log" -Raw
+          if ($runtimeLog -notmatch "ARCADE_RACING_EXPORTED_RUNTIME_SELF_TEST_RESULT=PASS") { throw "Exported game runtime self-test did not report PASS." }
+      - name: Upload Windows x64 build and runtime logs
         uses: actions/upload-artifact@v4
         with:
           name: arcade-racing-windows-x64
-          path: build/Arcade Racing.exe
+          path: |
+            build/Arcade Racing.exe
+            reports/windows-runtime-self-test.stdout.log
+            reports/windows-runtime-self-test.stderr.log
           if-no-files-found: error
           retention-days: 14
