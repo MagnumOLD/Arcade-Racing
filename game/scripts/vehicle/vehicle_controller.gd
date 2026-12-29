@@ -233,7 +233,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
         # Positive compression velocity adds damping support; rebound velocity subtracts it.
         var spring_force: float = spring_stiffness * compression + bump_stop_force + damper * compression_velocity
-        var max_suspension_force: float = config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * 2.5
+        var max_suspension_force: float = config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * 2.5 / maxf(float(_wheel_states.size()), 1.0)
         spring_force = clampf(spring_force, 0.0, max_suspension_force)
         var alignment: float = clampf(contact_normal.dot(up), 0.3, 1.0)
         var normal_load: float = spring_force * config.suspension_alignment_factor * alignment
