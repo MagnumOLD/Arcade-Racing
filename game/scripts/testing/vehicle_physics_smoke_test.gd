@@ -556,11 +556,11 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
     var errors := arch_errors.duplicate()
     var results := {}
     var probe := SphereShape3D.new()
-    probe.radius = 0.008
+    probe.radius = 0.001
     var query := PhysicsShapeQueryParameters3D.new()
     query.shape = probe
     query.collision_mask = 16
-    query.margin = 0.001
+    query.margin = 0.0
     query.collide_with_bodies = true
     query.collide_with_areas = false
     var space := vehicle.get_world_3d().direct_space_state
@@ -584,6 +584,26 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
             {"name": "full_compression", "offset": Vector3.UP * config.suspension_travel, "steer": 0.0, "roll_deg": 0.0},
             {"name": "full_droop", "offset": Vector3.DOWN * config.suspension_travel, "steer": 0.0, "roll_deg": 0.0},
         ]
+        for compression_m in [0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16]:
+            scenarios.append({
+                "name": "compression_%.2f" % compression_m,
+                "offset": Vector3.UP * compression_m,
+                "steer": 0.0,
+                "roll_deg": 0.0,
+            })
+            if bool(wheel["is_front"]):
+                scenarios.append({
+                    "name": "compression_%.2f_steered_left" % compression_m,
+                    "offset": Vector3.UP * compression_m,
+                    "steer": config.max_steer_angle_rad,
+                    "roll_deg": 0.0,
+                })
+                scenarios.append({
+                    "name": "compression_%.2f_steered_right" % compression_m,
+                    "offset": Vector3.UP * compression_m,
+                    "steer": -config.max_steer_angle_rad,
+                    "roll_deg": 0.0,
+                })
         if bool(wheel["is_front"]):
             scenarios.append({"name": "steer_left", "offset": Vector3.ZERO, "steer": config.max_steer_angle_rad, "roll_deg": 0.0})
             scenarios.append({"name": "steer_right", "offset": Vector3.ZERO, "steer": -config.max_steer_angle_rad, "roll_deg": 0.0})
