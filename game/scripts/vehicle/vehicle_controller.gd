@@ -45,6 +45,9 @@ func _ready() -> void:
     collision_layer = 4
     collision_mask = 11
     continuous_cd = true
+    contact_monitor = true
+    max_contacts_reported = 8
+    body_entered.connect(_on_body_entered)
     sleeping = false
     engine_rpm = config.idle_rpm
 
@@ -69,6 +72,11 @@ func _ready() -> void:
         _wheel_states.clear()
         _wheel_queries.clear()
         _setup_fallback_wheels()
+
+
+func _on_body_entered(body: Node) -> void:
+    if body.has_method("on_vehicle_collision"):
+        body.call("on_vehicle_collision")
 
 
 func set_controls(throttle: float, brake: float, steering: float, handbrake: float) -> void:
