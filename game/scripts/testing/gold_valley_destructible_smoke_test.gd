@@ -175,6 +175,8 @@ func _run_test() -> void:
                 await _test_physical_impact(challenger, props, signs[2] as RigidBody3D, 8.0)
                 await _test_physical_impact(challenger, props, fences[1] as RigidBody3D, 8.0)
                 await _test_nonblocking_probe(props, fences[2] as RigidBody3D, 8.0)
+                await _test_physical_collision_probe(signs[3] as RigidBody3D, 8.0)
+                await _test_physical_collision_probe(fences[3] as RigidBody3D, 8.0)
 
     race.queue_free()
     await process_frame
@@ -335,6 +337,101 @@ func _test_nonblocking_probe(props: Array[Node], prop: RigidBody3D, impact_speed
             _failures.append("A destructible prop physically slowed the probe: " + str(remaining_speed))
         if prop.linear_velocity.length() < 0.5:
             _failures.append("Non-blocking probe did not launch the prop: " + prop.name)
+
+    probe.queue_free()
+    await process_frame
+
+
+
+func _test_physical_collision_probe(prop: RigidBody3D, impact_speed: float) -> void:
+    if prop == null:
+        _failures.append("Physical collision probe received a missing prop.")
+        return
+
+    var sensor := prop.get_node_or_null("ImpactSensor") as Area3D
+    if sensor == null:
+        _failures.append("Physical collision probe could not find the sensor geometry: " + prop.name)
+        return
+
+    var sensor_shapes := sensor.find_children("*", "CollisionShape3D", false, false)
+    var physical_shapes: Array[CollisionShape3D] = []
+    for child in prop.get_children():
+        if child is CollisionShape3D:
+            physical_shapes.append(child as CollisionShape3D)
+    if sensor_shapes.size() != physical_shapes.size():
+        _failures.append("Physical collision probe found mismatched physical and sensor shapes: " + prop.name)
+        return
+
+    var selected_index := -1
+    var normal := Vector3.ZERO
+    for index in range(sensor_shapes.size()):
+        var sensor_shape := sensor_shapes[index] as CollisionShape3D
+        var candidate: Vector3 = sensor_shape.get_meta("impact_normal", Vector3.ZERO)
+        candidate = Vector3(candidate.x, 0.0, candidate.z).normalized()
+        if candidate.length_squared() > 0.5:
+            selected_index = index
+            normal = candidate
+            break
+    if selected_index < 0:
+        _failures.append("Physical collision probe found no horizontal collision patch: " + prop.name)
+        return
+
+    var physical_shape := physical_shapes[selected_index]
+    if not physical_shape.shape is ConvexPolygonShape3D:
+        _failures.append("Physical collision probe selected a non-convex shape: " + prop.name)
+        return
+    var points := (physical_shape.shape as ConvexPolygonShape3D).get_points()
+    if points.is_empty():
+        _failures.append("Physical collision probe selected an empty shape: " + prop.name)
+        return
+
+    var local_center := Vector3.ZERO
+    for point in points:
+        local_center += point
+    local_center /= float(points.size())
+    var target_center := prop.global_transform * (physical_shape.position + local_center)
+    var direction := normal.normalized()
+
+    sensor.monitoring = false
+    prop.collision_layer = 8
+    prop.collision_mask = 5
+
+    var probe := RigidBody3D.new()
+    probe.name = "PhysicalDestructibleCollisionProbe"
+    probe.mass = 1000.0
+    probe.gravity_scale = 0.0
+    probe.linear_damp = 0.0
+    probe.angular_damp = 0.0
+    probe.collision_layer = 4
+    probe.collision_mask = 8
+    probe.continuous_cd = true
+    probe.contact_monitor = true
+    probe.max_contacts_reported = 8
+    var probe_shape := CollisionShape3D.new()
+    var box_shape := BoxShape3D.new()
+    box_shape.size = Vector3(1.8, 1.2, 3.8)
+    probe_shape.shape = box_shape
+    probe.add_child(probe_shape)
+    probe.body_entered.connect(func(body: Node3D) -> void:
+        if body == prop:
+            prop.receive_vehicle_impact(probe, direction)
+    )
+    prop.get_parent().add_child(probe)
+
+    var basis := Basis.looking_at(-direction, Vector3.UP)
+    probe.global_transform = Transform3D(basis, target_center + direction * 3.0)
+    probe.linear_velocity = -direction * impact_speed
+    probe.sleeping = false
+
+    for _frame in range(16):
+        await physics_frame
+        if not prop.freeze:
+            break
+
+    if prop.freeze:
+        _failures.append("A physical body collision did not activate " + prop.name)
+    elif prop.linear_velocity.length() < 0.5:
+        _failures.append("A physical body collision did not launch " + prop.name)
 
     probe.queue_free()
     await process_frame
