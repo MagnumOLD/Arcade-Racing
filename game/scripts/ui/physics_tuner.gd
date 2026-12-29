@@ -108,7 +108,7 @@ func _build_interface() -> void:
     _add_parameter(vehicle_box, "Амортизатор отбоя", "rear_damper_rebound_n_s_m", 500.0, 10000.0, 100.0, float(current.rear_damper_rebound_n_s_m), "Н·с/м", false)
     _add_parameter(vehicle_box, "Стабилизатор", "rear_anti_roll_stiffness_n_m", 0.0, 14000.0, 100.0, float(current.rear_anti_roll_stiffness_n_m), "Н/м", false)
     _add_section_title(vehicle_box, "ОГРАНИЧИТЕЛИ ХОДА")
-    _add_parameter(vehicle_box, "Начало bump stop", "bump_stop_start_ratio", 0.60, 0.95, 0.01, float(current.bump_stop_start_ratio), "% хода", false)
+    _add_parameter(vehicle_box, "Начало bump stop", "bump_stop_start_ratio", 0.60, 0.95, 0.01, float(current.bump_stop_start_ratio), "доля хода", false)
     _add_parameter(vehicle_box, "Жёсткость bump stop", "bump_stop_stiffness_multiplier", 0.5, 5.0, 0.1, float(current.bump_stop_stiffness_multiplier), "×", false)
     _add_section_title(vehicle_box, "СЦЕПЛЕНИЕ ШИН")
     _add_parameter(vehicle_box, "Передняя ось", "front_grip_multiplier", 0.5, 1.8, 0.01, float(current.front_grip_multiplier), "×", false)
