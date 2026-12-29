@@ -1,3 +1,5 @@
+const BuildInfo = preload("res://game/scripts/build_info.gd")
+
 extends Control
 
 func _ready() -> void:
@@ -18,7 +20,7 @@ func _build_menu() -> void:
     add_child(center)
 
     var panel := PanelContainer.new()
-    panel.custom_minimum_size = Vector2(430.0, 450.0)
+    panel.custom_minimum_size = Vector2(430.0, 480.0)
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color(0.075, 0.09, 0.105, 0.96)
     panel_style.border_color = Color(0.22, 0.27, 0.31, 1.0)
@@ -96,6 +98,15 @@ func _build_menu() -> void:
     quit_button.custom_minimum_size.y = 42.0
     quit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     column.add_child(quit_button)
+
+    var build_label := Label.new()
+    var commit_sha: String = BuildInfo.COMMIT_SHA
+    var short_sha := commit_sha.left(7) if commit_sha.length() >= 7 and commit_sha != "unknown" else "Unknown"
+    build_label.text = "BUILD: " + short_sha
+    build_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    build_label.add_theme_font_size_override("font_size", 11)
+    build_label.add_theme_color_override("font_color", Color(0.48, 0.55, 0.61, 1.0))
+    column.add_child(build_label)
 
     start_button.pressed.connect(func() -> void:
         GameSession.selected_vehicle_id = &"rx7_fd3s" if vehicle_select.selected == 0 else &"challenger_concept"
