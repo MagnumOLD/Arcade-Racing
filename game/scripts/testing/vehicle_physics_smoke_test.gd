@@ -581,17 +581,22 @@ func _run_canyon_spawn_test() -> Dictionary:
         await physics_frame
     var settled := vehicle.get_telemetry()
     var settled_y := vehicle.global_position.y
-    var settled_vertical_speed_mps := absf(vehicle.linear_velocity.y)
-    var settled_angular_speed_rad_s := vehicle.angular_velocity.length()
+    var settled_surface_normal := _get_average_contact_normal(settled.get("wheel_contact_details", []))
+    var settled_vertical_speed_mps := absf(vehicle.linear_velocity.dot(settled_surface_normal))
+    var settled_linear_speed_mps := vehicle.linear_velocity.length()
+    var settled_angular_speed_rad_s := _get_roll_pitch_angular_speed(vehicle)
     var settled_max_suspension_velocity_mps := _max_abs_float_array(settled.get("wheel_suspension_compression_velocities_mps", []))
     var static_peak_vertical_speed_mps := settled_vertical_speed_mps
+    var static_peak_linear_speed_mps := settled_linear_speed_mps
     var static_peak_angular_speed_rad_s := settled_angular_speed_rad_s
     var static_peak_suspension_velocity_mps := settled_max_suspension_velocity_mps
     for _frame in range(120):
         await physics_frame
         var static_sample := vehicle.get_telemetry()
-        static_peak_vertical_speed_mps = maxf(static_peak_vertical_speed_mps, absf(vehicle.linear_velocity.y))
-        static_peak_angular_speed_rad_s = maxf(static_peak_angular_speed_rad_s, vehicle.angular_velocity.length())
+        var sample_surface_normal := _get_average_contact_normal(static_sample.get("wheel_contact_details", []))
+        static_peak_vertical_speed_mps = maxf(static_peak_vertical_speed_mps, absf(vehicle.linear_velocity.dot(sample_surface_normal)))
+        static_peak_linear_speed_mps = maxf(static_peak_linear_speed_mps, vehicle.linear_velocity.length())
+        static_peak_angular_speed_rad_s = maxf(static_peak_angular_speed_rad_s, _get_roll_pitch_angular_speed(vehicle))
         static_peak_suspension_velocity_mps = maxf(
             static_peak_suspension_velocity_mps,
             _max_abs_float_array(static_sample.get("wheel_suspension_compression_velocities_mps", []))
@@ -606,9 +611,12 @@ func _run_canyon_spawn_test() -> Dictionary:
         "wheel_visuals_found": int(settled.get("wheel_visuals_found", 0)),
         "settled_y": settled_y,
         "settled_vertical_speed_mps": settled_vertical_speed_mps,
+        "settled_linear_speed_mps": settled_linear_speed_mps,
+        "settled_surface_normal": settled_surface_normal,
         "settled_angular_speed_rad_s": settled_angular_speed_rad_s,
         "settled_max_suspension_velocity_mps": settled_max_suspension_velocity_mps,
         "static_peak_vertical_speed_mps": static_peak_vertical_speed_mps,
+        "static_peak_linear_speed_mps": static_peak_linear_speed_mps,
         "static_peak_angular_speed_rad_s": static_peak_angular_speed_rad_s,
         "static_peak_suspension_velocity_mps": static_peak_suspension_velocity_mps,
         "race_start_position": spawn_position,
@@ -687,6 +695,17 @@ func _max_abs_float_array(values: Array) -> float:
     for value in values:
         maximum = maxf(maximum, absf(float(value)))
     return maximum
+
+
+func _get_average_contact_normal(details: Array) -> Vector3:
+    var normal_sum := Vector3.ZERO
+    var contact_count := 0
+    for detail in details:
+        if not detail is Dictionary or not bool(detail.get("contact", false)):
+            continue
+        normal_sum += Vector3(detail.get("contact_normal", Vector3.UP)).normalized()
+        contact_count += 1
+    return normal_sum.normalized() if contact_count > 0 and normal_sum.length_squared() > 0.001 else Vector3.UP
 
 
 func _get_roll_pitch_angular_speed(vehicle: VehicleController) -> float:
