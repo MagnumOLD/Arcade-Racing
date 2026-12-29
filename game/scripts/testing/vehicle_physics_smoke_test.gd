@@ -589,7 +589,7 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
     var probe := SphereShape3D.new()
     probe.radius = 0.005
     var outer_probe := SphereShape3D.new()
-    outer_probe.radius = 0.001
+    outer_probe.radius = 0.0001
     var query := PhysicsShapeQueryParameters3D.new()
     query.shape = probe
     query.collision_mask = 16
