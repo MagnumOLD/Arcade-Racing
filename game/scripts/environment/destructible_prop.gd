@@ -11,32 +11,41 @@ var _impact_sensor: Area3D
 
 func configure_impact_sensor(sensor: Area3D) -> void:
     _impact_sensor = sensor
-    _impact_sensor.body_shape_entered.connect(
-        Callable(self, "_on_impact_sensor_body_shape_entered")
+    _impact_sensor.body_entered.connect(
+        Callable(self, "_on_impact_sensor_body_entered")
     )
 
 
-func _on_impact_sensor_body_shape_entered(
-    _body_rid: RID,
-    body: Node3D,
-    _body_shape_index: int,
-    local_shape_index: int
-) -> void:
+func _on_impact_sensor_body_entered(body: Node3D) -> void:
     if _has_been_hit or not is_instance_valid(body) or not body is RigidBody3D:
         return
     if _impact_sensor == null:
         return
 
-    var owner_id := _impact_sensor.shape_find_owner(local_shape_index)
-    if owner_id < 0:
-        return
-    var shape_owner := _impact_sensor.shape_owner_get_owner(owner_id)
-    var collision_shape := shape_owner as CollisionShape3D
-    if collision_shape == null:
-        return
+    # Use the sensor patch closest to the vehicle body as the local contact
+    # surface. This avoids depending on shape-owner indices from the signal.
+    var nearest_normal := Vector3.ZERO
+    var nearest_distance_squared := INF
+    for child in _impact_sensor.get_children():
+        if not child is CollisionShape3D:
+            continue
+        var collision_shape := child as CollisionShape3D
+        if not collision_shape.shape is ConvexPolygonShape3D:
+            continue
+        var points := (collision_shape.shape as ConvexPolygonShape3D).get_points()
+        if points.is_empty():
+            continue
+        var local_center := Vector3.ZERO
+        for point in points:
+            local_center += point
+        local_center /= float(points.size())
+        var world_center := _impact_sensor.global_transform * local_center
+        var distance_squared := world_center.distance_squared_to(body.global_position)
+        if distance_squared < nearest_distance_squared:
+            nearest_distance_squared = distance_squared
+            nearest_normal = collision_shape.get_meta("impact_normal", Vector3.ZERO)
 
-    var impact_normal: Vector3 = collision_shape.get_meta("impact_normal", Vector3.ZERO)
-    receive_vehicle_impact(body, impact_normal)
+    receive_vehicle_impact(body, nearest_normal)
 
 
 func receive_vehicle_impact(vehicle: Node, impact_normal: Vector3 = Vector3.ZERO) -> void:
