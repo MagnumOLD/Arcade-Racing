@@ -263,8 +263,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             maxf(0.0, config.suspension_rest_length - config.suspension_travel),
             config.suspension_rest_length + config.suspension_travel
         )
-        // Keep the visual wheel center on the suspension axis. The contact normal
-        // defines the tyre force plane, not a lateral offset for the wheel assembly.
+        # Keep the visual wheel center on the suspension axis. The contact normal
+        # defines the tyre force plane, not a lateral offset for the wheel assembly.
         wheel["visual_center_world"] = mount_world - up * visual_suspension_length
         wheel["collider"] = hit.get("collider", null)
         wheel["normal_load"] = normal_load
