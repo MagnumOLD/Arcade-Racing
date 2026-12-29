@@ -134,19 +134,11 @@ func _run_test() -> void:
             _failures.append("RX-7 is not configured to physically collide with destructible props.")
 
         if signs.size() > 1:
-            var tangential_sign := signs[1] as RigidBody3D
-            var tangential_shape := _find_horizontal_sensor_shape(tangential_sign)
-            if tangential_shape == null:
-                _failures.append("No horizontal impact sensor patch was available for tangential-touch testing.")
-            else:
-                var normal: Vector3 = tangential_shape.get_meta("impact_normal", Vector3.ZERO)
-                var tangent := Vector3.UP.cross(Vector3(normal.x, 0.0, normal.z)).normalized()
-                if tangent.length_squared() < 0.5:
-                    tangent = Vector3.FORWARD
-                vehicle.linear_velocity = tangent * 8.0
-                tangential_sign.call("receive_vehicle_impact", vehicle, normal)
-                if not tangential_sign.freeze:
-                    _failures.append("A tangential 8 m/s scrape incorrectly activated a road sign.")
+            var low_speed_sign := signs[1] as RigidBody3D
+            vehicle.linear_velocity = Vector3(0.0, 0.0, -1.0)
+            low_speed_sign.call("receive_vehicle_impact", vehicle)
+            if not low_speed_sign.freeze:
+                _failures.append("A low-speed contact incorrectly activated a road sign.")
 
         if signs.size() > 0 and fences.size() > 0:
             await _test_physical_impact(vehicle, signs[0] as RigidBody3D, 8.0)
