@@ -174,6 +174,7 @@ func _run_test() -> void:
                 challenger.set_controls(0.0, 0.0, 0.0, 0.0)
                 await _test_physical_impact(challenger, props, signs[2] as RigidBody3D, 8.0)
                 await _test_physical_impact(challenger, props, fences[1] as RigidBody3D, 8.0)
+                await _test_nonblocking_probe(props, fences[2] as RigidBody3D, 8.0)
 
     race.queue_free()
     await process_frame
@@ -259,11 +260,84 @@ func _test_physical_impact(
     if prop.linear_velocity.length() < 0.5:
         _failures.append("A direct vehicle hit did not launch the prop: " + prop.name)
 
-    for _frame in range(2):
+
+
+func _test_nonblocking_probe(props: Array[Node], prop: RigidBody3D, impact_speed: float) -> void:
+    if prop == null:
+        _failures.append("Non-blocking probe test received a missing prop.")
+        return
+
+    var sensor := prop.get_node_or_null("ImpactSensor") as Area3D
+    var selected_shape := _find_horizontal_sensor_shape(prop)
+    if sensor == null or selected_shape == null:
+        _failures.append("Non-blocking probe could not find a horizontal impact sensor patch: " + prop.name)
+        return
+
+    for other in props:
+        var other_sensor := other.get_node_or_null("ImpactSensor") as Area3D
+        if other_sensor != null:
+            other_sensor.monitoring = false
+    for child in sensor.get_children():
+        if child is CollisionShape3D:
+            (child as CollisionShape3D).disabled = child != selected_shape
+    selected_shape.disabled = false
+    sensor.monitoring = false
+
+    var normal: Vector3 = selected_shape.get_meta("impact_normal", Vector3.ZERO)
+    var direction := Vector3(normal.x, 0.0, normal.z).normalized()
+    if direction.length_squared() < 0.5:
+        _failures.append("Non-blocking probe sensor has no horizontal normal: " + prop.name)
+        return
+
+    var shape_center := Vector3.ZERO
+    var shape_points := (selected_shape.shape as ConvexPolygonShape3D).get_points()
+    for point in shape_points:
+        shape_center += point
+    if not shape_points.is_empty():
+        shape_center /= float(shape_points.size())
+
+    var probe := RigidBody3D.new()
+    probe.name = "DestructibleImpactProbe"
+    probe.mass = 1000.0
+    probe.gravity_scale = 0.0
+    probe.linear_damp = 0.0
+    probe.angular_damp = 0.0
+    probe.collision_layer = 4
+    probe.collision_mask = 0
+    probe.continuous_cd = true
+    var probe_shape := CollisionShape3D.new()
+    var box_shape := BoxShape3D.new()
+    box_shape.size = Vector3(1.8, 1.2, 3.8)
+    probe_shape.shape = box_shape
+    probe.add_child(probe_shape)
+    prop.get_parent().add_child(probe)
+
+    var basis := Basis.looking_at(-direction, Vector3.UP)
+    var target_center := prop.global_transform * shape_center
+    probe.global_transform = Transform3D(basis, target_center + direction * 0.1)
+    probe.linear_velocity = -direction * impact_speed
+    sensor.monitoring = true
+
+    for _frame in range(4):
         await physics_frame
-    var remaining_speed := absf(vehicle.linear_velocity.dot(-direction))
-    if remaining_speed < impact_speed * 0.6:
-        _failures.append("The vehicle lost too much speed when hitting " + prop.name + ": " + str(remaining_speed))
+        if not prop.freeze:
+            break
+
+    if prop.freeze:
+        var overlaps := sensor.get_overlapping_bodies()
+        _failures.append(
+            "Non-blocking probe did not activate " + prop.name
+            + "; overlapping=" + str(overlaps.has(probe))
+        )
+    else:
+        var remaining_speed := absf(probe.linear_velocity.dot(-direction))
+        if remaining_speed < impact_speed * 0.9:
+            _failures.append("A destructible prop physically slowed the probe: " + str(remaining_speed))
+        if prop.linear_velocity.length() < 0.5:
+            _failures.append("Non-blocking probe did not launch the prop: " + prop.name)
+
+    probe.queue_free()
+    await process_frame
 
 
 func _find_horizontal_sensor_shape(prop: RigidBody3D) -> CollisionShape3D:
