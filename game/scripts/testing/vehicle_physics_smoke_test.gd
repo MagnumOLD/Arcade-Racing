@@ -552,6 +552,37 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
         arch_bodies_by_wheel[String(wheel_name)] = arch_body
         arch_local_transforms[String(wheel_name)] = vehicle.global_transform.affine_inverse() * arch_mesh.global_transform
 
+    var outer_fender_names := {
+        "t01": "Entity16",
+        "t03": "Entity17",
+        "t02": "roof_rear-",
+        "t04": "roof_rear-",
+    }
+    var outer_bodies: Array[StaticBody3D] = []
+    var outer_bodies_by_wheel := {}
+    var outer_local_transforms := {}
+    for wheel_name in outer_fender_names:
+        var outer_mesh := vehicle.find_child(String(outer_fender_names[wheel_name]), true, false) as MeshInstance3D
+        if outer_mesh == null or outer_mesh.mesh == null:
+            arch_errors.append("Missing RX-7 outer fender mesh " + String(outer_fender_names[wheel_name]))
+            continue
+        var outer_shape := outer_mesh.mesh.create_trimesh_shape()
+        if outer_shape == null:
+            arch_errors.append("Could not build outer fender collision for " + String(outer_fender_names[wheel_name]))
+            continue
+        var outer_body := StaticBody3D.new()
+        outer_body.name = "OuterFenderProbe_" + String(wheel_name)
+        outer_body.collision_layer = 32
+        outer_body.collision_mask = 0
+        var outer_collision := CollisionShape3D.new()
+        outer_collision.shape = outer_shape
+        outer_body.add_child(outer_collision)
+        _test_root.add_child(outer_body)
+        outer_body.global_transform = outer_mesh.global_transform
+        outer_bodies.append(outer_body)
+        outer_bodies_by_wheel[String(wheel_name)] = outer_body
+        outer_local_transforms[String(wheel_name)] = vehicle.global_transform.affine_inverse() * outer_mesh.global_transform
+
     await physics_frame
     var errors := arch_errors.duplicate()
     var results := {}
@@ -641,6 +672,10 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
                 var proxy: StaticBody3D = arch_bodies_by_wheel[arch_key]
                 var arch_local: Transform3D = arch_local_transforms[arch_key]
                 proxy.global_transform = vehicle.global_transform * arch_local
+            for outer_key in outer_bodies_by_wheel:
+                var outer_proxy: StaticBody3D = outer_bodies_by_wheel[outer_key]
+                var outer_local: Transform3D = outer_local_transforms[outer_key]
+                outer_proxy.global_transform = vehicle.global_transform * outer_local
             await physics_frame
             var scenario_offset: Vector3 = scenario["offset"]
             var anchor_world: Vector3 = vehicle.global_transform * anchor_local
@@ -648,7 +683,8 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
             steer_pivot.global_position = anchor_world + world_offset
             steer_pivot.rotation.y = float(scenario["steer"])
             spin_pivot.basis = Basis.IDENTITY
-            var hit_samples := 0
+            var liner_hit_samples := 0
+            var outer_hit_samples := 0
             var scenario_contacts: Array[Dictionary] = []
             for angle_index in range(32):
                 var angle := TAU * float(angle_index) / 32.0
@@ -659,8 +695,12 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
                         sin(angle) * config.wheel_radius
                     )
                     query.transform = Transform3D(Basis.IDENTITY, tire.global_transform * tire_local_point)
+                    query.collision_mask = 16
                     if not space.intersect_shape(query, 1).is_empty():
-                        hit_samples += 1
+                        liner_hit_samples += 1
+                    query.collision_mask = 32
+                    if not space.intersect_shape(query, 1).is_empty():
+                        outer_hit_samples += 1
                         if scenario_contacts.size() < 3:
                             var rest_info := space.get_rest_info(query)
                             if not rest_info.is_empty():
@@ -670,11 +710,11 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
                                     "tire_sample": str(tire_local_point),
                                 })
             var scenario_key := wheel_name + "/" + String(scenario["name"])
-            results[scenario_key] = hit_samples
+            results[scenario_key] = {"inner_liner": liner_hit_samples, "outer_fender": outer_hit_samples}
             if not scenario_contacts.is_empty():
                 contact_details[scenario_key] = scenario_contacts
-            maximum_samples = maxi(maximum_samples, hit_samples)
-            total_hits += hit_samples
+            maximum_samples = maxi(maximum_samples, outer_hit_samples)
+            total_hits += outer_hit_samples
 
         vehicle.global_transform = base_vehicle_transform
         for arch_key in arch_bodies_by_wheel:
@@ -686,10 +726,12 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
         spin_pivot.basis = original_spin_basis
 
     if total_hits > 0:
-        errors.append("Tyre surface probes intersected wheel-arch geometry in %d samples (maximum per scenario: %d)" % [total_hits, maximum_samples])
+        errors.append("Tyre surface probes intersected outer fender geometry in %d samples (maximum per scenario: %d)" % [total_hits, maximum_samples])
 
     for arch_body in arch_bodies:
         arch_body.queue_free()
+    for outer_body in outer_bodies:
+        outer_body.queue_free()
     vehicle.queue_free()
     await process_frame
     return {
@@ -700,6 +742,7 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
         "scenario_samples": results,
         "contact_details": contact_details,
         "arch_meshes_checked": arch_names,
+        "outer_fender_meshes_checked": outer_fender_names,
         "tire_probe": {"circumference_samples": 32, "width_offsets_m": [-0.12, -0.06, 0.0, 0.06, 0.12], "probe_radius_m": probe.radius},
     }
 
