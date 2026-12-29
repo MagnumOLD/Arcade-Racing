@@ -50,7 +50,7 @@ func build(track_root: Node3D) -> Dictionary:
         "source_sign_triangles": sign_data["triangles"].size(),
         "source_fence_triangles": fence_data["triangles"].size(),
         "collision_triangles_removed": collision_triangles_removed,
-        "collision_triangles_unmatched_near_props": unmatched_near_prop_triangles,
+        "collision_triangles_unmatched_near_props": int(get_meta("collision_triangles_unmatched_near_props", 0)),
         "collision_patches": collision_patch_count,
     }
     set_meta("build_report", report)
@@ -196,6 +196,7 @@ func _remove_static_prop_collision(track_root: Node3D, sign_data: Dictionary, fe
             filtered_shape.data = filtered_data
             collision.shape = filtered_shape
 
+    set_meta("collision_triangles_unmatched_near_props", unmatched_near_prop_triangles)
     if removed_triangles == 0:
         push_warning("Gold Valley destructibles: no static prop collision triangles were removed.")
     return removed_triangles
