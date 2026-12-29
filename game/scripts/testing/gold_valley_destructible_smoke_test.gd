@@ -45,8 +45,8 @@ func _run_test() -> void:
             _failures.append("A destructible prop must keep gravity disabled before impact: " + prop.name)
         if prop.collision_mask != 4:
             _failures.append("A destructible prop must initially collide only with the vehicle: " + prop.name)
-        if prop.collision_layer != 8 or prop.collision_mask != 5:
-            _failures.append("A destructible prop must physically collide with vehicles and the track: " + prop.name)
+        if prop.collision_layer != 8 or prop.collision_mask != 4:
+            _failures.append("A destructible prop must initially collide only with vehicles: " + prop.name)
         if prop.get_node_or_null("ImpactSensor") != null:
             _failures.append("A destructible prop must not depend on an Area3D impact sensor: " + prop.name)
 
