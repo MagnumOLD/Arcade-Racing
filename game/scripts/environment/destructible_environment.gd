@@ -4,8 +4,9 @@ const PROP_SCRIPT := preload("res://game/scripts/environment/destructible_prop.g
 const SIGN_JOIN_DISTANCE := 0.05
 const FENCE_CELL_SIZE := 5.0
 const POSITION_QUANTIZATION := 10000.0
-const COLLISION_MATCH_CELL_SIZE := 0.05
-const COLLISION_MATCH_DISTANCE_SQUARED := 0.0004
+const COLLISION_MATCH_CELL_SIZE := 0.1
+const COLLISION_MATCH_DISTANCE_SQUARED := 0.0025
+const COLLISION_MATCH_NORMAL_DOT := 0.55
 const COLLISION_PATCH_CELL_SIZE := 0.5
 const COLLISION_SURFACE_THICKNESS := 0.008
 const COLLISION_SHAPE_MARGIN := 0.002
@@ -49,6 +50,7 @@ func build(track_root: Node3D) -> Dictionary:
         "source_sign_triangles": sign_data["triangles"].size(),
         "source_fence_triangles": fence_data["triangles"].size(),
         "collision_triangles_removed": collision_triangles_removed,
+        "collision_triangles_unmatched_near_props": unmatched_near_prop_triangles,
         "collision_patches": collision_patch_count,
     }
     set_meta("build_report", report)
@@ -114,19 +116,35 @@ func _remove_static_prop_collision(track_root: Node3D, sign_data: Dictionary, fe
         push_warning("Gold Valley destructibles: static collision body was not found.")
         return 0
 
-    # Match complete triangles. The old vertex-by-vertex test could combine
-    # three unrelated nearby prop vertices and accidentally remove other geometry.
+    # The road collision mesh uses a different triangulation from the visible
+    # prop meshes. Index target triangles by their expanded AABBs and match
+    # complete surface regions by point-to-triangle distance plus normal.
     var target_grid: Dictionary = {}
+    var grid_padding := sqrt(COLLISION_MATCH_DISTANCE_SQUARED)
     for data in [sign_data, fence_data]:
         for triangle in data["triangles"]:
             var points: PackedVector3Array = triangle["points"]
-            var centroid := (points[0] + points[1] + points[2]) / 3.0
-            var cell := _collision_grid_cell(centroid)
-            if not target_grid.has(cell):
-                target_grid[cell] = []
-            target_grid[cell].append(points)
+            var cross_product := (points[1] - points[0]).cross(points[2] - points[0])
+            if cross_product.length_squared() < 0.000001:
+                continue
+            var entry := {
+                "points": points,
+                "normal": cross_product.normalized(),
+            }
+            var minimum := points[0].min(points[1]).min(points[2]) - Vector3.ONE * grid_padding
+            var maximum := points[0].max(points[1]).max(points[2]) + Vector3.ONE * grid_padding
+            var minimum_cell := _collision_grid_cell(minimum)
+            var maximum_cell := _collision_grid_cell(maximum)
+            for x in range(minimum_cell.x, maximum_cell.x + 1):
+                for y in range(minimum_cell.y, maximum_cell.y + 1):
+                    for z in range(minimum_cell.z, maximum_cell.z + 1):
+                        var cell := Vector3i(x, y, z)
+                        if not target_grid.has(cell):
+                            target_grid[cell] = []
+                        target_grid[cell].append(entry)
 
     var removed_triangles := 0
+    var unmatched_near_prop_triangles := 0
     var collision_shapes := road_body.find_children("*", "CollisionShape3D", true, false)
     for node in collision_shapes:
         var collision := node as CollisionShape3D
@@ -146,29 +164,29 @@ func _remove_static_prop_collision(track_root: Node3D, sign_data: Dictionary, fe
                 shape_transform * source_data[vertex_index + 1],
                 shape_transform * source_data[vertex_index + 2],
             ])
+            var cross_product := (source_points[1] - source_points[0]).cross(source_points[2] - source_points[0])
+            if cross_product.length_squared() < 0.000001:
+                filtered_data.append_array(PackedVector3Array([
+                    source_data[vertex_index],
+                    source_data[vertex_index + 1],
+                    source_data[vertex_index + 2],
+                ]))
+                continue
+
+            var source_normal := cross_product.normalized()
             var centroid := (source_points[0] + source_points[1] + source_points[2]) / 3.0
-            var cell := _collision_grid_cell(centroid)
-            var belongs_to_prop := false
+            var centroid_matches := _point_near_target_surface(centroid, source_normal, target_grid)
+            var matched_vertices := 0
+            for point in source_points:
+                if _point_near_target_surface(point, source_normal, target_grid):
+                    matched_vertices += 1
 
-            for x in range(-1, 2):
-                for y in range(-1, 2):
-                    for z in range(-1, 2):
-                        var candidates: Array = target_grid.get(cell + Vector3i(x, y, z), [])
-                        for target_points_variant in candidates:
-                            var target_points: PackedVector3Array = target_points_variant
-                            if _triangles_match(source_points, target_points):
-                                belongs_to_prop = true
-                                break
-                        if belongs_to_prop:
-                            break
-                    if belongs_to_prop:
-                        break
-                if belongs_to_prop:
-                    break
-
+            var belongs_to_prop := centroid_matches and matched_vertices >= 2
             if belongs_to_prop:
                 removed_triangles += 1
             else:
+                if centroid_matches and matched_vertices > 0:
+                    unmatched_near_prop_triangles += 1
                 filtered_data.append(source_data[vertex_index])
                 filtered_data.append(source_data[vertex_index + 1])
                 filtered_data.append(source_data[vertex_index + 2])
@@ -179,7 +197,7 @@ func _remove_static_prop_collision(track_root: Node3D, sign_data: Dictionary, fe
             collision.shape = filtered_shape
 
     if removed_triangles == 0:
-        push_warning("Gold Valley destructibles: no matching static prop collision triangles were removed.")
+        push_warning("Gold Valley destructibles: no static prop collision triangles were removed.")
     return removed_triangles
 
 
@@ -191,33 +209,63 @@ func _collision_grid_cell(point: Vector3) -> Vector3i:
     )
 
 
-func _triangles_match(first: PackedVector3Array, second: PackedVector3Array) -> bool:
-    var tolerance := COLLISION_MATCH_DISTANCE_SQUARED
-    return (
-        first[0].distance_squared_to(second[0]) <= tolerance
-        and first[1].distance_squared_to(second[1]) <= tolerance
-        and first[2].distance_squared_to(second[2]) <= tolerance
-    ) or (
-        first[0].distance_squared_to(second[0]) <= tolerance
-        and first[1].distance_squared_to(second[2]) <= tolerance
-        and first[2].distance_squared_to(second[1]) <= tolerance
-    ) or (
-        first[0].distance_squared_to(second[1]) <= tolerance
-        and first[1].distance_squared_to(second[0]) <= tolerance
-        and first[2].distance_squared_to(second[2]) <= tolerance
-    ) or (
-        first[0].distance_squared_to(second[1]) <= tolerance
-        and first[1].distance_squared_to(second[2]) <= tolerance
-        and first[2].distance_squared_to(second[0]) <= tolerance
-    ) or (
-        first[0].distance_squared_to(second[2]) <= tolerance
-        and first[1].distance_squared_to(second[0]) <= tolerance
-        and first[2].distance_squared_to(second[1]) <= tolerance
-    ) or (
-        first[0].distance_squared_to(second[2]) <= tolerance
-        and first[1].distance_squared_to(second[1]) <= tolerance
-        and first[2].distance_squared_to(second[0]) <= tolerance
+func _point_near_target_surface(point: Vector3, source_normal: Vector3, target_grid: Dictionary) -> bool:
+    var cell := _collision_grid_cell(point)
+    for x in range(-1, 2):
+        for y in range(-1, 2):
+            for z in range(-1, 2):
+                var candidates: Array = target_grid.get(cell + Vector3i(x, y, z), [])
+                for candidate_variant in candidates:
+                    var candidate: Dictionary = candidate_variant
+                    var target_normal: Vector3 = candidate["normal"]
+                    if absf(source_normal.dot(target_normal)) < COLLISION_MATCH_NORMAL_DOT:
+                        continue
+                    var points: PackedVector3Array = candidate["points"]
+                    if _point_triangle_distance_squared(point, points[0], points[1], points[2]) <= COLLISION_MATCH_DISTANCE_SQUARED:
+                        return true
+    return false
+
+
+func _point_triangle_distance_squared(point: Vector3, a: Vector3, b: Vector3, c: Vector3) -> float:
+    var ab := b - a
+    var ac := c - a
+    var normal := ab.cross(ac)
+    var normal_length_squared := normal.length_squared()
+    if normal_length_squared < 0.0000001:
+        return minf(
+            _point_segment_distance_squared(point, a, b),
+            minf(_point_segment_distance_squared(point, b, c), _point_segment_distance_squared(point, c, a))
+        )
+
+    var projected := point - normal * (normal.dot(point - a) / normal_length_squared)
+    var v0 := ab
+    var v1 := ac
+    var v2 := projected - a
+    var dot00 := v0.dot(v0)
+    var dot01 := v0.dot(v1)
+    var dot02 := v0.dot(v2)
+    var dot11 := v1.dot(v1)
+    var dot12 := v1.dot(v2)
+    var denominator := dot00 * dot11 - dot01 * dot01
+    if absf(denominator) > 0.0000001:
+        var u := (dot11 * dot02 - dot01 * dot12) / denominator
+        var v := (dot00 * dot12 - dot01 * dot02) / denominator
+        if u >= 0.0 and v >= 0.0 and u + v <= 1.0:
+            return point.distance_squared_to(projected)
+
+    return minf(
+        _point_segment_distance_squared(point, a, b),
+        minf(_point_segment_distance_squared(point, b, c), _point_segment_distance_squared(point, c, a))
     )
+
+
+func _point_segment_distance_squared(point: Vector3, a: Vector3, b: Vector3) -> float:
+    var segment := b - a
+    var length_squared := segment.length_squared()
+    if length_squared < 0.0000001:
+        return point.distance_squared_to(a)
+    var t := clampf((point - a).dot(segment) / length_squared, 0.0, 1.0)
+    return point.distance_squared_to(a + segment * t)
 
 
 func _position_key(point: Vector3) -> Vector3i:
