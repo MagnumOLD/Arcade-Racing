@@ -239,7 +239,13 @@ func _test_vehicle_physical_collision(
         )
     else:
         if prop.linear_velocity.length() < 0.5:
-            _failures.append("Actual vehicle collision did not move " + prop.name)
+            _failures.append(
+                "Actual vehicle collision did not move " + prop.name
+                + "; prop_velocity=" + str(prop.linear_velocity)
+                + "; vehicle_velocity=" + str(vehicle.linear_velocity)
+                + "; gravity_scale=" + str(prop.gravity_scale)
+                + "; prop_position=" + str(prop.global_position)
+            )
         var remaining_speed := absf(vehicle.linear_velocity.dot(-direction))
         if remaining_speed < impact_speed * 0.6:
             _failures.append("Actual vehicle lost too much speed hitting " + prop.name + ": " + str(remaining_speed))
