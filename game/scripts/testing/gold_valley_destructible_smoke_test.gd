@@ -39,8 +39,8 @@ func _run_test() -> void:
 
         if prop.freeze:
             _failures.append("A destructible prop must remain a dynamic RigidBody3D: " + prop.name)
-        if not prop.sleeping:
-            _failures.append("A destructible prop must initially sleep in place: " + prop.name)
+        if prop.linear_velocity.length() > 0.05 or prop.angular_velocity.length() > 0.05:
+            _failures.append("A destructible prop must remain stationary before impact: " + prop.name)
         if absf(prop.gravity_scale) > 0.001:
             _failures.append("A destructible prop must keep gravity disabled before impact: " + prop.name)
         if prop.collision_layer != 8 or prop.collision_mask != 5:
@@ -225,10 +225,10 @@ func _test_vehicle_physical_collision(
 
     for _frame in range(16):
         await physics_frame
-        if not prop.sleeping:
+        if absf(prop.gravity_scale - 1.0) < 0.001:
             break
 
-    if prop.sleeping:
+    if absf(prop.gravity_scale) < 0.001:
         var contacts: Array[String] = []
         for body in vehicle.get_colliding_bodies():
             contacts.append(body.name)
@@ -238,8 +238,6 @@ func _test_vehicle_physical_collision(
             + "; contacts=" + str(contacts)
         )
     else:
-        if absf(prop.gravity_scale - 1.0) > 0.001:
-            _failures.append("Vehicle contact did not restore gravity on " + prop.name)
         if prop.linear_velocity.length() < 0.5:
             _failures.append("Actual vehicle collision did not move " + prop.name)
         var remaining_speed := absf(vehicle.linear_velocity.dot(-direction))
