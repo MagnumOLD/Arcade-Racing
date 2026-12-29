@@ -642,8 +642,11 @@ func _run_rx7_arch_clearance_test() -> Dictionary:
                 var arch_local: Transform3D = arch_local_transforms[arch_key]
                 proxy.global_transform = vehicle.global_transform * arch_local
             await physics_frame
-            var anchor_world: Vector3 = vehicle.global_transform * anchor_local
             var scenario_offset: Vector3 = scenario["offset"]
+            var compression_ratio := clampf(scenario_offset.y / config.suspension_travel, 0.0, 1.0)
+            var scenario_anchor_local := anchor_local
+            scenario_anchor_local.z -= 0.01 * compression_ratio
+            var anchor_world: Vector3 = vehicle.global_transform * scenario_anchor_local
             var world_offset: Vector3 = vehicle.global_basis * scenario_offset
             steer_pivot.global_position = anchor_world + world_offset
             steer_pivot.rotation.y = float(scenario["steer"])
