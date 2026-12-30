@@ -13,6 +13,7 @@ var engine_rpm: float = 900.0
 var current_gear: int = 1
 var is_reversing: bool = false
 var _reverse_latched: bool = false
+var _drift_state: float = 0.0
 var speed_mps: float = 0.0
 var body_slip_angle: float = 0.0
 var yaw_rate: float = 0.0
@@ -143,6 +144,15 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     var handbrake_input := float(_controls["handbrake"])
     var brake_command := float(_controls["brake"])
     var throttle_command := float(_controls["throttle"])
+    var body_lateral_speed := state.linear_velocity.dot(right)
+    if handbrake_input > 0.05:
+        _drift_state = move_toward(_drift_state, 1.0, 14.0 * dt)
+    elif (
+        absf(body_slip_angle) < deg_to_rad(3.0)
+        and absf(body_lateral_speed) < 1.0
+        and absf(yaw_rate) < 0.25
+    ):
+        _drift_state = move_toward(_drift_state, 0.0, 1.5 * dt)
 
     if throttle_command > 0.1 or brake_command <= 0.1:
         _reverse_latched = false
@@ -381,6 +391,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
                 config.tire_slide_angle_rad,
                 is_front,
                 handbrake_input,
+                _drift_state,
                 axle_multiplier,
                 PhysicsRuntimeConfig.surface_grip_multiplier
             )
