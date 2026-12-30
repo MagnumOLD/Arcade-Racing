@@ -40,9 +40,6 @@ extends Resource
 @export_range(0.3, 1.0, 0.01) var suspension_alignment_factor: float = 0.85
 @export var front_anti_roll_stiffness_n_m: float = 4500.0
 @export var rear_anti_roll_stiffness_n_m: float = 4500.0
-@export_range(0.60, 0.95, 0.01) var bump_stop_start_ratio: float = 0.80
-@export_range(0.5, 10.0, 0.1) var bump_stop_stiffness_multiplier: float = 2.5
-@export_range(0.5, 10.0, 0.1) var rebound_stop_stiffness_multiplier: float = 5.0
 
 @export_group("Tyres")
 @export var tire_static_friction: float = 1.25
