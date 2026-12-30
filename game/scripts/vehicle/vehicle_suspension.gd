@@ -44,8 +44,8 @@ func update(
     var wheel_contact_count := 0
     var total_road_height := 0.0
 
-    # Four independent road samples. The chassis follows their average height;
-    # no spring, damper, travel-stop or anti-roll forces are calculated.
+    # Four independent wheel samples. SPRING_DAMPER applies spring and damper forces;
+    # ARCADE_RIDE_HEIGHT keeps its simple chassis-height correction.
     for index in range(4):
         var wheel: Dictionary = wheel_states[index]
         if config.suspension_mode == VehicleConfig.SuspensionMode.SPRING_DAMPER:
@@ -90,7 +90,7 @@ func update(
                     var spring_raw_velocity := (spring_raw_compression - float(wheel["previous_raw_compression"])) / dt
                     spring_compression_velocity = lerpf(float(wheel["suspension_compression_velocity"]), spring_raw_velocity, clampf(dt / (0.025 + dt), 0.0, 1.0))
 
-                var spring_spring_force := config.suspension_spring_stiffness_n_m * maxf(spring_raw_compression, 0.0)
+                var spring_spring_force := config.suspension_spring_stiffness_n_m * maxf(spring_compression, 0.0)
                 var spring_suspension_force := maxf(0.0, spring_spring_force + config.suspension_damping_n_s_m * spring_compression_velocity)
                 var spring_alignment := clampf(spring_contact_normal.dot(up), 0.25, 1.0)
                 var spring_normal_load := spring_suspension_force * spring_alignment
