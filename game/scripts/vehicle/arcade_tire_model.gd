@@ -69,8 +69,6 @@ static func evaluate(
     var lateral_force := -signf(lateral_speed) * lateral_force_magnitude
 
     var longitudinal_usage := longitudinal_force / longitudinal_force_limit
-    if not is_front:
-        longitudinal_usage *= lerpf(1.0, 0.65, drift_amount)
     var lateral_force_limit := lerpf(peak_lateral_force_limit, sliding_lateral_force_limit, slip_blend)
     var lateral_usage := lateral_force / maxf(lateral_force_limit, 1.0)
     var combined_usage := sqrt(longitudinal_usage * longitudinal_usage + lateral_usage * lateral_usage)
