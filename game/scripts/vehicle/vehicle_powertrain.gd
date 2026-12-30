@@ -44,10 +44,12 @@ func update(
         throttle_input,
         input_gear_ratio
     )
+    var road_wheel_rpm := absf(forward_speed) / maxf(config.wheel_radius, 0.01) * 60.0 / TAU
+    var shift_rpm := road_wheel_rpm * absf(input_gear_ratio) * config.final_drive_ratio
     var shift_factor: float = transmission.update_shift_state(
         config,
         delta,
-        engine.rpm,
+        shift_rpm,
         reverse_active
     )
     var output_gear_ratio: float = transmission.get_current_ratio(config, reverse_active)
