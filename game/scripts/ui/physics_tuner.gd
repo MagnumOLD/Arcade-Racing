@@ -107,14 +107,9 @@ func _build_interface() -> void:
     _add_parameter(vehicle_box, "Мощность двигателя", "engine_torque_multiplier", 0.5, 2.0, 0.01, float(current.engine_torque_multiplier), "×", false)
     _add_section_title(vehicle_box, "КУЗОВ")
     _add_parameter(vehicle_box, "Масса", "mass_kg", 700.0, 2600.0, 10.0, float(current.mass_kg), "кг", false)
-    _add_section_title(vehicle_box, "ПЕРЕДНЯЯ ПОДВЕСКА")
-    _add_parameter(vehicle_box, "Жёсткость пружин", "front_spring_stiffness_n_m", 8000.0, 50000.0, 500.0, float(current.front_spring_stiffness_n_m), "Н/м", false)
-    _add_parameter(vehicle_box, "Амортизатор сжатия", "front_damper_compression_n_s_m", 500.0, 10000.0, 100.0, float(current.front_damper_compression_n_s_m), "Н·с/м", false)
-    _add_parameter(vehicle_box, "Амортизатор отбоя", "front_damper_rebound_n_s_m", 500.0, 10000.0, 100.0, float(current.front_damper_rebound_n_s_m), "Н·с/м", false)
-    _add_section_title(vehicle_box, "ЗАДНЯЯ ПОДВЕСКА")
-    _add_parameter(vehicle_box, "Жёсткость пружин", "rear_spring_stiffness_n_m", 8000.0, 50000.0, 500.0, float(current.rear_spring_stiffness_n_m), "Н/м", false)
-    _add_parameter(vehicle_box, "Амортизатор сжатия", "rear_damper_compression_n_s_m", 500.0, 10000.0, 100.0, float(current.rear_damper_compression_n_s_m), "Н·с/м", false)
-    _add_parameter(vehicle_box, "Амортизатор отбоя", "rear_damper_rebound_n_s_m", 500.0, 10000.0, 100.0, float(current.rear_damper_rebound_n_s_m), "Н·с/м", false)
+    _add_section_title(vehicle_box, "АРКАДНАЯ ПОСАДКА")
+    _add_parameter(vehicle_box, "Дорожный просвет", "ride_height_m", 0.4, 1.0, 0.01, float(current.ride_height_m), "м", false)
+    _add_parameter(vehicle_box, "Сглаживание высоты", "ride_height_smoothing", 1.0, 30.0, 0.5, float(current.ride_height_smoothing), "×", false)
     _add_section_title(vehicle_box, "СЦЕПЛЕНИЕ ШИН")
     _add_parameter(vehicle_box, "Передняя ось", "front_grip_multiplier", 0.5, 1.8, 0.01, float(current.front_grip_multiplier), "×", false)
     _add_parameter(vehicle_box, "Задняя ось", "rear_grip_multiplier", 0.5, 1.8, 0.01, float(current.rear_grip_multiplier), "×", false)
@@ -250,13 +245,10 @@ func _process(_delta: float) -> void:
             continue
         var wheel: Dictionary = details[wheel_index]
         var contact_text := "контакт" if bool(wheel.get("contact", false)) else "нет контакта"
-        label.text = "%s (%s) | ход: %.1f см (сырой %.1f) | скорость: %.2f м/с | сила подвески: %.0f Н | боковая шина: %.0f Н | нагрузка: %.0f Н" % [
+        label.text = "%s (%s) | высота дороги: %.2f м | боковая шина: %.0f Н | нагрузка: %.0f Н" % [
             String(wheel.get("name", "W%d" % (wheel_index + 1))),
             contact_text,
-            float(wheel.get("compression_m", 0.0)) * 100.0,
-            float(wheel.get("raw_compression_m", 0.0)) * 100.0,
-            float(wheel.get("suspension_compression_velocity_mps", 0.0)),
-            float(wheel.get("suspension_force_n", 0.0)),
+            float(wheel.get("road_height_m", 0.0)),
             float(wheel.get("lateral_force_n", 0.0)),
             float(wheel.get("normal_load_n", 0.0))
         ]
@@ -282,17 +274,11 @@ func _start_diagnostic_recording() -> void:
     _recording_file.store_line("# vehicle_name," + _csv_escape(config.display_name))
     _recording_file.store_line("# started_at," + _csv_escape(Time.get_datetime_string_from_system(true)))
     _recording_file.store_line("# mass_kg,%.4f" % config.mass_kg)
-    _recording_file.store_line("# front_spring_stiffness_n_m,%.4f" % config.front_spring_stiffness_n_m)
-    _recording_file.store_line("# rear_spring_stiffness_n_m,%.4f" % config.rear_spring_stiffness_n_m)
-    _recording_file.store_line("# front_damper_compression_n_s_m,%.4f" % config.front_damper_compression_n_s_m)
-    _recording_file.store_line("# rear_damper_compression_n_s_m,%.4f" % config.rear_damper_compression_n_s_m)
-    _recording_file.store_line("# front_damper_rebound_n_s_m,%.4f" % config.front_damper_rebound_n_s_m)
-    _recording_file.store_line("# rear_damper_rebound_n_s_m,%.4f" % config.rear_damper_rebound_n_s_m)
-    _recording_file.store_line("# compression_travel_m,%.4f" % config.suspension_compression_travel_m)
-    _recording_file.store_line("# rebound_travel_m,%.4f" % config.suspension_rebound_travel_m)
+    _recording_file.store_line("# ride_height_m,%.4f" % config.ride_height_m)
+    _recording_file.store_line("# ride_height_smoothing,%.4f" % config.ride_height_smoothing)
     _recording_file.store_line("# runtime_tuning," + _csv_escape(JSON.stringify(_vehicle.get_runtime_tuning())))
     var headers := PackedStringArray(["sample", "elapsed_s", "speed_mps", "speed_kmh", "slip_angle_deg", "roll_angle_deg", "roll_rate_rad_s", "pitch_rate_rad_s", "yaw_rate_rad_s", "linear_velocity_x", "linear_velocity_y", "linear_velocity_z", "angular_velocity_x", "angular_velocity_y", "angular_velocity_z", "throttle", "brake", "handbrake", "steering", "wheel_contacts"])
-    var wheel_fields := ["contact", "compression_m", "raw_compression_m", "suspension_compression_velocity_mps", "suspension_force_n", "normal_load_n", "longitudinal_force_n", "lateral_force_n", "slip_angle_deg", "surface_friction", "omega_rad_s"]
+    var wheel_fields := ["contact", "road_height_m", "normal_load_n", "longitudinal_force_n", "lateral_force_n", "slip_angle_deg", "surface_friction", "omega_rad_s"]
     for wheel_index in range(4):
         for field in wheel_fields:
             headers.append("wheel%d_%s" % [wheel_index + 1, field])
@@ -343,7 +329,7 @@ func _on_vehicle_telemetry_updated(data: Dictionary) -> void:
         str(int(data.get("wheel_contacts", 0)))
     ])
     var details: Array = data.get("wheel_contact_details", [])
-    var wheel_fields := ["contact", "compression_m", "raw_compression_m", "suspension_compression_velocity_mps", "suspension_force_n", "normal_load_n", "longitudinal_force_n", "lateral_force_n", "slip_angle_deg", "surface_friction", "omega_rad_s"]
+    var wheel_fields := ["contact", "road_height_m", "normal_load_n", "longitudinal_force_n", "lateral_force_n", "slip_angle_deg", "surface_friction", "omega_rad_s"]
     for wheel_index in range(4):
         var wheel: Dictionary = details[wheel_index] if wheel_index < details.size() else {}
         for field in wheel_fields:
