@@ -76,18 +76,3 @@ extends Resource
 @export_group("Collision")
 @export_flags_3d_physics var wheel_query_collision_mask: int = 1
 
-
-func torque_at_rpm(rpm: float) -> float:
-    if torque_rpm_points.is_empty() or torque_nm_points.is_empty():
-        return 0.0
-    var count: int = mini(torque_rpm_points.size(), torque_nm_points.size())
-    if count == 1:
-        return torque_nm_points[0]
-    var sample_rpm: float = clampf(rpm, torque_rpm_points[0], torque_rpm_points[count - 1])
-    for index in range(count - 1):
-        var low_rpm: float = torque_rpm_points[index]
-        var high_rpm: float = torque_rpm_points[index + 1]
-        if sample_rpm <= high_rpm:
-            var blend: float = inverse_lerp(low_rpm, high_rpm, sample_rpm)
-            return lerpf(torque_nm_points[index], torque_nm_points[index + 1], blend)
-    return torque_nm_points[count - 1]
