@@ -9,6 +9,7 @@ const VehicleSteering = preload("res://game/scripts/vehicle/vehicle_steering.gd"
 const VehicleBrakeSystem = preload("res://game/scripts/vehicle/vehicle_brake_system.gd")
 const VehicleWheelDynamics = preload("res://game/scripts/vehicle/vehicle_wheel_dynamics.gd")
 const VehiclePlayerInput = preload("res://game/scripts/vehicle/vehicle_player_input.gd")
+const VehicleWheelVisuals = preload("res://game/scripts/vehicle/vehicle_wheel_visuals.gd")
 const SUSPENSION_QUERY_MARGIN_M: float = 0.15
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
@@ -121,19 +122,7 @@ func _physics_process(delta: float) -> void:
         delta
     )
 
-    for wheel in _wheel_states:
-        var steer_pivot := wheel["steer_pivot"] as Node3D
-        var spin_pivot := wheel["spin_pivot"] as Node3D
-        if bool(wheel["is_front"]):
-            steer_pivot.rotation.y = _last_steer_angle
-        else:
-            steer_pivot.rotation.y = 0.0
-        steer_pivot.global_position = wheel["visual_center_world"]
-        wheel["spin_angle"] = float(wheel["spin_angle"]) + float(wheel["omega"]) * delta
-        var spin_axis := config.wheel_spin_axis.normalized()
-        if spin_axis.length_squared() < 0.5:
-            spin_axis = Vector3.RIGHT
-        spin_pivot.basis = Basis(spin_axis, float(wheel["spin_angle"]))
+    VehicleWheelVisuals.update_wheels(_wheel_states, _last_steer_angle, config, delta)
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
