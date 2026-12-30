@@ -104,7 +104,12 @@ func _physics_process(delta: float) -> void:
 
     var speed_factor := clampf(absf(speed_mps) / 75.0, 0.0, 1.0)
     var steer_limit := lerpf(config.max_steer_angle_rad, config.max_steer_angle_rad * config.high_speed_steer_factor, speed_factor)
-    _last_steer_angle = -float(_controls["steering"]) * steer_limit
+    var target_steer_angle := -float(_controls["steering"]) * steer_limit
+    _last_steer_angle = move_toward(
+        _last_steer_angle,
+        target_steer_angle,
+        deg_to_rad(120.0) * delta
+    )
 
     for wheel in _wheel_states:
         var steer_pivot := wheel["steer_pivot"] as Node3D
@@ -134,12 +139,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     body_slip_angle = atan2(state.linear_velocity.dot(right), maxf(absf(speed_mps), 1.0))
     yaw_rate = state.angular_velocity.dot(up)
 
-    var steer_limit := lerpf(
-        config.max_steer_angle_rad,
-        config.max_steer_angle_rad * config.high_speed_steer_factor,
-        clampf(absf(speed_mps) / 75.0, 0.0, 1.0)
-    )
-    var steer_angle := -float(_controls["steering"]) * steer_limit
+    var steer_angle := _last_steer_angle
     var handbrake_input := float(_controls["handbrake"])
     var brake_command := float(_controls["brake"])
     var throttle_command := float(_controls["throttle"])
