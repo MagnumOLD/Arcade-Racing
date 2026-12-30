@@ -203,7 +203,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             handbrake_input,
             _drift_state
         )
-        surface_friction = float(tire_result["surface_friction"])
+        var surface_friction := float(tire_result["surface_friction"])
         if bool(wheel["contact"]) and normal_load > 1.0:
             contact_count += 1
             longitudinal_force = float(tire_result["longitudinal_force"])
