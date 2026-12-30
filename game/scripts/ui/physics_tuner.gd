@@ -118,6 +118,9 @@ func _build_interface() -> void:
     _add_section_title(vehicle_box, "СЦЕПЛЕНИЕ ШИН")
     _add_parameter(vehicle_box, "Передняя ось", "front_grip_multiplier", 0.5, 1.8, 0.01, float(current.front_grip_multiplier), "×", false)
     _add_parameter(vehicle_box, "Задняя ось", "rear_grip_multiplier", 0.5, 1.8, 0.01, float(current.rear_grip_multiplier), "×", false)
+    _add_section_title(vehicle_box, "ПОТЕРЯ СЦЕПЛЕНИЯ ПРИ ЗАНОСЕ")
+    _add_parameter(vehicle_box, "Начало снижения сцепления", "tire_peak_slip_angle_deg", 1.0, 35.0, 0.5, float(current.tire_peak_slip_angle_deg), "°", false)
+    _add_parameter(vehicle_box, "Полное скользящее сцепление", "tire_slide_slip_angle_deg", 10.0, 75.0, 0.5, float(current.tire_slide_slip_angle_deg), "°", false)
     _add_section_title(vehicle_box, "РУЛЕВОЕ И ТОРМОЗА")
     _add_parameter(vehicle_box, "Максимальный угол", "max_steer_angle_deg", 10.0, 50.0, 0.5, rad_to_deg(float(current.max_steer_angle_rad)), "°", false)
     _add_parameter(vehicle_box, "Тормозное усилие", "max_brake_torque_nm", 1000.0, 9000.0, 100.0, float(current.max_brake_torque_nm), "Н·м", false)
@@ -474,6 +477,7 @@ func _on_parameter_changed(value: float, key: String) -> void:
         PhysicsRuntimeConfig.set_world_parameter(key, value)
     elif _vehicle != null:
         _vehicle.apply_runtime_tuning({key: value})
+        _sync_vehicle_controls()
 
 
 func _reset_vehicle() -> void:
