@@ -3,13 +3,26 @@ extends RefCounted
 
 var engine_rpm: float = 900.0
 var current_gear: int = 1
+var is_reversing: bool = false
+var _reverse_latched: bool = false
 var _shift_timer: float = 0.0
 
 
 func initialize(config: VehicleConfig) -> void:
     engine_rpm = config.idle_rpm
     current_gear = 1
+    is_reversing = false
+    _reverse_latched = false
     _shift_timer = 0.0
+
+
+func update_reverse_state(throttle_command: float, brake_command: float, forward_speed: float) -> bool:
+    if throttle_command > 0.1 or brake_command <= 0.1:
+        _reverse_latched = false
+    elif absf(forward_speed) < 1.2:
+        _reverse_latched = true
+    is_reversing = _reverse_latched
+    return is_reversing
 
 
 func update(
