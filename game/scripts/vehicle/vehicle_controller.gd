@@ -321,29 +321,70 @@ func _apply_config_to_body() -> void:
 
 
 func get_runtime_tuning() -> Dictionary:
-    return {
-        "mass_kg": config.mass_kg,
-        "engine_torque_multiplier": config.engine_torque_multiplier,
-        "ride_height_m": config.ride_height_m,
-        "ride_height_smoothing": config.ride_height_smoothing,
-        "suspension_rest_length_m": config.suspension_rest_length,
-        "suspension_compression_travel_m": config.suspension_compression_travel_m,
-        "suspension_rebound_travel_m": config.suspension_rebound_travel_m,
-        "suspension_spring_stiffness_n_m": config.suspension_spring_stiffness_n_m,
-        "suspension_damping_n_s_m": config.suspension_damping_n_s_m,
-        "front_grip_multiplier": config.front_tire_grip_multiplier,
-        "rear_grip_multiplier": config.rear_tire_grip_multiplier,
-        "tire_peak_friction": config.tire_static_friction,
-        "tire_sliding_friction": config.tire_sliding_friction,
-        "tire_peak_slip_angle_deg": rad_to_deg(config.tire_peak_slip_angle_rad),
-        "tire_slide_slip_angle_deg": minf(rad_to_deg(config.tire_slide_angle_rad), 25.0),
-        "tire_high_slip_lateral_grip_percent": config.tire_high_slip_lateral_grip_ratio * 100.0,
-        "max_steer_angle_deg": rad_to_deg(config.max_steer_angle_rad),
-        "max_brake_torque_nm": config.max_brake_torque_nm,
-        "handbrake_torque_nm": config.handbrake_torque_nm,
-        "drag_coefficient": config.drag_coefficient,
-        "downforce_coefficient": config.downforce_coefficient,
+    return _build_runtime_tuning(config)
+
+
+func get_default_runtime_tuning() -> Dictionary:
+    return _build_runtime_tuning(default_config)
+
+
+func _build_runtime_tuning(source: VehicleConfig) -> Dictionary:
+    if source == null:
+        return {}
+    var values := {
+        "mass_kg": source.mass_kg,
+        "center_of_mass_x_m": source.center_of_mass_offset.x,
+        "center_of_mass_y_m": source.center_of_mass_offset.y,
+        "center_of_mass_z_m": source.center_of_mass_offset.z,
+        "linear_damp": source.linear_damp,
+        "angular_damp": source.angular_damp,
+        "collision_size_x_m": source.collision_size.x,
+        "collision_size_y_m": source.collision_size.y,
+        "collision_size_z_m": source.collision_size.z,
+        "wheel_inertia_kg_m2": source.wheel_inertia_kg_m2,
+        "engine_torque_multiplier": source.engine_torque_multiplier,
+        "idle_rpm": source.idle_rpm,
+        "redline_rpm": source.redline_rpm,
+        "shift_up_rpm": source.shift_up_rpm,
+        "shift_down_rpm": source.shift_down_rpm,
+        "shift_time_s": source.shift_time_s,
+        "final_drive_ratio": source.final_drive_ratio,
+        "drivetrain_efficiency": source.drivetrain_efficiency,
+        "reverse_gear_ratio": source.reverse_gear_ratio,
+        "engine_braking_nm": source.engine_braking_nm,
+        "engine_rpm_response": source.engine_rpm_response,
+        "ride_height_m": source.ride_height_m,
+        "ride_height_smoothing": source.ride_height_smoothing,
+        "suspension_rest_length_m": source.suspension_rest_length,
+        "suspension_compression_travel_m": source.suspension_compression_travel_m,
+        "suspension_rebound_travel_m": source.suspension_rebound_travel_m,
+        "suspension_spring_stiffness_n_m": source.suspension_spring_stiffness_n_m,
+        "suspension_damping_n_s_m": source.suspension_damping_n_s_m,
+        "front_grip_multiplier": source.front_tire_grip_multiplier,
+        "rear_grip_multiplier": source.rear_tire_grip_multiplier,
+        "tire_peak_friction": source.tire_static_friction,
+        "tire_sliding_friction": source.tire_sliding_friction,
+        "tire_peak_slip_angle_deg": rad_to_deg(source.tire_peak_slip_angle_rad),
+        "tire_slide_slip_angle_deg": rad_to_deg(source.tire_slide_angle_rad),
+        "tire_high_slip_lateral_grip_percent": source.tire_high_slip_lateral_grip_ratio * 100.0,
+        "max_steer_angle_deg": rad_to_deg(source.max_steer_angle_rad),
+        "high_speed_steer_factor": source.high_speed_steer_factor,
+        "steering_rate_deg_s": source.steering_rate_deg_s,
+        "front_brake_bias_percent": source.front_brake_bias * 100.0,
+        "max_brake_torque_nm": source.max_brake_torque_nm,
+        "handbrake_torque_nm": source.handbrake_torque_nm,
+        "front_differential_locking_percent": source.front_differential_locking_strength * 100.0,
+        "rear_differential_locking_percent": source.rear_differential_locking_strength * 100.0,
+        "center_differential_locking_percent": source.center_differential_locking_strength * 100.0,
+        "drag_coefficient": source.drag_coefficient,
+        "frontal_area_m2": source.frontal_area_m2,
+        "downforce_coefficient": source.downforce_coefficient,
     }
+    for index in range(source.gear_ratios.size()):
+        values["gear_ratio_%d" % (index + 1)] = source.gear_ratios[index]
+    for index in range(source.torque_nm_points.size()):
+        values["torque_curve_%d_nm" % (index + 1)] = source.torque_nm_points[index]
+    return values
 
 
 func apply_runtime_tuning(values: Dictionary) -> void:
@@ -355,11 +396,60 @@ func apply_runtime_tuning(values: Dictionary) -> void:
     var has_slide_slip_angle := values.has("tire_slide_slip_angle_deg")
     for key in values:
         var value := float(values[key])
-        match String(key):
+        var key_string := String(key)
+        if key_string.begins_with("gear_ratio_"):
+            var gear_index := key_string.trim_prefix("gear_ratio_").to_int() - 1
+            if gear_index >= 0 and gear_index < config.gear_ratios.size():
+                config.gear_ratios[gear_index] = maxf(value, 0.01)
+            continue
+        if key_string.begins_with("torque_curve_") and key_string.ends_with("_nm"):
+            var curve_index := key_string.trim_prefix("torque_curve_").trim_suffix("_nm").to_int() - 1
+            if curve_index >= 0 and curve_index < config.torque_nm_points.size():
+                config.torque_nm_points[curve_index] = maxf(value, 0.0)
+            continue
+        match key_string:
             "mass_kg":
                 config.mass_kg = clampf(value, 700.0, 2600.0)
+            "center_of_mass_x_m":
+                config.center_of_mass_offset.x = clampf(value, -1.0, 1.0)
+            "center_of_mass_y_m":
+                config.center_of_mass_offset.y = clampf(value, -1.0, 0.5)
+            "center_of_mass_z_m":
+                config.center_of_mass_offset.z = clampf(value, -1.5, 1.5)
+            "linear_damp":
+                config.linear_damp = clampf(value, 0.0, 2.0)
+            "angular_damp":
+                config.angular_damp = clampf(value, 0.0, 3.0)
+            "collision_size_x_m":
+                config.collision_size.x = clampf(value, 0.5, 3.0)
+            "collision_size_y_m":
+                config.collision_size.y = clampf(value, 0.2, 2.0)
+            "collision_size_z_m":
+                config.collision_size.z = clampf(value, 1.0, 6.0)
+            "wheel_inertia_kg_m2":
+                config.wheel_inertia_kg_m2 = clampf(value, 0.1, 10.0)
             "engine_torque_multiplier":
                 config.engine_torque_multiplier = clampf(value, 0.5, 2.0)
+            "idle_rpm":
+                config.idle_rpm = clampf(value, 500.0, 2000.0)
+            "redline_rpm":
+                config.redline_rpm = clampf(value, config.idle_rpm + 1000.0, 15000.0)
+            "shift_up_rpm":
+                config.shift_up_rpm = clampf(value, config.idle_rpm + 500.0, config.redline_rpm)
+            "shift_down_rpm":
+                config.shift_down_rpm = clampf(value, config.idle_rpm, config.redline_rpm - 500.0)
+            "shift_time_s":
+                config.shift_time_s = clampf(value, 0.05, 1.5)
+            "final_drive_ratio":
+                config.final_drive_ratio = clampf(value, 1.0, 8.0)
+            "drivetrain_efficiency":
+                config.drivetrain_efficiency = clampf(value, 0.5, 1.0)
+            "reverse_gear_ratio":
+                config.reverse_gear_ratio = clampf(value, 1.0, 6.0)
+            "engine_braking_nm":
+                config.engine_braking_nm = clampf(value, 0.0, 300.0)
+            "engine_rpm_response":
+                config.engine_rpm_response = clampf(value, 1.0, 20.0)
             "ride_height_m":
                 config.ride_height_m = clampf(value, 0.4, 1.0)
             "ride_height_smoothing":
@@ -387,17 +477,31 @@ func apply_runtime_tuning(values: Dictionary) -> void:
             "tire_peak_slip_angle_deg":
                 peak_slip_angle_deg = clampf(value, 1.0, 20.0)
             "tire_slide_slip_angle_deg":
-                slide_slip_angle_deg = clampf(value, 10.0, 25.0)
+                slide_slip_angle_deg = clampf(value, 10.0, 35.0)
             "max_steer_angle_deg":
                 config.max_steer_angle_rad = deg_to_rad(clampf(value, 10.0, 50.0))
+            "high_speed_steer_factor":
+                config.high_speed_steer_factor = clampf(value, 0.1, 1.0)
+            "steering_rate_deg_s":
+                config.steering_rate_deg_s = clampf(value, 30.0, 360.0)
+            "front_brake_bias_percent":
+                config.front_brake_bias = clampf(value / 100.0, 0.4, 0.8)
             "max_brake_torque_nm":
-                config.max_brake_torque_nm = clampf(value, 1000.0, 9000.0)
+                config.max_brake_torque_nm = clampf(value, 1000.0, 12000.0)
             "handbrake_torque_nm":
-                config.handbrake_torque_nm = clampf(value, 1000.0, 12000.0)
+                config.handbrake_torque_nm = clampf(value, 1000.0, 16000.0)
+            "front_differential_locking_percent":
+                config.front_differential_locking_strength = clampf(value / 100.0, 0.0, 1.0)
+            "rear_differential_locking_percent":
+                config.rear_differential_locking_strength = clampf(value / 100.0, 0.0, 1.0)
+            "center_differential_locking_percent":
+                config.center_differential_locking_strength = clampf(value / 100.0, 0.0, 1.0)
             "drag_coefficient":
-                config.drag_coefficient = clampf(value, 0.1, 0.9)
+                config.drag_coefficient = clampf(value, 0.1, 1.5)
+            "frontal_area_m2":
+                config.frontal_area_m2 = clampf(value, 1.0, 4.0)
             "downforce_coefficient":
-                config.downforce_coefficient = clampf(value, 0.0, 1.8)
+                config.downforce_coefficient = clampf(value, 0.0, 2.5)
     if has_peak_slip_angle or has_slide_slip_angle:
         if has_peak_slip_angle and has_slide_slip_angle:
             slide_slip_angle_deg = maxf(slide_slip_angle_deg, peak_slip_angle_deg + 0.5)
