@@ -71,6 +71,7 @@ enum SuspensionMode { ARCADE_RIDE_HEIGHT, SPRING_DAMPER }
 @export var shift_up_rpm: float = 8200.0
 @export var shift_down_rpm: float = 3600.0
 @export var shift_time_s: float = 0.28
+@export_range(0.5, 1.0, 0.01) var shift_torque_retention: float = 0.78
 @export var final_drive_ratio: float = 3.90
 @export var drivetrain_efficiency: float = 0.88
 @export_range(0.5, 2.0, 0.01) var engine_torque_multiplier: float = 1.0

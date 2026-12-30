@@ -40,4 +40,7 @@ func update_shift_state(config: VehicleConfig, delta: float, engine_rpm: float, 
         elif engine_rpm <= config.shift_down_rpm and current_gear > 1:
             current_gear -= 1
             _shift_timer = config.shift_time_s
-    return 0.65 if _shift_timer > 0.0 else 1.0
+    if _shift_timer <= 0.0:
+        return 1.0
+    var shift_progress := 1.0 - _shift_timer / maxf(config.shift_time_s, 0.001)
+    return lerpf(config.shift_torque_retention, 1.0, clampf(shift_progress, 0.0, 1.0))

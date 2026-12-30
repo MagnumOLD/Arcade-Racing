@@ -352,6 +352,7 @@ func _build_runtime_tuning(source: VehicleConfig) -> Dictionary:
         "shift_up_rpm": source.shift_up_rpm,
         "shift_down_rpm": source.shift_down_rpm,
         "shift_time_s": source.shift_time_s,
+        "shift_torque_retention": source.shift_torque_retention,
         "final_drive_ratio": source.final_drive_ratio,
         "drivetrain_efficiency": source.drivetrain_efficiency,
         "reverse_gear_ratio": source.reverse_gear_ratio,
@@ -444,6 +445,8 @@ func apply_runtime_tuning(values: Dictionary) -> void:
                 config.shift_down_rpm = clampf(value, config.idle_rpm, config.redline_rpm - 500.0)
             "shift_time_s":
                 config.shift_time_s = clampf(value, 0.05, 1.5)
+            "shift_torque_retention":
+                config.shift_torque_retention = clampf(value, 0.5, 1.0)
             "final_drive_ratio":
                 config.final_drive_ratio = clampf(value, 1.0, 8.0)
             "drivetrain_efficiency":

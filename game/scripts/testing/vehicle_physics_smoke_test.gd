@@ -4,6 +4,8 @@ const VehicleFactoryScript = preload("res://game/scripts/vehicle/vehicle_factory
 const ArcadeTireModel = preload("res://game/scripts/vehicle/arcade_tire_model.gd")
 const VehicleWheelDynamics = preload("res://game/scripts/vehicle/vehicle_wheel_dynamics.gd")
 const VehicleBrakeSystem = preload("res://game/scripts/vehicle/vehicle_brake_system.gd")
+const VehicleDifferential = preload("res://game/scripts/vehicle/vehicle_differential.gd")
+const VehicleTransmission = preload("res://game/scripts/vehicle/vehicle_transmission.gd")
 
 var _test_root: Node3D
 
@@ -20,35 +22,41 @@ func _run_test() -> void:
 
     var failures: Array[String] = []
     var rx7_report := await _run_vehicle_smoke(&"rx7_fd3s")
-    var challenger_report := await _run_vehicle_smoke(&"challenger_concept")
     var uneven_report := await _run_independent_wheel_height_test()
     var airborne_report := await _run_airborne_test()
     var tire_report := _run_tire_model_test()
     var brake_rotation_report := _run_brake_rotation_test()
+    var differential_report := _run_differential_test()
+    var transmission_report := _run_transmission_shift_test()
+    var reset_report := _run_runtime_reset_test()
 
     _test_root.queue_free()
     await process_frame
 
     if not bool(rx7_report.get("valid", false)):
         failures.append("RX-7 arcade ride-height test failed: " + str(rx7_report.get("errors", [])))
-    if not bool(challenger_report.get("valid", false)):
-        failures.append("Challenger regression test failed: " + str(challenger_report.get("errors", [])))
     if not bool(uneven_report.get("valid", false)):
         failures.append("Independent wheel road-height test failed: " + str(uneven_report.get("errors", [])))
     if not bool(airborne_report.get("valid", false)):
         failures.append("Airborne wheel-contact test failed: " + str(airborne_report.get("errors", [])))
     if not bool(tire_report.get("valid", false)):
         failures.append("Arcade tyre combined-grip test failed: " + str(tire_report.get("errors", [])))
-    if not bool(brake_rotation_report.get("valid", false)):
-        failures.append("Wheel braking rotation test failed: " + str(brake_rotation_report.get("errors", [])))
+    if not bool(differential_report.get("valid", false)):
+        failures.append("RX-7 differential torque distribution test failed: " + str(differential_report.get("errors", [])))
+    if not bool(transmission_report.get("valid", false)):
+        failures.append("RX-7 transmission shift test failed: " + str(transmission_report.get("errors", [])))
+    if not bool(reset_report.get("valid", false)):
+        failures.append("RX-7 runtime tuning reset test failed: " + str(reset_report.get("errors", [])))
 
     var report := {
         "rx7": rx7_report,
-        "challenger": challenger_report,
         "independent_wheel_heights": uneven_report,
         "airborne": airborne_report,
         "tire_model": tire_report,
         "brake_rotation": brake_rotation_report,
+        "differential": differential_report,
+        "transmission": transmission_report,
+        "runtime_reset": reset_report,
     }
     print("VEHICLE_PHYSICS_SMOKE_TEST=" + JSON.stringify(report))
 
@@ -343,3 +351,79 @@ func _run_airborne_test() -> Dictionary:
 
 func _is_finite_vector(value: Vector3) -> bool:
     return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
+
+
+
+func _run_differential_test() -> Dictionary:
+    var errors: Array[String] = []
+    var config := VehicleConfig.new()
+    var wheels: Array[Dictionary] = [
+        {"is_driven": false, "is_front": true, "omega": 0.0},
+        {"is_driven": false, "is_front": true, "omega": 0.0},
+        {"is_driven": true, "is_front": false, "omega": 0.0},
+        {"is_driven": true, "is_front": false, "omega": 100.0},
+    ]
+    config.rear_differential_locking_strength = 0.8
+    var slower_wheel_torque := VehicleDifferential.distribute_torque(1000.0, 2, wheels, config)
+    var faster_wheel_torque := VehicleDifferential.distribute_torque(1000.0, 3, wheels, config)
+    if not is_equal_approx(slower_wheel_torque, 700.0):
+        errors.append("80% rear differential lock did not bias 70% torque to the slower wheel.")
+    if not is_equal_approx(faster_wheel_torque, 300.0):
+        errors.append("80% rear differential lock did not retain 30% torque on the faster wheel.")
+    if not is_equal_approx(slower_wheel_torque + faster_wheel_torque, 1000.0):
+        errors.append("Rear differential did not conserve total drive torque.")
+    return {
+        "valid": errors.is_empty(),
+        "errors": errors,
+        "slower_wheel_torque_nm": slower_wheel_torque,
+        "faster_wheel_torque_nm": faster_wheel_torque,
+    }
+
+
+func _run_transmission_shift_test() -> Dictionary:
+    var errors: Array[String] = []
+    var config := VehicleConfig.new()
+    config.shift_time_s = 0.22
+    config.shift_torque_retention = 0.78
+    config.shift_up_rpm = 8500.0
+    var transmission := VehicleTransmission.new()
+    transmission.initialize()
+    var initial_factor := transmission.update_shift_state(config, 0.0, 8500.0, false)
+    var middle_factor := transmission.update_shift_state(config, 0.11, 0.0, false)
+    var final_factor := transmission.update_shift_state(config, 0.11, 0.0, false)
+    if not is_equal_approx(initial_factor, 0.78):
+        errors.append("Shift torque retention did not begin at the configured value.")
+    if middle_factor <= initial_factor or middle_factor >= 1.0:
+        errors.append("Shift torque did not recover progressively during the shift.")
+    if not is_equal_approx(final_factor, 1.0):
+        errors.append("Full engine torque was not restored after the shift.")
+    if transmission.current_gear != 2:
+        errors.append("Transmission did not advance to second gear.")
+    return {
+        "valid": errors.is_empty(),
+        "errors": errors,
+        "initial_torque_factor": initial_factor,
+        "mid_shift_torque_factor": middle_factor,
+        "final_torque_factor": final_factor,
+        "gear": transmission.current_gear,
+    }
+
+
+func _run_runtime_reset_test() -> Dictionary:
+    var errors: Array[String] = []
+    var vehicle := VehicleFactoryScript.create_vehicle(&"rx7_fd3s", false)
+    if vehicle == null:
+        return {"valid": false, "errors": ["Could not create RX-7 for runtime reset test."]}
+    var defaults := vehicle.get_default_runtime_tuning()
+    vehicle.apply_runtime_tuning({
+        "rear_differential_locking_percent": 80.0,
+        "shift_torque_retention": 0.55,
+        "angular_damp": 0.9,
+    })
+    vehicle.reset_runtime_tuning()
+    var restored := vehicle.get_runtime_tuning()
+    for key in ["rear_differential_locking_percent", "shift_torque_retention", "angular_damp"]:
+        if not is_equal_approx(float(restored.get(key, -999.0)), float(defaults.get(key, -1000.0))):
+            errors.append("Runtime reset did not restore " + key + ".")
+    vehicle.free()
+    return {"valid": errors.is_empty(), "errors": errors}

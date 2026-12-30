@@ -159,9 +159,10 @@ func _build_interface() -> void:
     _add_parameter(transmission_box, "Передаточное число задней", "reverse_gear_ratio", 1.0, 6.0, 0.01, float(current.reverse_gear_ratio), "×", false)
     _add_parameter(transmission_box, "Эффективность трансмиссии", "drivetrain_efficiency", 0.5, 1.0, 0.01, float(current.drivetrain_efficiency), "×", false)
     _add_parameter(transmission_box, "Время переключения", "shift_time_s", 0.05, 1.5, 0.01, float(current.shift_time_s), "с", false)
+    _add_parameter(transmission_box, "Сохранение тяги при переключении", "shift_torque_retention", 0.5, 1.0, 0.01, float(current.shift_torque_retention), "×", false)
     _add_parameter(transmission_box, "Обороты повышения", "shift_up_rpm", 1000.0, 15000.0, 100.0, float(current.shift_up_rpm), "об/мин", false)
     _add_parameter(transmission_box, "Обороты понижения", "shift_down_rpm", 500.0, 12000.0, 100.0, float(current.shift_down_rpm), "об/мин", false)
-    _add_reset_button(transmission_box, ["final_drive_ratio", "reverse_gear_ratio", "drivetrain_efficiency", "shift_time_s", "shift_up_rpm", "shift_down_rpm"] + _get_indexed_keys(current, "gear_ratio_"))
+    _add_reset_button(transmission_box, ["final_drive_ratio", "reverse_gear_ratio", "drivetrain_efficiency", "shift_time_s", "shift_torque_retention", "shift_up_rpm", "shift_down_rpm"] + _get_indexed_keys(current, "gear_ratio_"))
 
     var differential_scroll := _create_tab_scroll("Дифференциал", tabs)
     var differential_box := _create_tab_content(differential_scroll)
