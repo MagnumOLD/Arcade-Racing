@@ -335,13 +335,14 @@ func _process(_delta: float) -> void:
             continue
         var wheel: Dictionary = details[wheel_index]
         var contact_text := "контакт" if bool(wheel.get("contact", false)) else "нет контакта"
-        label.text = "%s (%s) | сжатие: %.1f см | скорость: %.2f м/с | пружина: %.0f Н | нагрузка: %.0f Н" % [
+        label.text = "%s (%s) | сжатие: %.1f см | скорость: %.2f м/с | пружина: %.0f Н | нагрузка: %.0f Н | сцепление: %.0f%%" % [
             String(wheel.get("name", "W%d" % (wheel_index + 1))),
             contact_text,
             float(wheel.get("compression_m", 0.0)) * 100.0,
             float(wheel.get("suspension_compression_velocity_mps", 0.0)),
             float(wheel.get("suspension_force_n", 0.0)),
-            float(wheel.get("normal_load_n", 0.0))
+            float(wheel.get("normal_load_n", 0.0)),
+            float(wheel.get("grip_usage", 0.0)) * 100.0
         ]
 
 func _start_diagnostic_recording() -> void:
@@ -372,7 +373,7 @@ func _start_diagnostic_recording() -> void:
     _recording_file.store_line("# suspension_damping_n_s_m,%.4f" % config.suspension_damping_n_s_m)
     _recording_file.store_line("# runtime_tuning," + _csv_escape(JSON.stringify(_vehicle.get_runtime_tuning())))
     var headers := PackedStringArray(["sample", "elapsed_s", "speed_mps", "speed_kmh", "slip_angle_deg", "roll_angle_deg", "roll_rate_rad_s", "pitch_rate_rad_s", "yaw_rate_rad_s", "linear_velocity_x", "linear_velocity_y", "linear_velocity_z", "angular_velocity_x", "angular_velocity_y", "angular_velocity_z", "throttle", "brake", "handbrake", "steering", "wheel_contacts"])
-    var wheel_fields := ["contact", "road_height_m", "compression_m", "raw_compression_m", "suspension_compression_velocity_mps", "suspension_force_n", "normal_load_n", "longitudinal_force_n", "lateral_force_n", "slip_angle_deg", "surface_friction", "omega_rad_s"]
+    var wheel_fields := ["contact", "road_height_m", "compression_m", "raw_compression_m", "suspension_compression_velocity_mps", "suspension_force_n", "normal_load_n", "longitudinal_force_n", "lateral_force_n", "grip_usage", "slip_angle_deg", "surface_friction", "omega_rad_s"]
     for wheel_index in range(4):
         for field in wheel_fields:
             headers.append("wheel%d_%s" % [wheel_index + 1, field])
