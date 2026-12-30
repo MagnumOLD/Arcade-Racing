@@ -18,8 +18,6 @@ const SUSPENSION_QUERY_MARGIN_M: float = 0.15
 
 var engine_rpm: float = 900.0
 var current_gear: int = 1
-var is_reversing: bool = false
-var _reverse_latched: bool = false
 var _drift_state: float = 0.0
 var speed_mps: float = 0.0
 var body_slip_angle: float = 0.0
@@ -151,11 +149,11 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     ):
         _drift_state = move_toward(_drift_state, 0.0, 1.5 * dt)
 
-    if throttle_command > 0.1 or brake_command <= 0.1:
-        _reverse_latched = false
-    elif absf(speed_mps) < 1.2:
-        _reverse_latched = true
-    is_reversing = _reverse_latched
+    is_reversing = _powertrain.update_reverse_state(
+        throttle_command,
+        brake_command,
+        speed_mps
+    )
     var throttle_input := brake_command if is_reversing else throttle_command
     var brake_input := 0.0 if is_reversing else brake_command
 
