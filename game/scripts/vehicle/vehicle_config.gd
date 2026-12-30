@@ -95,3 +95,19 @@ enum SuspensionMode { ARCADE_RIDE_HEIGHT, SPRING_DAMPER }
 @export_group("Collision")
 @export_flags_3d_physics var wheel_query_collision_mask: int = 1
 
+@export_group("Arcade Drift Behaviour")
+@export var suspension_force_limit_multiplier: float = 2.2
+@export var front_grip: float = 1.28
+@export var rear_grip: float = 1.18
+@export var front_drift_retention: float = 0.95
+@export var rear_drift_retention: float = 0.72
+@export var drift_start_angle_deg: float = 9.0
+@export var drift_full_angle_deg: float = 34.0
+@export var lateral_response: float = 4.8
+@export var longitudinal_response: float = 0.9
+@export var handbrake_grip_multiplier: float = 0.42
+@export var max_steer_angle_deg: float = 33.0
+@export var steering_speed_reference_mps: float = 75.0
+@export var service_brake_force_n: float = 18000.0
+@export var handbrake_force_n: float = 10500.0
+

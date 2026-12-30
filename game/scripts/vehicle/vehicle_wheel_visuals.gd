@@ -1,9 +1,8 @@
 class_name VehicleWheelVisuals
 extends RefCounted
 
-
-static func setup_wheels(model_root: Node3D, body: RigidBody3D, config: VehicleConfig, wheel_states: Array[Dictionary], suspension) -> int:
-    var wheel_visuals_found := 0
+static func setup_wheels(model_root: Node3D, body: RigidBody3D, config: VehicleConfig, wheel_states: Array[Dictionary]) -> int:
+    var found := 0
     _attach_configured_wheel_parts(model_root, config)
     for wheel_name in config.wheel_names:
         var wheel_node := model_root.find_child(wheel_name, true, false) as Node3D
@@ -13,39 +12,26 @@ static func setup_wheels(model_root: Node3D, body: RigidBody3D, config: VehicleC
         var parent := wheel_node.get_parent()
         var original_transform: Transform3D = wheel_node.transform
         parent.remove_child(wheel_node)
-
         var steer_pivot := Node3D.new()
         steer_pivot.name = wheel_name + "_SteerPivot"
         steer_pivot.position = original_transform.origin
         parent.add_child(steer_pivot)
-
         var spin_pivot := Node3D.new()
         spin_pivot.name = wheel_name + "_SpinPivot"
         steer_pivot.add_child(spin_pivot)
-
         wheel_node.transform = Transform3D(original_transform.basis, Vector3.ZERO)
         spin_pivot.add_child(wheel_node)
-        wheel_visuals_found += 1
-
+        found += 1
         _attach_configured_brake_caliper(model_root, config, wheel_name, steer_pivot)
-
         var anchor_local: Vector3 = body.to_local(steer_pivot.global_position)
         if config.wheel_anchor_inset_m > 0.0:
             anchor_local.x -= signf(anchor_local.x) * config.wheel_anchor_inset_m
-        var is_front: bool = config.front_wheel_names.has(wheel_name)
-        var is_driven: bool = config.driven_wheel_names.has(wheel_name)
-        _append_wheel_state(body, config, wheel_states, suspension, wheel_name, anchor_local, is_front, is_driven, steer_pivot, spin_pivot)
-
-
-    return wheel_visuals_found
-
+        _append_wheel_state(body, wheel_states, wheel_name, anchor_local, config.front_wheel_names.has(wheel_name), config.driven_wheel_names.has(wheel_name), steer_pivot, spin_pivot)
+    return found
 
 static func _attach_configured_wheel_parts(model_root: Node3D, config: VehicleConfig) -> void:
     if model_root == null or config.wheel_rotating_part_names.is_empty():
         return
-
-    # Wheel rims and brake rotors rotate with the hub. Brake calipers are
-    # attached separately to the steering pivot and must not spin.
     for wheel_name_variant in config.wheel_rotating_part_names:
         var wheel_name := String(wheel_name_variant)
         var part_names: Variant = config.wheel_rotating_part_names[wheel_name_variant]
@@ -62,15 +48,12 @@ static func _attach_configured_wheel_parts(model_root: Node3D, config: VehicleCo
                 continue
             part.reparent(wheel_root, true)
 
-
 static func _attach_configured_brake_caliper(model_root: Node3D, config: VehicleConfig, wheel_name: String, steer_pivot: Node3D) -> void:
     if model_root == null:
         return
-
-    var caliper_name: String = String(config.brake_caliper_names.get(wheel_name, ""))
+    var caliper_name := String(config.brake_caliper_names.get(wheel_name, ""))
     if caliper_name.is_empty():
         return
-
     var caliper := model_root.find_child(caliper_name, true, false) as Node3D
     if caliper == null:
         push_warning("Configured brake caliper is missing: " + caliper_name)
@@ -78,10 +61,9 @@ static func _attach_configured_brake_caliper(model_root: Node3D, config: Vehicle
     if caliper.get_parent() != steer_pivot:
         caliper.reparent(steer_pivot, true)
 
-
-static func setup_fallback_wheels(body: RigidBody3D, config: VehicleConfig, wheel_states: Array[Dictionary], suspension) -> void:
-    var half_track: float = config.track_width_m * 0.5
-    var half_wheelbase: float = config.wheelbase_m * 0.5
+static func setup_fallback_wheels(body: RigidBody3D, config: VehicleConfig, wheel_states: Array[Dictionary]) -> void:
+    var half_track := config.track_width_m * 0.5
+    var half_wheelbase := config.wheelbase_m * 0.5
     var fallback := [
         {"name": "FL", "anchor": Vector3(-half_track, -0.29, -half_wheelbase), "front": true, "driven": false},
         {"name": "FR", "anchor": Vector3(half_track, -0.29, -half_wheelbase), "front": true, "driven": false},
@@ -95,32 +77,9 @@ static func setup_fallback_wheels(body: RigidBody3D, config: VehicleConfig, whee
         var spin_pivot := Node3D.new()
         spin_pivot.name = String(item["name"]) + "_SpinPivot"
         steer_pivot.add_child(spin_pivot)
-        _append_wheel_state(
-            body,
-            config,
-            wheel_states,
-            suspension,
-            String(item["name"]),
-            item["anchor"],
-            bool(item["front"]),
-            bool(item["driven"]),
-            steer_pivot,
-            spin_pivot
-        )
+        _append_wheel_state(body, wheel_states, String(item["name"]), item["anchor"], bool(item["front"]), bool(item["driven"]), steer_pivot, spin_pivot)
 
-
-static func _append_wheel_state(
-    body: RigidBody3D,
-    config: VehicleConfig,
-    wheel_states: Array[Dictionary],
-    suspension,
-    wheel_name: String,
-    anchor_local: Vector3,
-    is_front: bool,
-    is_driven: bool,
-    steer_pivot: Node3D,
-    spin_pivot: Node3D
-) -> void:
+static func _append_wheel_state(body: RigidBody3D, wheel_states: Array[Dictionary], wheel_name: String, anchor_local: Vector3, is_front: bool, is_driven: bool, steer_pivot: Node3D, spin_pivot: Node3D) -> void:
     wheel_states.append({
         "name": wheel_name,
         "anchor_local": anchor_local,
@@ -149,26 +108,14 @@ static func _append_wheel_state(
         "wheel_right": Vector3.RIGHT,
         "longitudinal_speed": 0.0,
         "lateral_speed": 0.0,
+        "surface_friction": 1.0,
     })
-    suspension.add_wheel_query(body, config)
 
-
-
-
-
-static func update_wheels(
-    wheel_states: Array[Dictionary],
-    steering_angle_rad: float,
-    config: VehicleConfig,
-    delta: float
-) -> void:
+static func update_wheels(wheel_states: Array[Dictionary], steering_angle_rad: float, config: VehicleConfig, delta: float) -> void:
     for wheel in wheel_states:
         var steer_pivot := wheel["steer_pivot"] as Node3D
         var spin_pivot := wheel["spin_pivot"] as Node3D
-        if bool(wheel["is_front"]):
-            steer_pivot.rotation.y = steering_angle_rad
-        else:
-            steer_pivot.rotation.y = 0.0
+        steer_pivot.rotation.y = steering_angle_rad if bool(wheel["is_front"]) else 0.0
         steer_pivot.global_position = wheel["visual_center_world"]
         wheel["spin_angle"] = float(wheel["spin_angle"]) + float(wheel["omega"]) * delta
         var spin_axis := config.wheel_spin_axis.normalized()
