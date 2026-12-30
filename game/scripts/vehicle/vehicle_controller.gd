@@ -1,5 +1,5 @@
 class_name VehicleController
-extends Node3D
+extends Node
 
 signal telemetry_updated(data: Dictionary)
 
