@@ -16,7 +16,8 @@ static func evaluate(
     handbrake: float,
     drift_state: float,
     axle_grip_multiplier: float,
-    world_grip_multiplier: float
+    world_grip_multiplier: float,
+    high_slip_lateral_grip_ratio: float
 ) -> Dictionary:
     var slip_angle := atan2(lateral_speed, maxf(absf(longitudinal_speed), 1.0))
     var slip_angle_abs := absf(slip_angle)
@@ -33,7 +34,7 @@ static func evaluate(
     var longitudinal_force_limit := maxf(normal_load * friction, 1.0)
     var peak_lateral_force_limit := maxf(normal_load * peak_friction * grip_multiplier, 1.0)
     var sliding_lateral_force_limit := maxf(normal_load * sliding_friction * grip_multiplier, 1.0)
-    var high_slip_lateral_force_limit := sliding_lateral_force_limit * 0.9
+    var high_slip_lateral_force_limit := sliding_lateral_force_limit * clampf(high_slip_lateral_grip_ratio, 0.0, 1.0)
     var lateral_force_limit := lerpf(
         peak_lateral_force_limit,
         high_slip_lateral_force_limit,

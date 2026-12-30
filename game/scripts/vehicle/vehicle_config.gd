@@ -40,13 +40,9 @@ extends Resource
 @export_group("Tyres")
 @export var tire_static_friction: float = 1.25
 @export var tire_sliding_friction: float = 0.92
-@export var lateral_stiffness: float = 8.5
-@export var longitudinal_stiffness: float = 10.0
+@export_range(0.0, 1.0, 0.01) var tire_high_slip_lateral_grip_ratio: float = 0.90
 @export var tire_peak_slip_angle_rad: float = 0.14
 @export var tire_slide_angle_rad: float = 0.55
-@export var tire_peak_slip_ratio: float = 0.12
-@export var tire_slide_slip_ratio: float = 0.65
-@export_range(0.0, 1.0, 0.01) var traction_control_strength: float = 0.90
 @export var wheel_inertia_kg_m2: float = 1.25
 
 @export_group("Steering and Brakes")
@@ -76,13 +72,6 @@ extends Resource
 @export var drag_coefficient: float = 0.42
 @export var frontal_area_m2: float = 2.0
 @export var downforce_coefficient: float = 0.65
-
-@export_group("Handling Assists")
-@export var rear_assist_p280: float = 0.0
-@export var rear_assist_p284: float = 2.5
-@export var rear_assist_ramp_rate: float = 1.0
-@export var yaw_assist_strength: float = 1.8
-@export var yaw_assist_drift_threshold_rad: float = 0.18
 
 @export_group("Collision")
 @export_flags_3d_physics var wheel_query_collision_mask: int = 1

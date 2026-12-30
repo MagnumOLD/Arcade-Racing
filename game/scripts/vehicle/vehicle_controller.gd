@@ -393,7 +393,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
                 handbrake_input,
                 _drift_state,
                 axle_multiplier,
-                PhysicsRuntimeConfig.surface_grip_multiplier
+                PhysicsRuntimeConfig.surface_grip_multiplier,
+                config.tire_high_slip_lateral_grip_ratio
             )
             longitudinal_force = float(tyre["longitudinal_force"])
             lateral_force = float(tyre["lateral_force"])
@@ -752,12 +753,18 @@ func get_runtime_tuning() -> Dictionary:
         "engine_torque_multiplier": config.engine_torque_multiplier,
         "ride_height_m": config.ride_height_m,
         "ride_height_smoothing": config.ride_height_smoothing,
+        "suspension_rest_length_m": config.suspension_rest_length,
+        "suspension_compression_travel_m": config.suspension_compression_travel_m,
+        "suspension_rebound_travel_m": config.suspension_rebound_travel_m,
         "suspension_spring_stiffness_n_m": config.suspension_spring_stiffness_n_m,
         "suspension_damping_n_s_m": config.suspension_damping_n_s_m,
         "front_grip_multiplier": runtime_front_grip_multiplier,
         "rear_grip_multiplier": runtime_rear_grip_multiplier,
+        "tire_peak_friction": config.tire_static_friction,
+        "tire_sliding_friction": config.tire_sliding_friction,
         "tire_peak_slip_angle_deg": rad_to_deg(config.tire_peak_slip_angle_rad),
-        "tire_slide_slip_angle_deg": rad_to_deg(config.tire_slide_angle_rad),
+        "tire_slide_slip_angle_deg": minf(rad_to_deg(config.tire_slide_angle_rad), 25.0),
+        "tire_high_slip_lateral_grip_percent": config.tire_high_slip_lateral_grip_ratio * 100.0,
         "max_steer_angle_deg": rad_to_deg(config.max_steer_angle_rad),
         "max_brake_torque_nm": config.max_brake_torque_nm,
         "handbrake_torque_nm": config.handbrake_torque_nm,
@@ -784,6 +791,12 @@ func apply_runtime_tuning(values: Dictionary) -> void:
                 config.ride_height_m = clampf(value, 0.4, 1.0)
             "ride_height_smoothing":
                 config.ride_height_smoothing = clampf(value, 1.0, 30.0)
+            "suspension_rest_length_m":
+                config.suspension_rest_length = clampf(value, 0.25, 0.50)
+            "suspension_compression_travel_m":
+                config.suspension_compression_travel_m = clampf(value, 0.05, 0.20)
+            "suspension_rebound_travel_m":
+                config.suspension_rebound_travel_m = clampf(value, 0.03, 0.15)
             "suspension_spring_stiffness_n_m":
                 config.suspension_spring_stiffness_n_m = clampf(value, 12000.0, 65000.0)
             "suspension_damping_n_s_m":
@@ -792,10 +805,16 @@ func apply_runtime_tuning(values: Dictionary) -> void:
                 runtime_front_grip_multiplier = clampf(value, 0.5, 1.8)
             "rear_grip_multiplier":
                 runtime_rear_grip_multiplier = clampf(value, 0.5, 1.8)
+            "tire_peak_friction":
+                config.tire_static_friction = clampf(value, 0.5, 2.0)
+            "tire_sliding_friction":
+                config.tire_sliding_friction = clampf(value, 0.3, 1.8)
+            "tire_high_slip_lateral_grip_percent":
+                config.tire_high_slip_lateral_grip_ratio = clampf(value / 100.0, 0.5, 1.0)
             "tire_peak_slip_angle_deg":
-                peak_slip_angle_deg = clampf(value, 1.0, 35.0)
+                peak_slip_angle_deg = clampf(value, 1.0, 20.0)
             "tire_slide_slip_angle_deg":
-                slide_slip_angle_deg = clampf(value, 10.0, 75.0)
+                slide_slip_angle_deg = clampf(value, 10.0, 25.0)
             "max_steer_angle_deg":
                 config.max_steer_angle_rad = deg_to_rad(clampf(value, 10.0, 50.0))
             "max_brake_torque_nm":
