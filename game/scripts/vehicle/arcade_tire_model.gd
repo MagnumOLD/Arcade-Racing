@@ -25,17 +25,40 @@ static func evaluate(
     )
     slip_blend = slip_blend * slip_blend * (3.0 - 2.0 * slip_blend)
 
-    var friction := lerpf(peak_friction, sliding_friction, slip_blend)
+    var grip_multiplier := maxf(surface_friction, 0.05) * axle_grip_multiplier * world_grip_multiplier
     if not is_front:
-        friction *= lerpf(1.0, 0.46, handbrake)
-    friction *= maxf(surface_friction, 0.05)
-    friction *= axle_grip_multiplier * world_grip_multiplier
+        grip_multiplier *= lerpf(1.0, 0.46, handbrake)
+
+    var friction := lerpf(peak_friction, sliding_friction, slip_blend) * grip_multiplier
     var force_limit := maxf(normal_load * friction, 1.0)
+    var peak_force_limit := maxf(normal_load * peak_friction * grip_multiplier, 1.0)
+    var sliding_force_limit := maxf(normal_load * sliding_friction * grip_multiplier, 1.0)
 
     var longitudinal_slip_speed := wheel_omega * wheel_radius - longitudinal_speed
     var longitudinal_slip_ratio := longitudinal_slip_speed / maxf(absf(longitudinal_speed), 2.0)
-    var longitudinal_force := clampf(longitudinal_slip_speed * vehicle_mass * 0.72, -force_limit, force_limit)
-    var lateral_force := clampf(-lateral_speed * vehicle_mass * 0.82, -force_limit, force_limit)
+    var raw_longitudinal_force := longitudinal_slip_speed * vehicle_mass * 0.72
+    var longitudinal_force := tanh(raw_longitudinal_force / force_limit) * force_limit
+
+    var slip_angle_abs := absf(slip_angle)
+    var lateral_force_magnitude := 0.0
+    if slip_angle_abs <= peak_slip_angle:
+        lateral_force_magnitude = peak_force_limit * clampf(
+            slip_angle_abs / maxf(peak_slip_angle, 0.01),
+            0.0,
+            1.0
+        )
+    elif slip_angle_abs < slide_slip_angle:
+        var slide_progress := clampf(
+            (slip_angle_abs - peak_slip_angle) / maxf(slide_slip_angle - peak_slip_angle, 0.01),
+            0.0,
+            1.0
+        )
+        slide_progress = slide_progress * slide_progress * (3.0 - 2.0 * slide_progress)
+        lateral_force_magnitude = lerpf(peak_force_limit, sliding_force_limit, slide_progress)
+    else:
+        lateral_force_magnitude = sliding_force_limit
+
+    var lateral_force := -signf(lateral_speed) * lateral_force_magnitude
 
     var combined_force := sqrt(longitudinal_force * longitudinal_force + lateral_force * lateral_force)
     if combined_force > force_limit:
