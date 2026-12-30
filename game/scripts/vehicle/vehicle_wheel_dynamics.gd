@@ -17,6 +17,8 @@ static func integrate_angular_velocity(
     var net_wheel_torque := drive_torque - brake_torque - tyre_reaction_torque
     var angular_acceleration := net_wheel_torque / maxf(wheel_inertia, 0.05)
     var next_omega := clampf(wheel_omega + angular_acceleration * delta, -260.0, 260.0)
-    if absf(next_omega) < 0.25 and absf(longitudinal_speed) < 0.5 and brake_input > 0.1:
+    if brake_torque * wheel_omega > 0.0 and next_omega * wheel_omega < 0.0:
+        next_omega = 0.0
+    elif absf(next_omega) < 0.25 and absf(longitudinal_speed) < 0.5 and brake_input > 0.1:
         next_omega = 0.0
     return next_omega
