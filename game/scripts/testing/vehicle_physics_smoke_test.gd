@@ -69,8 +69,8 @@ func _run_vehicle_smoke(vehicle_id: StringName) -> Dictionary:
     var vehicle := VehicleFactoryScript.create_vehicle(vehicle_id, false)
     if vehicle == null:
         return {"valid": false, "errors": ["VehicleFactory could not create " + String(vehicle_id)]}
-    vehicle.position = Vector3(0.0, 2.0, 0.0)
     _test_root.add_child(vehicle)
+    vehicle.physics_body.global_position = Vector3(0.0, 2.0, 0.0)
 
     for _frame in range(240):
         await physics_frame
@@ -150,8 +150,8 @@ func _run_independent_wheel_height_test() -> Dictionary:
     var vehicle := VehicleFactoryScript.create_vehicle(&"rx7_fd3s", false)
     if vehicle == null:
         return {"valid": false, "errors": ["Could not create RX-7 for uneven-road test."]}
-    vehicle.position = Vector3(0.0, 2.0, 0.0)
     _test_root.add_child(vehicle)
+    vehicle.physics_body.global_position = Vector3(0.0, 2.0, 0.0)
 
     for _frame in range(240):
         await physics_frame
