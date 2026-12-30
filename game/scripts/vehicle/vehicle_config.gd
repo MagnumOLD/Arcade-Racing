@@ -1,6 +1,8 @@
 class_name VehicleConfig
 extends Resource
 
+enum SuspensionMode { ARCADE_RIDE_HEIGHT, SPRING_DAMPER }
+
 @export_group("Identity")
 @export var vehicle_id: StringName = &"vehicle"
 @export var display_name: String = "Vehicle"
@@ -12,6 +14,11 @@ extends Resource
 @export var front_wheel_names: PackedStringArray = PackedStringArray()
 @export var driven_wheel_names: PackedStringArray = PackedStringArray()
 @export var wheel_spin_axis: Vector3 = Vector3.RIGHT
+@export var wheel_anchor_inset_m: float = 0.0
+
+@export_group("Visual Assembly")
+@export var wheel_rotating_part_names: Dictionary = {}
+@export var brake_caliper_names: Dictionary = {}
 
 @export_group("Chassis")
 @export var mass_kg: float = 1400.0
@@ -27,6 +34,7 @@ extends Resource
 @export var track_width_m: float = 1.55
 
 @export_group("Suspension")
+@export var suspension_mode: SuspensionMode = SuspensionMode.ARCADE_RIDE_HEIGHT
 @export var suspension_rest_length: float = 0.34
 @export var suspension_compression_travel_m: float = 0.10
 @export var suspension_rebound_travel_m: float = 0.06
