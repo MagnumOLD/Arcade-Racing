@@ -14,7 +14,6 @@ enum SuspensionMode { ARCADE_RIDE_HEIGHT, SPRING_DAMPER }
 @export var front_wheel_names: PackedStringArray = PackedStringArray()
 @export var driven_wheel_names: PackedStringArray = PackedStringArray()
 @export var wheel_spin_axis: Vector3 = Vector3.RIGHT
-@export var wheel_anchor_inset_m: float = 0.0
 
 @export_group("Visual Assembly")
 @export var wheel_rotating_part_names: Dictionary = {}
@@ -32,6 +31,7 @@ enum SuspensionMode { ARCADE_RIDE_HEIGHT, SPRING_DAMPER }
 @export var wheel_radius: float = 0.32
 @export var wheelbase_m: float = 2.5
 @export var track_width_m: float = 1.55
+@export var wheel_anchor_inset_m: float = 0.0
 
 @export_group("Suspension")
 @export var suspension_mode: SuspensionMode = SuspensionMode.ARCADE_RIDE_HEIGHT
@@ -81,7 +81,9 @@ enum SuspensionMode { ARCADE_RIDE_HEIGHT, SPRING_DAMPER }
 @export var torque_nm_points: PackedFloat32Array = PackedFloat32Array([150.0, 190.0, 235.0, 275.0, 305.0, 314.0, 300.0, 270.0, 190.0])
 
 @export_group("Differential")
-@export_range(0.0, 1.0, 0.01) var differential_locking_strength: float = 0.0
+@export_range(0.0, 1.0, 0.01) var front_differential_locking_strength: float = 0.0
+@export_range(0.0, 1.0, 0.01) var rear_differential_locking_strength: float = 0.0
+@export_range(0.0, 1.0, 0.01) var center_differential_locking_strength: float = 0.0
 
 @export_group("Aerodynamics")
 @export var drag_coefficient: float = 0.42
