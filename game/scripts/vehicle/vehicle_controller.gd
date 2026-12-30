@@ -116,7 +116,7 @@ func _physics_process(delta: float) -> void:
 
     _steering.update(
         float(_controls["steering"]),
-        speed_mps,
+        physics_body.linear_velocity.length(),
         config,
         delta
     )
@@ -130,7 +130,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
     var dt := state.step
     var handbrake_input := float(_controls["handbrake"])
-    var body_state: Dictionary = _body_dynamics.update(state, handbrake_input, dt)
+    var body_state: Dictionary = _body_dynamics.update(state)
     var body_basis: Basis = body_state["body_basis"]
     var up: Vector3 = body_state["up"]
     var forward: Vector3 = body_state["forward"]
@@ -166,6 +166,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     var wheel_long_slips: Array[float] = []
     var wheel_long_forces: Array[float] = []
     var wheel_lateral_forces: Array[float] = []
+    var wheel_grip_usages: Array[float] = []
     var wheel_forward_alignments: Array[float] = []
     var contact_count := 0
     var driven_slip_sum := 0.0
@@ -183,13 +184,12 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         var lateral_force := 0.0
         var long_slip := 0.0
         var slip_angle := 0.0
+        var grip_usage := 0.0
         var axle_multiplier := config.front_tire_grip_multiplier if is_front else config.rear_tire_grip_multiplier
         var tire_result: Dictionary = VehicleTireSystem.evaluate(
             wheel,
             config,
-            axle_multiplier,
-            handbrake_input,
-            _body_dynamics.drift_state
+            axle_multiplier
         )
         var surface_friction := float(tire_result["surface_friction"])
         if bool(wheel["contact"]) and normal_load > 1.0:
@@ -198,6 +198,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             lateral_force = float(tire_result["lateral_force"])
             long_slip = float(tire_result["long_slip_ratio"])
             slip_angle = float(tire_result["slip_angle"])
+            grip_usage = float(tire_result["grip_usage"])
             var tire_forward: Vector3 = wheel["wheel_forward"]
             var tire_right: Vector3 = wheel["wheel_right"]
             var tire_offset: Vector3 = wheel["contact_offset"]
@@ -221,7 +222,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             config.wheel_radius,
             config.wheel_inertia_kg_m2,
             float(wheel["longitudinal_speed"]),
-            brake_input,
+            maxf(brake_input, handbrake_input),
             dt
         )
 
@@ -236,6 +237,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         wheel_long_slips.append(absf(long_slip))
         wheel_long_forces.append(longitudinal_force)
         wheel_lateral_forces.append(lateral_force)
+        wheel_grip_usages.append(grip_usage)
         var alignment_forward: Vector3 = wheel["wheel_forward"]
         wheel_forward_alignments.append(alignment_forward.dot(forward) if bool(wheel["contact"]) else 1.0)
         if is_driven and bool(wheel["contact"]):
@@ -262,6 +264,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             "normal_load_n": float(wheel["normal_load"]),
             "longitudinal_force_n": float(wheel_long_forces[wheel_index]),
             "lateral_force_n": float(wheel_lateral_forces[wheel_index]),
+            "grip_usage": float(wheel_grip_usages[wheel_index]),
             "slip_angle_deg": rad_to_deg(float(wheel["slip_angle"])),
             "omega_rad_s": float(wheel["omega"]),
             "contact_point": wheel["contact_point"],
@@ -297,6 +300,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "wheel_long_slip_ratios": wheel_long_slips,
         "wheel_longitudinal_forces_n": wheel_long_forces,
         "wheel_lateral_forces_n": wheel_lateral_forces,
+        "wheel_grip_usages": wheel_grip_usages,
         "wheel_forward_alignments": wheel_forward_alignments,
         "linear_velocity": state.linear_velocity,
         "angular_velocity": state.angular_velocity,
