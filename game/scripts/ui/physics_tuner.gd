@@ -424,7 +424,7 @@ func _on_vehicle_telemetry_updated(data: Dictionary) -> void:
         str(int(data.get("wheel_contacts", 0)))
     ])
     var details: Array = data.get("wheel_contact_details", [])
-    var wheel_fields := ["contact", "road_height_m", "compression_m", "raw_compression_m", "suspension_compression_velocity_mps", "suspension_force_n", "normal_load_n", "longitudinal_force_n", "lateral_force_n", "slip_angle_deg", "surface_friction", "omega_rad_s"]
+    var wheel_fields := ["contact", "road_height_m", "compression_m", "raw_compression_m", "suspension_compression_velocity_mps", "suspension_force_n", "normal_load_n", "longitudinal_force_n", "lateral_force_n", "grip_usage", "slip_angle_deg", "surface_friction", "omega_rad_s"]
     for wheel_index in range(4):
         var wheel: Dictionary = details[wheel_index] if wheel_index < details.size() else {}
         for field in wheel_fields:
