@@ -10,6 +10,7 @@ const VehicleBrakeSystem = preload("res://game/scripts/vehicle/vehicle_brake_sys
 const VehicleWheelDynamics = preload("res://game/scripts/vehicle/vehicle_wheel_dynamics.gd")
 const VehiclePlayerInput = preload("res://game/scripts/vehicle/vehicle_player_input.gd")
 const VehicleWheelVisuals = preload("res://game/scripts/vehicle/vehicle_wheel_visuals.gd")
+const VehicleBodySetup = preload("res://game/scripts/vehicle/vehicle_body_setup.gd")
 const SUSPENSION_QUERY_MARGIN_M: float = 0.15
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
@@ -68,7 +69,7 @@ func _ready() -> void:
     _powertrain.initialize(config)
     _steering = VehicleSteering.new()
 
-    _create_chassis_collision()
+    VehicleBodySetup.create_chassis_collision(self, config)
 
     if model_scene != null:
         var instance := model_scene.instantiate()
@@ -514,16 +515,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     }
     telemetry_updated.emit(telemetry)
 
-func _create_chassis_collision() -> void:
-    var collision := CollisionShape3D.new()
-    collision.name = "ChassisCollision"
-    var shape := BoxShape3D.new()
-    shape.size = config.collision_size
-    collision.shape = shape
-    collision.position = config.collision_offset
-    add_child(collision)
-
-
 func _setup_wheel_visuals() -> void:
     wheel_visuals_found = 0
     _attach_rx7_wheel_components()
@@ -689,19 +680,7 @@ func get_telemetry() -> Dictionary:
 
 
 func _apply_config_to_body() -> void:
-    if config == null:
-        return
-    mass = config.mass_kg
-    center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-    center_of_mass = config.center_of_mass_offset
-    linear_damp = config.linear_damp
-    angular_damp = config.angular_damp
-    var chassis := get_node_or_null("ChassisCollision") as CollisionShape3D
-    if chassis != null and chassis.shape is BoxShape3D:
-        var box := (chassis.shape as BoxShape3D).duplicate() as BoxShape3D
-        box.size = config.collision_size
-        chassis.shape = box
-        chassis.position = config.collision_offset
+    VehicleBodySetup.apply_config(self, config)
 
 
 func get_runtime_tuning() -> Dictionary:
