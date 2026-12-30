@@ -4,8 +4,6 @@ extends RigidBody3D
 signal telemetry_updated(data: Dictionary)
 
 const ArcadeTireModel = preload("res://game/scripts/vehicle/arcade_tire_model.gd")
-const SUSPENSION_STOP_DETECTION_MARGIN_M: float = 0.15
-
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
 @export var input_enabled: bool = true
@@ -172,8 +170,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         var query: PhysicsRayQueryParameters3D = _wheel_queries[index]
         query.from = mount_world
         var ray_length := config.suspension_rest_length + rebound_travel + config.wheel_radius
-        if is_rx7:
-            ray_length += SUSPENSION_STOP_DETECTION_MARGIN_M
         query.to = mount_world - up * ray_length
         var hit := space_state.intersect_ray(query)
 
@@ -182,8 +178,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         wheel["compression"] = 0.0
         wheel["raw_compression"] = 0.0
         wheel["suspension_force"] = 0.0
-        wheel["bump_stop_force"] = 0.0
-        wheel["rebound_stop_force"] = 0.0
         wheel["suspension_compression_velocity"] = 0.0
         wheel["contact_point"] = Vector3.ZERO
         wheel["contact_normal"] = up
@@ -216,8 +210,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         var damper_rebound := config.front_damper_rebound_n_s_m if is_front else config.rear_damper_rebound_n_s_m
         var compression: float = 0.0
         var suspension_force: float = 0.0
-        var bump_stop_force: float = 0.0
-        var rebound_stop_force: float = 0.0
         var visual_min_length: float
         var visual_max_length: float
 
@@ -229,13 +221,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             var response := calculate_suspension_response(
                 raw_compression, compression_velocity, spring_rate,
                 damper_compression, damper_rebound,
-                config.suspension_compression_travel_m, config.suspension_rebound_travel_m,
-                config.bump_stop_start_ratio, config.bump_stop_stiffness_multiplier,
-                config.rebound_stop_stiffness_multiplier
+                config.suspension_compression_travel_m, config.suspension_rebound_travel_m
             )
             compression = float(response["compression"])
-            bump_stop_force = float(response["bump_stop_force"])
-            rebound_stop_force = float(response["rebound_stop_force"])
             suspension_force = float(response["total_force"])
             visual_min_length = maxf(0.0, config.suspension_rest_length - config.suspension_compression_travel_m)
             visual_max_length = config.suspension_rest_length + config.suspension_rebound_travel_m
@@ -280,8 +268,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         wheel["suspension_compression_velocity"] = compression_velocity
         wheel["suspension_velocity_initialized"] = true
         wheel["suspension_force"] = suspension_force
-        wheel["bump_stop_force"] = bump_stop_force
-        wheel["rebound_stop_force"] = rebound_stop_force
         wheel["wheel_forward"] = wheel_forward
         wheel["wheel_right"] = wheel_right
         wheel["longitudinal_speed"] = longitudinal_speed
@@ -304,8 +290,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     var wheel_loads: Array[float] = []
     var suspension_velocities: Array[float] = []
     var suspension_forces: Array[float] = []
-    var bump_stop_forces: Array[float] = []
-    var rebound_stop_forces: Array[float] = []
     var anti_roll_forces: Array[float] = []
     var wheel_slips: Array[float] = []
     var wheel_long_slips: Array[float] = []
@@ -387,8 +371,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         wheel_loads.append(normal_load)
         suspension_velocities.append(float(wheel["suspension_compression_velocity"]))
         suspension_forces.append(float(wheel["suspension_force"]))
-        bump_stop_forces.append(float(wheel["bump_stop_force"]))
-        rebound_stop_forces.append(float(wheel["rebound_stop_force"]))
         anti_roll_forces.append(0.0)
         wheel_slips.append(absf(slip_angle))
         wheel_long_slips.append(absf(long_slip))
@@ -414,8 +396,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             "contact": bool(wheel["contact"]),
             "compression_m": float(wheel["compression"]),
             "raw_compression_m": float(wheel["raw_compression"]),
-            "bump_stop_force_n": float(wheel["bump_stop_force"]),
-            "rebound_stop_force_n": float(wheel["rebound_stop_force"]),
             "suspension_compression_velocity_mps": float(wheel["suspension_compression_velocity"]),
             "suspension_force_n": float(wheel["suspension_force"]),
             "normal_load_n": float(wheel["normal_load"]),
@@ -455,8 +435,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "wheel_loads": wheel_loads,
         "wheel_suspension_compression_velocities_mps": suspension_velocities,
         "wheel_suspension_forces_n": suspension_forces,
-        "wheel_bump_stop_forces_n": bump_stop_forces,
-        "wheel_rebound_stop_forces_n": rebound_stop_forces,
         "wheel_anti_roll_forces_n": anti_roll_forces,
         "wheel_slip_angles_deg": wheel_slips.map(func(value): return rad_to_deg(value)),
         "wheel_long_slip_ratios": wheel_long_slips,
@@ -483,30 +461,21 @@ static func calculate_suspension_response(
     damper_compression: float,
     damper_rebound: float,
     compression_travel: float,
-    rebound_travel: float,
-    bump_start_ratio: float,
-    bump_stop_multiplier: float,
-    rebound_stop_multiplier: float
+    rebound_travel: float
 ) -> Dictionary:
-    var compression_limit := maxf(compression_travel, 0.001)
-    var rebound_limit := maxf(rebound_travel, 0.001)
-    var compression := clampf(raw_compression, -rebound_limit, compression_limit)
+    var compression := clampf(
+        raw_compression,
+        -maxf(rebound_travel, 0.001),
+        maxf(compression_travel, 0.001)
+    )
     var damper_rate := damper_compression if compression_velocity >= 0.0 else damper_rebound
-    var spring_force := maxf(0.0, spring_rate * maxf(compression, 0.0))
+    var spring_force := spring_rate * compression
     var damper_force := damper_rate * compression_velocity
-    var base_force := maxf(0.0, spring_force + damper_force)
-    var bump_start := compression_limit * clampf(bump_start_ratio, 0.0, 1.0)
-    var bump_overtravel := maxf(0.0, raw_compression - bump_start)
-    var rebound_overtravel := maxf(0.0, -raw_compression - rebound_limit)
-    var bump_stop_force := spring_rate * maxf(0.0, bump_stop_multiplier) * bump_overtravel
-    var rebound_stop_force := spring_rate * maxf(0.0, rebound_stop_multiplier) * rebound_overtravel
     return {
         "compression": compression,
         "spring_force": spring_force,
         "damper_force": damper_force,
-        "bump_stop_force": bump_stop_force,
-        "rebound_stop_force": rebound_stop_force,
-        "total_force": base_force + bump_stop_force - rebound_stop_force,
+        "total_force": spring_force + damper_force,
     }
 
 
@@ -656,8 +625,6 @@ func _append_wheel_state(
         "suspension_compression_velocity": 0.0,
         "suspension_velocity_initialized": false,
         "suspension_force": 0.0,
-        "bump_stop_force": 0.0,
-        "rebound_stop_force": 0.0,
         "anti_roll_force": 0.0,
         "long_slip": 0.0,
         "slip_angle": 0.0,
