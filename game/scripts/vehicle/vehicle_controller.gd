@@ -8,6 +8,7 @@ const VehicleAerodynamics = preload("res://game/scripts/vehicle/vehicle_aerodyna
 const VehicleSteering = preload("res://game/scripts/vehicle/vehicle_steering.gd")
 const VehicleBrakeSystem = preload("res://game/scripts/vehicle/vehicle_brake_system.gd")
 const VehicleWheelDynamics = preload("res://game/scripts/vehicle/vehicle_wheel_dynamics.gd")
+const VehiclePlayerInput = preload("res://game/scripts/vehicle/vehicle_player_input.gd")
 const SUSPENSION_QUERY_MARGIN_M: float = 0.15
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
@@ -105,11 +106,12 @@ func set_controls(throttle: float, brake: float, steering: float, handbrake: flo
 
 func _physics_process(delta: float) -> void:
     if input_enabled:
+        var player_controls := VehiclePlayerInput.read_controls()
         set_controls(
-            Input.get_action_strength("accelerate"),
-            Input.get_action_strength("brake"),
-            Input.get_axis("steer_left", "steer_right"),
-            Input.get_action_strength("handbrake")
+            float(player_controls["throttle"]),
+            float(player_controls["brake"]),
+            float(player_controls["steering"]),
+            float(player_controls["handbrake"])
         )
 
     _last_steer_angle = _steering.update(
