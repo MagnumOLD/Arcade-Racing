@@ -25,7 +25,8 @@ static func evaluate(wheel: Dictionary, config: VehicleConfig, handbrake_input: 
     var slip_abs := absf(slip_angle)
     var start_angle := deg_to_rad(maxf(config.drift_start_angle_deg, 1.0))
     var full_angle := deg_to_rad(maxf(config.drift_full_angle_deg, config.drift_start_angle_deg + 1.0))
-    var lateral_shape := tanh(slip_abs * config.lateral_response)
+    var peak_response := maxf(tanh(start_angle * config.lateral_response), 0.001)
+    var lateral_shape := clampf(tanh(slip_abs * config.lateral_response) / peak_response, 0.0, 1.0)
     var drift_progress := smoothstep(start_angle, full_angle, slip_abs)
     var retention := lerpf(1.0, clampf(drift_retention, 0.1, 1.0), drift_progress)
     var lateral_force := -signf(lateral_speed) * capacity * lateral_shape * retention

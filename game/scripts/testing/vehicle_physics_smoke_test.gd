@@ -133,6 +133,13 @@ func _run_grip_model_test() -> Dictionary:
         "collider": null,
     }
     var result: Dictionary = GripModel.evaluate(wheel, config, 0.0)
+    var rear_force_at_30 := absf(float(result["lateral_force"]))
+    var rear_at_start := wheel.duplicate(true)
+    rear_at_start["lateral_speed"] = tan(deg_to_rad(config.drift_start_angle_deg)) * 20.0
+    var rear_start_force := absf(float(GripModel.evaluate(rear_at_start, config, 0.0)["lateral_force"]))
+    var front_at_30 := wheel.duplicate(true)
+    front_at_30["is_front"] = true
+    var front_force_at_30 := absf(float(GripModel.evaluate(front_at_30, config, 0.0)["lateral_force"]))
     var angle := float(result["slip_angle"])
     var lateral_force := float(result["lateral_force"])
     var usage := float(result["grip_usage"])
@@ -142,7 +149,11 @@ func _run_grip_model_test() -> Dictionary:
         errors.append("The grip model produced no finite lateral force.")
     if usage < 0.0 or usage > 1.001:
         errors.append("Combined grip usage exceeded the available grip.")
-    return {"valid": errors.is_empty(), "errors": errors, "slip_angle_deg": rad_to_deg(angle), "lateral_force_n": lateral_force, "grip_usage": usage}
+    if rear_force_at_30 >= rear_start_force * 0.9:
+        errors.append("Rear lateral force did not fall progressively into the drift range.")
+    if front_force_at_30 <= rear_force_at_30:
+        errors.append("Front axle did not retain more lateral authority than the rear in a high-angle slide.")
+    return {"valid": errors.is_empty(), "errors": errors, "slip_angle_deg": rad_to_deg(angle), "lateral_force_n": lateral_force, "grip_usage": usage, "rear_force_at_start_n": rear_start_force, "rear_force_at_30_deg_n": rear_force_at_30, "front_force_at_30_deg_n": front_force_at_30}
 
 func _run_power_system_test() -> Dictionary:
     var errors: Array[String] = []
