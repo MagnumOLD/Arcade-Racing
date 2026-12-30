@@ -100,6 +100,12 @@ static func _distribute_axle_torque(
     if maximum_delta < 0.001:
         return base_torque
 
+    # Locking builds progressively with wheel-speed difference instead of
+    # applying the maximum torque bias for every non-zero difference.
+    var speed_reference := maxf(absf(average_omega), 1.0)
+    var lock_response := clampf(maximum_delta / (speed_reference * 0.1), 0.0, 1.0)
+    var effective_lock := lock * lock_response
+
     var bias_sum := 0.0
     var wheel_bias := 0.0
     for index in axle_indices:
@@ -108,4 +114,4 @@ static func _distribute_axle_torque(
         if index == wheel_index:
             wheel_bias = bias
     var centered_bias := wheel_bias - bias_sum / float(axle_indices.size())
-    return base_torque * (1.0 + centered_bias * lock * 0.5)
+    return base_torque * (1.0 + centered_bias * effective_lock * 0.5)
