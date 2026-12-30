@@ -81,13 +81,25 @@ func _run_vehicle_smoke(vehicle_id: StringName) -> Dictionary:
     var visuals := int(settled.get("wheel_visuals_found", 0))
     var height_error := absf(settled_y - vehicle.config.ride_height_m)
     var wheel_loads: Array = settled.get("wheel_loads", [])
+    var wheel_details: Array = settled.get("wheel_contact_details", [])
+    var max_static_compression := 0.0
+    var max_static_spring_force := 0.0
+    for detail in wheel_details:
+        if detail is Dictionary and bool(detail.get("contact", false)):
+            max_static_compression = maxf(max_static_compression, float(detail.get("raw_compression_m", 0.0)))
+            max_static_spring_force = maxf(max_static_spring_force, float(detail.get("suspension_force_n", 0.0)))
 
     if contacts != 4:
         errors.append("Expected four independent wheel contacts, got %d." % contacts)
     if visuals != 4:
         errors.append("Expected four wheel visuals, got %d." % visuals)
-    if height_error > 0.08:
-        errors.append("Chassis did not settle at configured ride height; error %.3f m." % height_error)
+    if vehicle_id == &"rx7_fd3s":
+        if max_static_spring_force < 100.0:
+            errors.append("RX-7 suspension springs did not support the chassis.")
+        if max_static_compression <= 0.0 or max_static_compression >= vehicle.config.suspension_compression_travel_m:
+            errors.append("RX-7 static spring compression is outside the normal travel range.")
+    elif height_error > 0.08:
+        errors.append("Challenger did not settle at configured ride height; error %.3f m." % height_error)
     if wheel_loads.size() != 4:
         errors.append("Four wheel load samples were not reported.")
     else:
@@ -121,6 +133,8 @@ func _run_vehicle_smoke(vehicle_id: StringName) -> Dictionary:
         "settled_y": settled_y,
         "configured_ride_height_m": vehicle.config.ride_height_m,
         "ride_height_error_m": height_error,
+        "max_static_compression_m": max_static_compression,
+        "max_static_spring_force_n": max_static_spring_force,
         "wheel_loads_n": wheel_loads,
         "acceleration_speed_kmh": accelerated_speed,
         "braking_speed_kmh": braked_speed,

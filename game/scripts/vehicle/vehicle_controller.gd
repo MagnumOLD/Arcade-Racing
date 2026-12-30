@@ -161,6 +161,91 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     # no spring, damper, travel-stop or anti-roll forces are calculated.
     for index in range(4):
         var wheel: Dictionary = _wheel_states[index]
+        if config.vehicle_id == &"rx7_fd3s":
+            var rx7_anchor_local: Vector3 = wheel["anchor_local"]
+            var rx7_mount_local := rx7_anchor_local + Vector3.UP * config.suspension_rest_length
+            var rx7_mount_world: Vector3 = state.transform * rx7_mount_local
+            var rx7_query: PhysicsRayQueryParameters3D = _wheel_queries[index]
+            var rx7_ray_length := config.suspension_rest_length + config.suspension_rebound_travel_m + config.wheel_radius
+            rx7_query.from = rx7_mount_world
+            rx7_query.to = rx7_mount_world - up * rx7_ray_length
+            var rx7_hit := space_state.intersect_ray(rx7_query)
+
+            wheel["contact"] = not rx7_hit.is_empty()
+            wheel["normal_load"] = 0.0
+            wheel["road_height_m"] = 0.0
+            wheel["contact_point"] = Vector3.ZERO
+            wheel["contact_normal"] = up
+            wheel["collider"] = null
+            wheel["long_slip"] = 0.0
+            wheel["slip_angle"] = 0.0
+            wheel["longitudinal_speed"] = 0.0
+            wheel["lateral_speed"] = 0.0
+            wheel["wheel_forward"] = forward
+            wheel["wheel_right"] = right
+            wheel["contact_offset"] = Vector3.ZERO
+            wheel["suspension_force"] = 0.0
+            wheel["compression"] = 0.0
+            wheel["raw_compression"] = 0.0
+            wheel["suspension_compression_velocity"] = 0.0
+
+            if rx7_hit.is_empty():
+                wheel["suspension_velocity_initialized"] = false
+                wheel["visual_center_world"] = rx7_mount_world - up * (config.suspension_rest_length + config.suspension_rebound_travel_m)
+            else:
+                var rx7_contact_point: Vector3 = rx7_hit["position"]
+                var rx7_contact_normal: Vector3 = (rx7_hit["normal"] as Vector3).normalized()
+                var rx7_suspension_length := rx7_mount_world.distance_to(rx7_contact_point) - config.wheel_radius
+                var rx7_raw_compression := config.suspension_rest_length - rx7_suspension_length
+                var rx7_compression := clampf(rx7_raw_compression, -config.suspension_rebound_travel_m, config.suspension_compression_travel_m)
+                var rx7_compression_velocity := 0.0
+                if bool(wheel["suspension_velocity_initialized"]) and dt > 0.0:
+                    var rx7_raw_velocity := (rx7_raw_compression - float(wheel["previous_raw_compression"])) / dt
+                    rx7_compression_velocity = lerpf(float(wheel["suspension_compression_velocity"]), rx7_raw_velocity, clampf(dt / (0.025 + dt), 0.0, 1.0))
+
+                var rx7_spring_force := config.suspension_spring_stiffness_n_m * maxf(rx7_raw_compression, 0.0)
+                var rx7_overtravel := maxf(rx7_raw_compression - config.suspension_compression_travel_m, 0.0)
+                rx7_spring_force += rx7_overtravel * config.suspension_spring_stiffness_n_m * 12.0
+                var rx7_suspension_force := maxf(0.0, rx7_spring_force + config.suspension_damping_n_s_m * rx7_compression_velocity)
+                var rx7_alignment := clampf(rx7_contact_normal.dot(up), 0.25, 1.0)
+                var rx7_normal_load := rx7_suspension_force * rx7_alignment
+                if rx7_suspension_force > 0.1:
+                    state.apply_force(up * rx7_suspension_force, rx7_mount_world - state.transform.origin)
+
+                var rx7_wheel_forward := forward
+                if bool(wheel["is_front"]):
+                    rx7_wheel_forward = forward.rotated(up, steer_angle)
+                rx7_wheel_forward = rx7_wheel_forward.slide(rx7_contact_normal).normalized()
+                var rx7_wheel_right := rx7_wheel_forward.cross(rx7_contact_normal).normalized()
+                var rx7_contact_offset := rx7_contact_point - state.transform.origin
+                var rx7_contact_velocity := state.linear_velocity + state.angular_velocity.cross(rx7_contact_offset)
+                var rx7_visual_min_length := maxf(0.0, config.suspension_rest_length - config.suspension_compression_travel_m)
+                var rx7_visual_max_length := config.suspension_rest_length + config.suspension_rebound_travel_m
+
+                wheel["contact_point"] = rx7_contact_point
+                wheel["contact_normal"] = rx7_contact_normal
+                wheel["road_height_m"] = rx7_contact_point.y
+                wheel["collider"] = rx7_hit.get("collider", null)
+                wheel["normal_load"] = rx7_normal_load
+                wheel["compression"] = rx7_compression
+                wheel["raw_compression"] = rx7_raw_compression
+                wheel["previous_raw_compression"] = rx7_raw_compression
+                wheel["suspension_compression_velocity"] = rx7_compression_velocity
+                wheel["suspension_velocity_initialized"] = true
+                wheel["suspension_force"] = rx7_suspension_force
+                wheel["wheel_forward"] = rx7_wheel_forward
+                wheel["wheel_right"] = rx7_wheel_right
+                wheel["contact_offset"] = rx7_contact_offset
+                wheel["longitudinal_speed"] = rx7_contact_velocity.dot(rx7_wheel_forward)
+                wheel["lateral_speed"] = rx7_contact_velocity.dot(rx7_wheel_right)
+                wheel["visual_center_world"] = rx7_mount_world - up * clampf(rx7_suspension_length, rx7_visual_min_length, rx7_visual_max_length)
+
+            if bool(wheel["is_driven"]):
+                driven_omega_sum += float(wheel["omega"])
+                driven_wheel_count += 1
+            _wheel_states[index] = wheel
+            continue
+
         var anchor_local: Vector3 = wheel["anchor_local"]
         var anchor_world: Vector3 = state.transform * anchor_local
         var query: PhysicsRayQueryParameters3D = _wheel_queries[index]
@@ -355,6 +440,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             "surface_friction": float(wheel.get("surface_friction", 1.0)),
             "contact": bool(wheel["contact"]),
             "road_height_m": float(wheel["road_height_m"]),
+            "compression_m": float(wheel.get("compression", 0.0)),
+            "raw_compression_m": float(wheel.get("raw_compression", 0.0)),
+            "suspension_compression_velocity_mps": float(wheel.get("suspension_compression_velocity", 0.0)),
+            "suspension_force_n": float(wheel.get("suspension_force", 0.0)),
             "normal_load_n": float(wheel["normal_load"]),
             "longitudinal_force_n": float(wheel_long_forces[wheel_index]),
             "lateral_force_n": float(wheel_lateral_forces[wheel_index]),
@@ -549,6 +638,12 @@ func _append_wheel_state(
         "contact": false,
         "normal_load": 0.0,
         "road_height_m": 0.0,
+        "compression": 0.0,
+        "raw_compression": 0.0,
+        "previous_raw_compression": 0.0,
+        "suspension_compression_velocity": 0.0,
+        "suspension_velocity_initialized": false,
+        "suspension_force": 0.0,
         "long_slip": 0.0,
         "slip_angle": 0.0,
         "contact_point": Vector3.ZERO,
@@ -647,6 +742,8 @@ func get_runtime_tuning() -> Dictionary:
         "engine_torque_multiplier": config.engine_torque_multiplier,
         "ride_height_m": config.ride_height_m,
         "ride_height_smoothing": config.ride_height_smoothing,
+        "suspension_spring_stiffness_n_m": config.suspension_spring_stiffness_n_m,
+        "suspension_damping_n_s_m": config.suspension_damping_n_s_m,
         "front_grip_multiplier": runtime_front_grip_multiplier,
         "rear_grip_multiplier": runtime_rear_grip_multiplier,
         "max_steer_angle_deg": rad_to_deg(config.max_steer_angle_rad),
@@ -671,6 +768,10 @@ func apply_runtime_tuning(values: Dictionary) -> void:
                 config.ride_height_m = clampf(value, 0.4, 1.0)
             "ride_height_smoothing":
                 config.ride_height_smoothing = clampf(value, 1.0, 30.0)
+            "suspension_spring_stiffness_n_m":
+                config.suspension_spring_stiffness_n_m = clampf(value, 12000.0, 65000.0)
+            "suspension_damping_n_s_m":
+                config.suspension_damping_n_s_m = clampf(value, 500.0, 10000.0)
             "front_grip_multiplier":
                 runtime_front_grip_multiplier = clampf(value, 0.5, 1.8)
             "rear_grip_multiplier":

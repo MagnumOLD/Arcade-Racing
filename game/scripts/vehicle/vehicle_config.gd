@@ -26,6 +26,13 @@ extends Resource
 @export var wheelbase_m: float = 2.5
 @export var track_width_m: float = 1.55
 
+@export_group("Suspension")
+@export var suspension_rest_length: float = 0.34
+@export var suspension_compression_travel_m: float = 0.10
+@export var suspension_rebound_travel_m: float = 0.06
+@export var suspension_spring_stiffness_n_m: float = 42000.0
+@export var suspension_damping_n_s_m: float = 4750.0
+
 @export_group("Arcade Ride Height")
 @export var ride_height_m: float = 0.60
 @export_range(1.0, 30.0, 0.5) var ride_height_smoothing: float = 12.0
