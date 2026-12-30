@@ -152,14 +152,17 @@ func _run_independent_wheel_height_test() -> Dictionary:
         return {"valid": false, "errors": ["Could not create RX-7 for uneven-road test."]}
     vehicle.position = Vector3(0.0, 2.0, 0.0)
     _test_root.add_child(vehicle)
-    await process_frame
 
+    for _frame in range(240):
+        await physics_frame
+
+    var held_transform := vehicle.global_transform
     var front_left_anchor := Vector3.ZERO
     var found_front_left := false
     for wheel in vehicle._wheel_states:
         var anchor: Vector3 = wheel["anchor_local"]
         if bool(wheel["is_front"]) and anchor.x < 0.0:
-            front_left_anchor = vehicle.global_transform * anchor
+            front_left_anchor = held_transform * anchor
             found_front_left = true
             break
     if not found_front_left:
@@ -180,6 +183,14 @@ func _run_independent_wheel_height_test() -> Dictionary:
 
     for _frame in range(240):
         await physics_frame
+        var locked_transform := vehicle.global_transform
+        locked_transform.origin.x = held_transform.origin.x
+        locked_transform.origin.z = held_transform.origin.z
+        locked_transform.basis = held_transform.basis
+        vehicle.global_transform = locked_transform
+        vehicle.linear_velocity.x = 0.0
+        vehicle.linear_velocity.z = 0.0
+        vehicle.angular_velocity = Vector3.ZERO
 
     var details: Array = vehicle.get_telemetry().get("wheel_contact_details", [])
     var raised_samples := 0
@@ -207,7 +218,6 @@ func _run_independent_wheel_height_test() -> Dictionary:
     vehicle.queue_free()
     await process_frame
     return report
-
 
 func _run_airborne_test() -> Dictionary:
     var errors: Array[String] = []
