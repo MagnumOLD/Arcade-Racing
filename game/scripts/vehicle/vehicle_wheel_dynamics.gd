@@ -20,6 +20,10 @@ static func integrate_angular_velocity(
     var brake_reference_speed := wheel_omega if absf(wheel_omega) > 0.2 else longitudinal_speed
     if brake_torque * brake_reference_speed > 0.0 and next_omega * brake_reference_speed < 0.0:
         next_omega = 0.0
+    elif absf(wheel_omega) < 0.2 and absf(longitudinal_speed) < 0.5 and brake_input > 0.1:
+        # A brake applied at rest must hold the wheel instead of allowing brake
+        # torque or residual drivetrain torque to spin it backwards.
+        next_omega = 0.0
     elif absf(next_omega) < 0.25 and absf(longitudinal_speed) < 0.5 and brake_input > 0.1:
         next_omega = 0.0
     return next_omega
