@@ -5,6 +5,7 @@ signal telemetry_updated(data: Dictionary)
 
 const ArcadeTireModel = preload("res://game/scripts/vehicle/arcade_tire_model.gd")
 const VehicleAerodynamics = preload("res://game/scripts/vehicle/vehicle_aerodynamics.gd")
+const VehicleSteering = preload("res://game/scripts/vehicle/vehicle_steering.gd")
 const SUSPENSION_QUERY_MARGIN_M: float = 0.15
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
@@ -20,6 +21,7 @@ var body_slip_angle: float = 0.0
 var yaw_rate: float = 0.0
 var telemetry: Dictionary = {}
 var _powertrain: VehiclePowertrain
+var _steering: VehicleSteering
 
 var _model_root: Node3D
 var _wheel_states: Array[Dictionary] = []
@@ -60,6 +62,7 @@ func _ready() -> void:
     engine_rpm = config.idle_rpm
     _powertrain = VehiclePowertrain.new()
     _powertrain.initialize(config)
+    _steering = VehicleSteering.new()
 
     _create_chassis_collision()
 
@@ -107,13 +110,11 @@ func _physics_process(delta: float) -> void:
             Input.get_action_strength("handbrake")
         )
 
-    var speed_factor := clampf(absf(speed_mps) / 75.0, 0.0, 1.0)
-    var steer_limit := lerpf(config.max_steer_angle_rad, config.max_steer_angle_rad * config.high_speed_steer_factor, speed_factor)
-    var target_steer_angle := -float(_controls["steering"]) * steer_limit
-    _last_steer_angle = move_toward(
-        _last_steer_angle,
-        target_steer_angle,
-        deg_to_rad(120.0) * delta
+    _last_steer_angle = _steering.update(
+        float(_controls["steering"]),
+        speed_mps,
+        config,
+        delta
     )
 
     for wheel in _wheel_states:
