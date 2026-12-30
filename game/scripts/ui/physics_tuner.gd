@@ -8,7 +8,6 @@ var _profile_selector: OptionButton
 var _profile_name: LineEdit
 var _controls_by_key: Dictionary = {}
 var _diagnostic_labels: Dictionary = {}
-var _diagnostic_peak_stop_force_n: float = 0.0
 var _recording_file: FileAccess
 var _recording_started_usec: int = 0
 var _recording_sample_index: int = 0
@@ -150,10 +149,6 @@ func _build_interface() -> void:
     diagnostic_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     diagnostic_box.add_child(diagnostic_summary)
     _diagnostic_labels["summary"] = diagnostic_summary
-    var diagnostic_peaks := Label.new()
-    diagnostic_peaks.text = "Пик сил ограничителей: 0 Н"
-    diagnostic_box.add_child(diagnostic_peaks)
-    _diagnostic_labels["peaks"] = diagnostic_peaks
     _add_section_title(diagnostic_box, "ЗАПИСЬ ЗАЕЗДА")
     var recording_buttons := HBoxContainer.new()
     diagnostic_box.add_child(recording_buttons)
@@ -172,10 +167,6 @@ func _build_interface() -> void:
     _recording_status_label.text = "Запись не выполняется"
     _recording_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     diagnostic_box.add_child(_recording_status_label)
-    var reset_peaks := Button.new()
-    reset_peaks.text = "Сбросить пиковое значение"
-    reset_peaks.pressed.connect(func(): _diagnostic_peak_stop_force_n = 0.0)
-    diagnostic_box.add_child(reset_peaks)
     _add_section_title(diagnostic_box, "ПОКОЛЁСНАЯ ТЕЛЕМЕТРИЯ")
     for wheel_index in range(4):
         var wheel_label := Label.new()
@@ -258,26 +249,17 @@ func _process(_delta: float) -> void:
             label.text = "Колесо %d: нет контакта с дорогой" % (wheel_index + 1)
             continue
         var wheel: Dictionary = details[wheel_index]
-        var bump_force := float(wheel.get("bump_stop_force_n", 0.0))
-        var rebound_force := float(wheel.get("rebound_stop_force_n", 0.0))
-        var stop_force := maxf(bump_force, rebound_force)
-        _diagnostic_peak_stop_force_n = maxf(_diagnostic_peak_stop_force_n, stop_force)
         var contact_text := "контакт" if bool(wheel.get("contact", false)) else "нет контакта"
-        label.text = "%s (%s) | ход: %.1f см (сырой %.1f) | скорость: %.2f м/с | пружина: %.0f Н | сжатие-упор: %.0f Н | отбой-упор: %.0f Н | боковая шина: %.0f Н | нагрузка: %.0f Н" % [
+        label.text = "%s (%s) | ход: %.1f см (сырой %.1f) | скорость: %.2f м/с | сила подвески: %.0f Н | боковая шина: %.0f Н | нагрузка: %.0f Н" % [
             String(wheel.get("name", "W%d" % (wheel_index + 1))),
             contact_text,
             float(wheel.get("compression_m", 0.0)) * 100.0,
             float(wheel.get("raw_compression_m", 0.0)) * 100.0,
             float(wheel.get("suspension_compression_velocity_mps", 0.0)),
             float(wheel.get("suspension_force_n", 0.0)),
-            bump_force,
-            rebound_force,
             float(wheel.get("lateral_force_n", 0.0)),
             float(wheel.get("normal_load_n", 0.0))
         ]
-    var peaks := _diagnostic_labels.get("peaks") as Label
-    if peaks != null:
-        peaks.text = "Пик силы ограничителей за сессию: %.0f Н" % _diagnostic_peak_stop_force_n
 
 func _start_diagnostic_recording() -> void:
     if _recording_file != null or _vehicle == null or _vehicle.config == null:
@@ -308,12 +290,9 @@ func _start_diagnostic_recording() -> void:
     _recording_file.store_line("# rear_damper_rebound_n_s_m,%.4f" % config.rear_damper_rebound_n_s_m)
     _recording_file.store_line("# compression_travel_m,%.4f" % config.suspension_compression_travel_m)
     _recording_file.store_line("# rebound_travel_m,%.4f" % config.suspension_rebound_travel_m)
-    _recording_file.store_line("# bump_stop_start_ratio,%.4f" % config.bump_stop_start_ratio)
-    _recording_file.store_line("# bump_stop_stiffness_multiplier,%.4f" % config.bump_stop_stiffness_multiplier)
-    _recording_file.store_line("# rebound_stop_stiffness_multiplier,%.4f" % config.rebound_stop_stiffness_multiplier)
     _recording_file.store_line("# runtime_tuning," + _csv_escape(JSON.stringify(_vehicle.get_runtime_tuning())))
     var headers := PackedStringArray(["sample", "elapsed_s", "speed_mps", "speed_kmh", "slip_angle_deg", "roll_angle_deg", "roll_rate_rad_s", "pitch_rate_rad_s", "yaw_rate_rad_s", "linear_velocity_x", "linear_velocity_y", "linear_velocity_z", "angular_velocity_x", "angular_velocity_y", "angular_velocity_z", "throttle", "brake", "handbrake", "steering", "wheel_contacts"])
-    var wheel_fields := ["contact", "compression_m", "raw_compression_m", "suspension_compression_velocity_mps", "suspension_force_n", "bump_stop_force_n", "rebound_stop_force_n", "normal_load_n", "longitudinal_force_n", "lateral_force_n", "slip_angle_deg", "surface_friction", "omega_rad_s"]
+    var wheel_fields := ["contact", "compression_m", "raw_compression_m", "suspension_compression_velocity_mps", "suspension_force_n", "normal_load_n", "longitudinal_force_n", "lateral_force_n", "slip_angle_deg", "surface_friction", "omega_rad_s"]
     for wheel_index in range(4):
         for field in wheel_fields:
             headers.append("wheel%d_%s" % [wheel_index + 1, field])
