@@ -4,6 +4,7 @@ extends RigidBody3D
 signal telemetry_updated(data: Dictionary)
 
 const ArcadeTireModel = preload("res://game/scripts/vehicle/arcade_tire_model.gd")
+const SUSPENSION_QUERY_MARGIN_M: float = 0.15
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
 @export var input_enabled: bool = true
@@ -166,7 +167,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             var rx7_mount_local := rx7_anchor_local + Vector3.UP * config.suspension_rest_length
             var rx7_mount_world: Vector3 = state.transform * rx7_mount_local
             var rx7_query: PhysicsRayQueryParameters3D = _wheel_queries[index]
-            var rx7_ray_length := config.suspension_rest_length + config.suspension_rebound_travel_m + config.wheel_radius
+            var rx7_ray_length := config.suspension_rest_length + config.suspension_rebound_travel_m + config.wheel_radius + SUSPENSION_QUERY_MARGIN_M
             rx7_query.from = rx7_mount_world
             rx7_query.to = rx7_mount_world - up * rx7_ray_length
             var rx7_hit := space_state.intersect_ray(rx7_query)
