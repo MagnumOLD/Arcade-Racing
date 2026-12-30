@@ -162,6 +162,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     var brake_input := 0.0 if is_reversing else brake_command
 
     var average_driven_omega := _suspension.update(state, physics_body, config, _wheel_states, steer_angle)
+    var driven_wheel_count := 0
+    for wheel_state in _wheel_states:
+        if bool(wheel_state["is_driven"]):
+            driven_wheel_count += 1
 
     var total_drive_torque := _powertrain.update(
         config,
