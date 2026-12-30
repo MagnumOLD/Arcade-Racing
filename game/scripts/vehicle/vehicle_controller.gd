@@ -4,6 +4,7 @@ extends Node3D
 signal telemetry_updated(data: Dictionary)
 
 const VehicleSuspension = preload("res://game/scripts/vehicle/vehicle_suspension.gd")
+const VehicleBodyDynamics = preload("res://game/scripts/vehicle/vehicle_body_dynamics.gd")
 const VehicleTireSystem = preload("res://game/scripts/vehicle/vehicle_tire_system.gd")
 const VehicleAerodynamics = preload("res://game/scripts/vehicle/vehicle_aerodynamics.gd")
 const VehicleSteering = preload("res://game/scripts/vehicle/vehicle_steering.gd")
@@ -21,7 +22,6 @@ const VehiclePhysicsBodyScript = preload("res://game/scripts/vehicle/vehicle_phy
 var engine_rpm: float = 900.0
 var current_gear: int = 1
 var is_reversing: bool = false
-var _drift_state: float = 0.0
 var speed_mps: float = 0.0
 var body_slip_angle: float = 0.0
 var yaw_rate: float = 0.0
@@ -33,6 +33,7 @@ var _steering: VehicleSteering
 var _model_root: Node3D
 var _wheel_states: Array[Dictionary] = []
 var _suspension: VehicleSuspension = VehicleSuspension.new()
+var _body_dynamics: VehicleBodyDynamics = VehicleBodyDynamics.new()
 var _controls := {
     "throttle": 0.0,
     "brake": 0.0,
@@ -131,27 +132,18 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         return
 
     var dt := state.step
-    var body_basis := state.transform.basis.orthonormalized()
-    var up := body_basis.y.normalized()
-    var forward := -body_basis.z.normalized()
-    var right := body_basis.x.normalized()
-    speed_mps = state.linear_velocity.dot(forward)
-    body_slip_angle = atan2(state.linear_velocity.dot(right), maxf(absf(speed_mps), 1.0))
-    yaw_rate = state.angular_velocity.dot(up)
-
-    var steer_angle := _steering.current_angle_rad
     var handbrake_input := float(_controls["handbrake"])
+    var body_state: Dictionary = _body_dynamics.update(state, handbrake_input, dt)
+    var body_basis: Basis = body_state["body_basis"]
+    var up: Vector3 = body_state["up"]
+    var forward: Vector3 = body_state["forward"]
+    var right: Vector3 = body_state["right"]
+    speed_mps = float(body_state["speed_mps"])
+    body_slip_angle = float(body_state["slip_angle_rad"])
+    yaw_rate = float(body_state["yaw_rate_rad_s"])
+    var steer_angle := _steering.current_angle_rad
     var brake_command := float(_controls["brake"])
     var throttle_command := float(_controls["throttle"])
-    var body_lateral_speed := state.linear_velocity.dot(right)
-    if handbrake_input > 0.05:
-        _drift_state = move_toward(_drift_state, 1.0, 14.0 * dt)
-    elif (
-        absf(body_slip_angle) < deg_to_rad(3.0)
-        and absf(body_lateral_speed) < 1.0
-        and absf(yaw_rate) < 0.25
-    ):
-        _drift_state = move_toward(_drift_state, 0.0, 1.5 * dt)
 
     is_reversing = _powertrain.update_reverse_state(
         throttle_command,
@@ -205,7 +197,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             config,
             axle_multiplier,
             handbrake_input,
-            _drift_state
+            _body_dynamics.drift_state
         )
         var surface_friction := float(tire_result["surface_friction"])
         if bool(wheel["contact"]) and normal_load > 1.0:
@@ -228,7 +220,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             omega,
             float(wheel["longitudinal_speed"])
         )
-        var wheel_drive_torque := VehicleDifferential.distribute_torque(total_drive_torque, is_driven, driven_wheel_count)
+        var wheel_drive_torque := VehicleDifferential.distribute_torque(total_drive_torque, index, _wheel_states, config)
         omega = VehicleWheelDynamics.integrate_angular_velocity(
             omega,
             wheel_drive_torque,
