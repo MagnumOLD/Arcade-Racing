@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const PROFILE_PATH := "user://physics_tuner_profiles.cfg"
+const VEHICLE_SETTINGS_DIRECTORY := "user://physics_tuner_vehicles"
 
 var _vehicle: VehicleController
 var _panel: PanelContainer
@@ -16,6 +17,7 @@ var _recording_status_label: Label
 var _record_start_button: Button
 var _record_stop_button: Button
 var _previous_mouse_mode: int = Input.MOUSE_MODE_VISIBLE
+var _vehicle_save_timer: Timer
 
 
 func _ready() -> void:
@@ -25,6 +27,8 @@ func _ready() -> void:
 
 func bind_vehicle(vehicle: VehicleController) -> void:
     _vehicle = vehicle
+    _load_vehicle_settings()
+    _create_vehicle_save_timer()
     if not _vehicle.telemetry_updated.is_connected(_on_vehicle_telemetry_updated):
         _vehicle.telemetry_updated.connect(_on_vehicle_telemetry_updated)
     _build_interface()
@@ -100,62 +104,127 @@ func _build_interface() -> void:
     tabs.custom_minimum_size = Vector2(360.0, 300.0)
     column.add_child(tabs)
 
-    var vehicle_scroll := _create_tab_scroll("Автомобиль", tabs)
-    var vehicle_box := _create_tab_content(vehicle_scroll)
     var current := _vehicle.get_runtime_tuning()
-    _add_section_title(vehicle_box, "ДВИГАТЕЛЬ")
-    _add_parameter(vehicle_box, "Мощность двигателя", "engine_torque_multiplier", 0.5, 2.0, 0.01, float(current.engine_torque_multiplier), "×", false)
-    _add_section_title(vehicle_box, "КУЗОВ")
-    _add_parameter(vehicle_box, "Масса", "mass_kg", 700.0, 2600.0, 10.0, float(current.mass_kg), "кг", false)
-    _add_section_title(vehicle_box, "РУЛЕВОЕ И ТОРМОЗА")
-    _add_parameter(vehicle_box, "Максимальный угол", "max_steer_angle_deg", 10.0, 50.0, 0.5, float(current.max_steer_angle_deg), "°", false)
-    _add_parameter(vehicle_box, "Тормозное усилие", "max_brake_torque_nm", 1000.0, 9000.0, 100.0, float(current.max_brake_torque_nm), "Н·м", false)
-    _add_parameter(vehicle_box, "Ручной тормоз", "handbrake_torque_nm", 1000.0, 12000.0, 100.0, float(current.handbrake_torque_nm), "Н·м", false)
-    _add_section_title(vehicle_box, "АЭРОДИНАМИКА")
-    _add_parameter(vehicle_box, "Сопротивление", "drag_coefficient", 0.1, 0.9, 0.01, float(current.drag_coefficient), "Cd", false)
-    _add_parameter(vehicle_box, "Прижимная сила", "downforce_coefficient", 0.0, 1.8, 0.01, float(current.downforce_coefficient), "Cl", false)
+
+    var general_scroll := _create_tab_scroll("Общие", tabs)
+    var general_box := _create_tab_content(general_scroll)
+    _add_section_title(general_box, "КУЗОВ")
+    _add_parameter(general_box, "Масса", "mass_kg", 700.0, 2600.0, 10.0, float(current.mass_kg), "кг", false)
+    _add_parameter(general_box, "Центр масс X", "center_of_mass_x_m", -1.0, 1.0, 0.01, float(current.center_of_mass_x_m), "м", false)
+    _add_parameter(general_box, "Центр масс Y", "center_of_mass_y_m", -1.0, 0.5, 0.01, float(current.center_of_mass_y_m), "м", false)
+    _add_parameter(general_box, "Центр масс Z", "center_of_mass_z_m", -1.5, 1.5, 0.01, float(current.center_of_mass_z_m), "м", false)
+    _add_parameter(general_box, "Линейное сопротивление", "linear_damp", 0.0, 2.0, 0.01, float(current.linear_damp), "", false)
+    _add_parameter(general_box, "Угловое сопротивление", "angular_damp", 0.0, 3.0, 0.01, float(current.angular_damp), "", false)
+    _add_section_title(general_box, "ГАБАРИТЫ КОЛЛИЗИИ")
+    _add_parameter(general_box, "Ширина", "collision_size_x_m", 0.5, 3.0, 0.01, float(current.collision_size_x_m), "м", false)
+    _add_parameter(general_box, "Высота", "collision_size_y_m", 0.2, 2.0, 0.01, float(current.collision_size_y_m), "м", false)
+    _add_parameter(general_box, "Длина", "collision_size_z_m", 1.0, 6.0, 0.01, float(current.collision_size_z_m), "м", false)
+    _add_section_title(general_box, "ДИНАМИКА КОЛЁС")
+    _add_parameter(general_box, "Инерция колеса", "wheel_inertia_kg_m2", 0.1, 10.0, 0.05, float(current.wheel_inertia_kg_m2), "кг·м²", false)
+    _add_section_title(general_box, "ФИЗИКА МИРА")
+    var world := PhysicsRuntimeConfig.get_world_values()
+    _add_parameter(general_box, "Гравитация", "gravity_mps2", 4.0, 15.0, 0.1, float(world.gravity_mps2), "м/с²", true)
+    _add_parameter(general_box, "Сцепление поверхностей", "surface_grip_multiplier", 0.5, 1.5, 0.01, float(world.surface_grip_multiplier), "×", true)
+    _add_parameter(general_box, "Плотность воздуха", "air_density_multiplier", 0.5, 1.5, 0.01, float(world.air_density_multiplier), "×", true)
+    general_box.add_child(_create_note("Параметры мира действуют на все автомобили в текущем заезде. Геометрия колёс и положение точек их крепления требуют пересборки автомобиля, поэтому здесь не редактируются в реальном времени."))
+    var reset_world := Button.new()
+    reset_world.text = "Сбросить физику мира"
+    reset_world.pressed.connect(_reset_world)
+    general_box.add_child(reset_world)
+    _add_reset_button(general_box, ["mass_kg", "center_of_mass_x_m", "center_of_mass_y_m", "center_of_mass_z_m", "linear_damp", "angular_damp", "collision_size_x_m", "collision_size_y_m", "collision_size_z_m", "wheel_inertia_kg_m2"])
+
+    var engine_scroll := _create_tab_scroll("Двигатель", tabs)
+    var engine_box := _create_tab_content(engine_scroll)
+    _add_section_title(engine_box, "ОТДАЧА ДВИГАТЕЛЯ")
+    _add_parameter(engine_box, "Множитель крутящего момента", "engine_torque_multiplier", 0.5, 2.0, 0.01, float(current.engine_torque_multiplier), "×", false)
+    _add_parameter(engine_box, "Обороты холостого хода", "idle_rpm", 500.0, 2000.0, 50.0, float(current.idle_rpm), "об/мин", false)
+    _add_parameter(engine_box, "Максимальные обороты", "redline_rpm", 3000.0, 15000.0, 100.0, float(current.redline_rpm), "об/мин", false)
+    _add_parameter(engine_box, "Торможение двигателем", "engine_braking_nm", 0.0, 300.0, 5.0, float(current.engine_braking_nm), "Н·м", false)
+    _add_parameter(engine_box, "Скорость реакции оборотов", "engine_rpm_response", 1.0, 20.0, 0.1, float(current.engine_rpm_response), "×", false)
+    _add_section_title(engine_box, "КРИВАЯ КРУТЯЩЕГО МОМЕНТА")
+    for curve_index in range(_vehicle.config.torque_nm_points.size()):
+        var curve_key := "torque_curve_%d_nm" % (curve_index + 1)
+        var curve_rpm := _vehicle.config.torque_rpm_points[curve_index] if curve_index < _vehicle.config.torque_rpm_points.size() else 0.0
+        _add_parameter(engine_box, "Момент при %.0f об/мин" % curve_rpm, curve_key, 0.0, 600.0, 1.0, float(current[curve_key]), "Н·м", false)
+    _add_reset_button(engine_box, ["engine_torque_multiplier", "idle_rpm", "redline_rpm", "engine_braking_nm", "engine_rpm_response"] + _get_indexed_keys(current, "torque_curve_"))
+
+    var transmission_scroll := _create_tab_scroll("Трансмиссия", tabs)
+    var transmission_box := _create_tab_content(transmission_scroll)
+    _add_section_title(transmission_box, "ПЕРЕДАЧИ")
+    for gear_index in range(_vehicle.config.gear_ratios.size()):
+        var gear_key := "gear_ratio_%d" % (gear_index + 1)
+        _add_parameter(transmission_box, "Передача %d" % (gear_index + 1), gear_key, 0.5, 5.0, 0.01, float(current[gear_key]), "×", false)
+    _add_section_title(transmission_box, "ОБЩИЕ ПАРАМЕТРЫ")
+    _add_parameter(transmission_box, "Главная пара", "final_drive_ratio", 1.0, 8.0, 0.01, float(current.final_drive_ratio), "×", false)
+    _add_parameter(transmission_box, "Передаточное число задней", "reverse_gear_ratio", 1.0, 6.0, 0.01, float(current.reverse_gear_ratio), "×", false)
+    _add_parameter(transmission_box, "Эффективность трансмиссии", "drivetrain_efficiency", 0.5, 1.0, 0.01, float(current.drivetrain_efficiency), "%", false)
+    _add_parameter(transmission_box, "Время переключения", "shift_time_s", 0.05, 1.5, 0.01, float(current.shift_time_s), "с", false)
+    _add_parameter(transmission_box, "Обороты повышения", "shift_up_rpm", 1000.0, 15000.0, 100.0, float(current.shift_up_rpm), "об/мин", false)
+    _add_parameter(transmission_box, "Обороты понижения", "shift_down_rpm", 500.0, 12000.0, 100.0, float(current.shift_down_rpm), "об/мин", false)
+    _add_reset_button(transmission_box, ["final_drive_ratio", "reverse_gear_ratio", "drivetrain_efficiency", "shift_time_s", "shift_up_rpm", "shift_down_rpm"] + _get_indexed_keys(current, "gear_ratio_"))
+
+    var differential_scroll := _create_tab_scroll("Дифференциал", tabs)
+    var differential_box := _create_tab_content(differential_scroll)
+    _add_section_title(differential_box, "БЛОКИРОВКИ")
+    _add_parameter(differential_box, "Передний дифференциал", "front_differential_locking_percent", 0.0, 100.0, 1.0, float(current.front_differential_locking_percent), "%", false)
+    _add_parameter(differential_box, "Задний дифференциал", "rear_differential_locking_percent", 0.0, 100.0, 1.0, float(current.rear_differential_locking_percent), "%", false)
+    _add_parameter(differential_box, "Центральный дифференциал", "center_differential_locking_percent", 0.0, 100.0, 1.0, float(current.center_differential_locking_percent), "%", false)
+    _add_reset_button(differential_box, ["front_differential_locking_percent", "rear_differential_locking_percent", "center_differential_locking_percent"])
 
     var suspension_scroll := _create_tab_scroll("Подвеска", tabs)
     var suspension_box := _create_tab_content(suspension_scroll)
-    if _vehicle.config.vehicle_id == &"rx7_fd3s":
-        _add_section_title(suspension_box, "ПОДВЕСКА RX-7")
+    if _vehicle.config.suspension_mode == VehicleConfig.SuspensionMode.SPRING_DAMPER:
+        _add_section_title(suspension_box, "ПРУЖИНЫ И АМОРТИЗАТОРЫ")
         _add_parameter(suspension_box, "Длина в покое", "suspension_rest_length_m", 0.25, 0.50, 0.005, float(current.suspension_rest_length_m), "м", false)
         _add_parameter(suspension_box, "Ход сжатия", "suspension_compression_travel_m", 0.05, 0.20, 0.005, float(current.suspension_compression_travel_m), "м", false)
         _add_parameter(suspension_box, "Ход отбоя", "suspension_rebound_travel_m", 0.03, 0.15, 0.005, float(current.suspension_rebound_travel_m), "м", false)
         _add_parameter(suspension_box, "Жёсткость пружины", "suspension_spring_stiffness_n_m", 12000.0, 65000.0, 500.0, float(current.suspension_spring_stiffness_n_m), "Н/м", false)
         _add_parameter(suspension_box, "Демпфирование", "suspension_damping_n_s_m", 500.0, 10000.0, 100.0, float(current.suspension_damping_n_s_m), "Н·с/м", false)
+        _add_reset_button(suspension_box, ["suspension_rest_length_m", "suspension_compression_travel_m", "suspension_rebound_travel_m", "suspension_spring_stiffness_n_m", "suspension_damping_n_s_m"])
     else:
         _add_section_title(suspension_box, "АРКАДНАЯ ПОСАДКА")
         _add_parameter(suspension_box, "Дорожный просвет", "ride_height_m", 0.4, 1.0, 0.01, float(current.ride_height_m), "м", false)
         _add_parameter(suspension_box, "Сглаживание высоты", "ride_height_smoothing", 1.0, 30.0, 0.5, float(current.ride_height_smoothing), "×", false)
+        _add_reset_button(suspension_box, ["ride_height_m", "ride_height_smoothing"])
 
     var tires_scroll := _create_tab_scroll("Шины", tabs)
     var tires_box := _create_tab_content(tires_scroll)
     _add_section_title(tires_box, "СЦЕПЛЕНИЕ")
     _add_parameter(tires_box, "Пиковое сцепление", "tire_peak_friction", 0.5, 2.0, 0.01, float(current.tire_peak_friction), "μ", false)
     _add_parameter(tires_box, "Сцепление при скольжении", "tire_sliding_friction", 0.3, 1.8, 0.01, float(current.tire_sliding_friction), "μ", false)
-    _add_section_title(tires_box, "ПЕРЕХОД В СКОЛЬЖЕНИЕ")
+    _add_section_title(tires_box, "ХАРАКТЕРИСТИКИ СКОЛЬЖЕНИЯ")
     _add_parameter(tires_box, "Угол максимального сцепления", "tire_peak_slip_angle_deg", 1.0, 20.0, 0.5, float(current.tire_peak_slip_angle_deg), "°", false)
-    _add_parameter(tires_box, "Угол перехода к скольжению", "tire_slide_slip_angle_deg", 10.0, 25.0, 0.5, float(current.tire_slide_slip_angle_deg), "°", false)
-    _add_parameter(tires_box, "Остаточная боковая сила", "tire_high_slip_lateral_grip_percent", 50.0, 100.0, 1.0, float(current.tire_high_slip_lateral_grip_percent), "%", false)
+    _add_parameter(tires_box, "Угол перехода к скольжению", "tire_slide_slip_angle_deg", 10.0, 35.0, 0.5, float(current.tire_slide_slip_angle_deg), "°", false)
+    _add_parameter(tires_box, "Боковая сила при сильном скольжении", "tire_high_slip_lateral_grip_percent", 50.0, 100.0, 1.0, float(current.tire_high_slip_lateral_grip_percent), "%", false)
     _add_section_title(tires_box, "БАЛАНС ОСЕЙ")
     _add_parameter(tires_box, "Передняя ось", "front_grip_multiplier", 0.5, 1.8, 0.01, float(current.front_grip_multiplier), "×", false)
     _add_parameter(tires_box, "Задняя ось", "rear_grip_multiplier", 0.5, 1.8, 0.01, float(current.rear_grip_multiplier), "×", false)
+    _add_reset_button(tires_box, ["tire_peak_friction", "tire_sliding_friction", "tire_peak_slip_angle_deg", "tire_slide_slip_angle_deg", "tire_high_slip_lateral_grip_percent", "front_grip_multiplier", "rear_grip_multiplier"])
 
-    var world_scroll := _create_tab_scroll("Общие", tabs)
-    var world_box := _create_tab_content(world_scroll)
-    var world := PhysicsRuntimeConfig.get_world_values()
-    _add_section_title(world_box, "ФИЗИКА МИРА")
-    _add_parameter(world_box, "Гравитация", "gravity_mps2", 4.0, 15.0, 0.1, float(world.gravity_mps2), "м/с²", true)
-    _add_section_title(world_box, "ОБЩИЕ СИЛЫ")
-    _add_parameter(world_box, "Сцепление поверхностей", "surface_grip_multiplier", 0.5, 1.5, 0.01, float(world.surface_grip_multiplier), "×", true)
-    _add_parameter(world_box, "Плотность воздуха", "air_density_multiplier", 0.5, 1.5, 0.01, float(world.air_density_multiplier), "×", true)
-    var world_note := _create_note("Эти параметры действуют на все автомобили в текущем заезде. Частоту физического тика и параметры, требующие перезапуска мира, здесь не меняем.")
-    world_box.add_child(world_note)
-    var reset_world := Button.new()
-    reset_world.text = "Сбросить общую физику"
-    reset_world.pressed.connect(_reset_world)
-    world_box.add_child(reset_world)
+    var steering_scroll := _create_tab_scroll("Рулевое управление", tabs)
+    var steering_box := _create_tab_content(steering_scroll)
+    _add_section_title(steering_box, "РУЛЕВОЙ МЕХАНИЗМ")
+    _add_parameter(steering_box, "Максимальный угол", "max_steer_angle_deg", 10.0, 50.0, 0.5, float(current.max_steer_angle_deg), "°", false)
+    _add_parameter(steering_box, "Ограничение на высокой скорости", "high_speed_steer_factor", 0.1, 1.0, 0.01, float(current.high_speed_steer_factor), "×", false)
+    _add_parameter(steering_box, "Скорость поворота колёс", "steering_rate_deg_s", 30.0, 360.0, 1.0, float(current.steering_rate_deg_s), "°/с", false)
+    _add_reset_button(steering_box, ["max_steer_angle_deg", "high_speed_steer_factor", "steering_rate_deg_s"])
+
+    var brakes_scroll := _create_tab_scroll("Тормоза", tabs)
+    var brakes_box := _create_tab_content(brakes_scroll)
+    _add_section_title(brakes_box, "РАБОЧИЕ ТОРМОЗА")
+    _add_parameter(brakes_box, "Баланс передней оси", "front_brake_bias_percent", 40.0, 80.0, 1.0, float(current.front_brake_bias_percent), "%", false)
+    _add_parameter(brakes_box, "Тормозное усилие", "max_brake_torque_nm", 1000.0, 12000.0, 100.0, float(current.max_brake_torque_nm), "Н·м", false)
+    _add_section_title(brakes_box, "РУЧНОЙ ТОРМОЗ")
+    _add_parameter(brakes_box, "Усилие ручника", "handbrake_torque_nm", 1000.0, 16000.0, 100.0, float(current.handbrake_torque_nm), "Н·м", false)
+    _add_reset_button(brakes_box, ["front_brake_bias_percent", "max_brake_torque_nm", "handbrake_torque_nm"])
+
+    var aero_scroll := _create_tab_scroll("Аэродинамика", tabs)
+    var aero_box := _create_tab_content(aero_scroll)
+    _add_section_title(aero_box, "АЭРОДИНАМИЧЕСКИЕ ПАРАМЕТРЫ")
+    _add_parameter(aero_box, "Коэффициент сопротивления", "drag_coefficient", 0.1, 1.5, 0.01, float(current.drag_coefficient), "Cd", false)
+    _add_parameter(aero_box, "Лобовая площадь", "frontal_area_m2", 1.0, 4.0, 0.01, float(current.frontal_area_m2), "м²", false)
+    _add_parameter(aero_box, "Коэффициент прижимной силы", "downforce_coefficient", 0.0, 2.5, 0.01, float(current.downforce_coefficient), "Cl", false)
+    _add_reset_button(aero_box, ["drag_coefficient", "frontal_area_m2", "downforce_coefficient"])
 
     var diagnostic_scroll := _create_tab_scroll("Диагностика", tabs)
     var diagnostic_box := _create_tab_content(diagnostic_scroll)
@@ -372,6 +441,34 @@ func _csv_escape(value: String) -> String:
     return "\"" + value.replace("\"", "\"\"") + "\""
 
 
+func _get_indexed_keys(values: Dictionary, prefix: String) -> Array[String]:
+    var keys: Array[String] = []
+    for key in values:
+        if String(key).begins_with(prefix):
+            keys.append(String(key))
+    return keys
+
+
+func _add_reset_button(parent: VBoxContainer, keys: Array) -> void:
+    var reset_button := Button.new()
+    reset_button.text = "Сбросить вкладку"
+    reset_button.pressed.connect(_reset_vehicle_section.bind(keys))
+    parent.add_child(reset_button)
+
+
+func _reset_vehicle_section(keys: Array) -> void:
+    if _vehicle == null:
+        return
+    var defaults := _vehicle.get_default_runtime_tuning()
+    var reset_values: Dictionary = {}
+    for key in keys:
+        if defaults.has(key):
+            reset_values[key] = defaults[key]
+    _vehicle.apply_runtime_tuning(reset_values)
+    _sync_vehicle_controls()
+    _schedule_vehicle_save()
+
+
 func _create_tab_scroll(tab_name: String, tabs: TabContainer) -> ScrollContainer:
     var scroll := ScrollContainer.new()
     scroll.name = tab_name
@@ -491,6 +588,7 @@ func _on_parameter_changed(value: float, key: String) -> void:
     elif _vehicle != null:
         _vehicle.apply_runtime_tuning({key: value})
         _sync_vehicle_controls()
+        _schedule_vehicle_save()
 
 
 func _reset_vehicle() -> void:
@@ -498,6 +596,7 @@ func _reset_vehicle() -> void:
         return
     _vehicle.reset_runtime_tuning()
     _sync_vehicle_controls()
+    _schedule_vehicle_save()
 
 
 func _reset_world() -> void:
@@ -599,13 +698,70 @@ func _load_profile() -> void:
     if String(file.get_value(section, "vehicle_id", "")) == String(_vehicle.config.vehicle_id):
         _vehicle.apply_runtime_tuning(vehicle_values)
         _sync_vehicle_controls()
+        _schedule_vehicle_save()
     else:
         push_warning("This profile belongs to another vehicle. Only global settings were loaded.")
     _sync_world_controls()
 
 
+func _create_vehicle_save_timer() -> void:
+    if _vehicle_save_timer != null:
+        return
+    _vehicle_save_timer = Timer.new()
+    _vehicle_save_timer.one_shot = true
+    _vehicle_save_timer.wait_time = 0.5
+    _vehicle_save_timer.timeout.connect(_save_vehicle_settings)
+    add_child(_vehicle_save_timer)
+
+
+func _vehicle_settings_path() -> String:
+    if _vehicle == null or _vehicle.config == null:
+        return ""
+    var safe_id := String(_vehicle.config.vehicle_id).replace("/", "_").replace("\\", "_")
+    return VEHICLE_SETTINGS_DIRECTORY + "/" + safe_id + ".cfg"
+
+
+func _load_vehicle_settings() -> void:
+    if _vehicle == null:
+        return
+    var file := ConfigFile.new()
+    var error := file.load(_vehicle_settings_path())
+    if error == ERR_FILE_NOT_FOUND:
+        return
+    if error != OK:
+        push_warning("Vehicle physics settings could not be read.")
+        return
+    if String(file.get_value("vehicle", "vehicle_id", "")) != String(_vehicle.config.vehicle_id):
+        return
+    var values: Dictionary = file.get_value("vehicle", "values", {})
+    _vehicle.apply_runtime_tuning(values)
+
+
+func _schedule_vehicle_save() -> void:
+    if _vehicle_save_timer != null:
+        _vehicle_save_timer.start()
+
+
+func _save_vehicle_settings() -> void:
+    if _vehicle == null:
+        return
+    var directory_path := ProjectSettings.globalize_path(VEHICLE_SETTINGS_DIRECTORY)
+    var directory_error := DirAccess.make_dir_recursive_absolute(directory_path)
+    if directory_error != OK:
+        push_warning("Vehicle physics settings directory could not be created: " + error_string(directory_error))
+        return
+    var file := ConfigFile.new()
+    file.set_value("vehicle", "vehicle_id", String(_vehicle.config.vehicle_id))
+    file.set_value("vehicle", "values", _vehicle.get_runtime_tuning())
+    var error := file.save(_vehicle_settings_path())
+    if error != OK:
+        push_warning("Vehicle physics settings could not be saved: " + error_string(error))
+
+
 func _notification(what: int) -> void:
     if what == NOTIFICATION_PREDELETE:
+        _save_vehicle_settings()
+
         if _recording_file != null:
             _stop_diagnostic_recording()
         if _panel != null and _panel.visible:
