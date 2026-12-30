@@ -4,6 +4,7 @@ extends RigidBody3D
 signal telemetry_updated(data: Dictionary)
 
 const ArcadeTireModel = preload("res://game/scripts/vehicle/arcade_tire_model.gd")
+const VehicleAerodynamics = preload("res://game/scripts/vehicle/vehicle_aerodynamics.gd")
 const SUSPENSION_QUERY_MARGIN_M: float = 0.15
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
@@ -18,6 +19,7 @@ var speed_mps: float = 0.0
 var body_slip_angle: float = 0.0
 var yaw_rate: float = 0.0
 var telemetry: Dictionary = {}
+var _powertrain: VehiclePowertrain
 
 var _model_root: Node3D
 var _wheel_states: Array[Dictionary] = []
@@ -56,6 +58,8 @@ func _ready() -> void:
     body_entered.connect(_on_body_entered)
     sleeping = false
     engine_rpm = config.idle_rpm
+    _powertrain = VehiclePowertrain.new()
+    _powertrain.initialize(config)
 
     _create_chassis_collision()
 
@@ -340,13 +344,16 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             _wheel_states[index] = wheel
 
     var average_driven_omega := driven_omega_sum / maxf(float(driven_wheel_count), 1.0)
-    var total_drive_torque := _update_powertrain(
+    var total_drive_torque := _powertrain.update(
+        config,
         dt,
         average_driven_omega,
         speed_mps,
         throttle_input,
         is_reversing
     )
+    engine_rpm = _powertrain.engine_rpm
+    current_gear = _powertrain.current_gear
     var wheel_loads: Array[float] = []
     var wheel_slips: Array[float] = []
     var wheel_long_slips: Array[float] = []
@@ -438,7 +445,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             driven_slip_sum += absf(long_slip)
             driven_slip_count += 1
 
-    _apply_aerodynamics(state, forward, up, speed_mps)
+    VehicleAerodynamics.apply_forces(state, config, forward, up, speed_mps)
 
     var wheel_contact_details: Array[Dictionary] = []
     for wheel_index in range(_wheel_states.size()):
@@ -675,56 +682,6 @@ func _append_wheel_state(
     query.hit_back_faces = true
     _wheel_queries.append(query)
 
-
-func _update_powertrain(
-    dt: float,
-    average_driven_omega: float,
-    forward_speed: float,
-    throttle_input: float,
-    reverse_active: bool
-) -> float:
-    var ratio: float = config.reverse_gear_ratio if reverse_active else config.gear_ratios[clampi(current_gear - 1, 0, config.gear_ratios.size() - 1)]
-    var wheel_rpm: float = absf(average_driven_omega) * 60.0 / TAU
-    var target_rpm: float = maxf(config.idle_rpm, wheel_rpm * absf(ratio) * config.final_drive_ratio)
-    if absf(forward_speed) < 1.0 and throttle_input > 0.05:
-        target_rpm = maxf(target_rpm, config.idle_rpm + throttle_input * 2600.0)
-    if throttle_input < 0.05 and absf(forward_speed) < 1.0:
-        target_rpm = config.idle_rpm
-    engine_rpm = move_toward(
-        engine_rpm,
-        clampf(target_rpm, config.idle_rpm, config.redline_rpm),
-        dt * config.engine_rpm_response * 1000.0
-    )
-
-    if not reverse_active:
-        if _shift_timer > 0.0:
-            _shift_timer = maxf(0.0, _shift_timer - dt)
-        elif engine_rpm >= config.shift_up_rpm and current_gear < config.gear_ratios.size():
-            current_gear += 1
-            _shift_timer = config.shift_time_s
-        elif engine_rpm <= config.shift_down_rpm and current_gear > 1:
-            current_gear -= 1
-            _shift_timer = config.shift_time_s
-
-    var engine_torque: float = config.torque_at_rpm(engine_rpm) * throttle_input * config.engine_torque_multiplier
-    if throttle_input < 0.05 and absf(average_driven_omega) > 1.0:
-        engine_torque -= signf(average_driven_omega) * config.engine_braking_nm
-    var shift_factor: float = 0.15 if _shift_timer > 0.0 else 1.0
-    ratio = -config.reverse_gear_ratio if reverse_active else config.gear_ratios[clampi(current_gear - 1, 0, config.gear_ratios.size() - 1)]
-    return engine_torque * ratio * config.final_drive_ratio * config.drivetrain_efficiency * shift_factor
-
-
-func _apply_aerodynamics(
-    state: PhysicsDirectBodyState3D,
-    forward: Vector3,
-    up: Vector3,
-    forward_speed: float
-) -> void:
-    var speed_squared: float = forward_speed * absf(forward_speed)
-    var drag_magnitude: float = 0.5 * 1.225 * PhysicsRuntimeConfig.air_density_multiplier * config.drag_coefficient * config.frontal_area_m2 * speed_squared
-    state.apply_central_force(-forward * drag_magnitude)
-    var downforce_magnitude: float = 0.5 * 1.225 * PhysicsRuntimeConfig.air_density_multiplier * config.downforce_coefficient * config.frontal_area_m2 * forward_speed * forward_speed
-    state.apply_central_force(-up * downforce_magnitude)
 
 
 func get_telemetry() -> Dictionary:
