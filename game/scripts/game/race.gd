@@ -102,7 +102,7 @@ func _spawn_player_vehicle() -> void:
     _vehicle.process_mode = Node.PROCESS_MODE_PAUSABLE
     _vehicle.global_transform = _start_transform
     add_child(_vehicle)
-    _vehicle.reset_physics_interpolation()
+    _vehicle.physics_body.reset_physics_interpolation()
 
 
 func _create_finish_trigger() -> void:
@@ -130,7 +130,7 @@ func _create_finish_trigger() -> void:
 
 
 func _on_finish_body_entered(body: Node3D) -> void:
-    if _race_finished or body != _vehicle:
+    if _race_finished or body != _vehicle.physics_body:
         return
     _race_finished = true
     _race_timer_running = false
@@ -155,7 +155,7 @@ func _create_camera_and_hud() -> void:
     audio_node.process_mode = Node.PROCESS_MODE_PAUSABLE
     audio_node.set_script(load("res://game/scripts/audio/vehicle_audio.gd"))
     audio_node.set("vehicle", _vehicle)
-    _vehicle.add_child(audio_node)
+    _vehicle.physics_body.add_child(audio_node)
 
     var camera_rig := Node3D.new()
     camera_rig.name = "PlayerChaseCamera"
@@ -163,7 +163,7 @@ func _create_camera_and_hud() -> void:
     camera_rig.set_script(load("res://game/scripts/camera/chase_camera.gd"))
     add_child(camera_rig)
     camera_rig.set("target", _vehicle)
-    camera_rig.global_position = _vehicle.global_position + Vector3(0.0, 2.5, 7.0)
+    camera_rig.global_position = _vehicle.physics_body.global_position + Vector3(0.0, 2.5, 7.0)
 
     _hud = CanvasLayer.new()
     _hud.name = "RaceHUD"
@@ -337,13 +337,13 @@ func _reset_vehicle() -> void:
     if _hud != null:
         _hud.call("update_race_time", _elapsed_race_seconds)
         _hud.call("hide_finish")
-    _vehicle.freeze = true
-    _vehicle.global_transform = _start_transform
-    _vehicle.linear_velocity = Vector3.ZERO
-    _vehicle.angular_velocity = Vector3.ZERO
-    _vehicle.sleeping = false
-    _vehicle.freeze = false
-    _vehicle.reset_physics_interpolation()
+    _vehicle.physics_body.freeze = true
+    _vehicle.physics_body.global_transform = _start_transform
+    _vehicle.physics_body.linear_velocity = Vector3.ZERO
+    _vehicle.physics_body.angular_velocity = Vector3.ZERO
+    _vehicle.physics_body.sleeping = false
+    _vehicle.physics_body.freeze = false
+    _vehicle.physics_body.reset_physics_interpolation()
 
 
 func _exit_tree() -> void:
