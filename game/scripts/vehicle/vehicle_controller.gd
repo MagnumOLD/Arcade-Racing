@@ -89,7 +89,7 @@ func _ready() -> void:
                 pivot.queue_free()
         _wheel_states.clear()
         _suspension.reset()
-        wheel_visuals_found = VehicleWheelVisuals.setup_fallback_wheels(physics_body, config, _wheel_states, _suspension)
+        VehicleWheelVisuals.setup_fallback_wheels(physics_body, config, _wheel_states, _suspension)
 
     physics_body.reset_physics_interpolation()
 
