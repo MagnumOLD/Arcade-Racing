@@ -60,7 +60,6 @@ func _run_test() -> void:
         quit(0)
 
 
-
 func _run_tire_model_test() -> Dictionary:
     var errors: Array[String] = []
     var target_angle := deg_to_rad(30.0)
@@ -105,24 +104,29 @@ func _run_tire_model_test() -> Dictionary:
 
 func _run_brake_rotation_test() -> Dictionary:
     var errors: Array[String] = []
-    var next_omega := VehicleWheelDynamics.integrate_angular_velocity(
-        1.0,
-        0.0,
-        3000.0,
-        0.0,
-        0.31,
-        1.2,
-        20.0,
-        1.0,
-        1.0 / 60.0
+    var moving_stop := VehicleWheelDynamics.integrate_angular_velocity(
+        1.0, 0.0, 3000.0, 0.0, 0.31, 1.2, 20.0, 1.0, 1.0 / 60.0
     )
-    if next_omega < 0.0:
+    var stationary_hold := VehicleWheelDynamics.integrate_angular_velocity(
+        0.0, 1500.0, 2200.0, 0.0, 0.31, 1.2, 0.0, 1.0, 1.0 / 60.0
+    )
+    var stationary_no_drive := VehicleWheelDynamics.integrate_angular_velocity(
+        0.0, 0.0, 1100.0, 0.0, 0.31, 1.2, 0.0, 1.0, 1.0 / 60.0
+    )
+    if moving_stop < 0.0:
         errors.append("Braking reversed the wheel rotation instead of stopping it.")
+    if not is_zero_approx(stationary_hold):
+        errors.append("Applied brakes did not hold a stationary driven wheel.")
+    if not is_zero_approx(stationary_no_drive):
+        errors.append("Applied brakes spun a stationary wheel in reverse.")
     return {
         "valid": errors.is_empty(),
         "errors": errors,
-        "wheel_omega_after_braking_rad_s": next_omega,
+        "moving_stop_omega_rad_s": moving_stop,
+        "stationary_hold_omega_rad_s": stationary_hold,
+        "stationary_no_drive_omega_rad_s": stationary_no_drive,
     }
+
 
 func _create_test_ground() -> StaticBody3D:
     var ground := StaticBody3D.new()
@@ -292,6 +296,7 @@ func _run_independent_wheel_height_test() -> Dictionary:
     vehicle.queue_free()
     await process_frame
     return report
+
 
 func _run_airborne_test() -> Dictionary:
     var errors: Array[String] = []
