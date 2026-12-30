@@ -491,7 +491,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "wheel_contacts": contact_count,
         "wheel_contact_details": wheel_contact_details,
         "is_reversing": is_reversing,
-        "reverse_latched": _reverse_latched,
+        "reverse_latched": is_reversing,
         "wheel_visuals_found": wheel_visuals_found,
         "wheel_loads": wheel_loads,
         "wheel_slip_angles_deg": wheel_slips.map(func(value): return rad_to_deg(value)),
