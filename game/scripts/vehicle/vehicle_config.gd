@@ -72,6 +72,9 @@ extends Resource
 @export var torque_rpm_points: PackedFloat32Array = PackedFloat32Array([850.0, 1500.0, 2500.0, 3500.0, 4500.0, 5500.0, 6500.0, 7500.0, 9000.0])
 @export var torque_nm_points: PackedFloat32Array = PackedFloat32Array([150.0, 190.0, 235.0, 275.0, 305.0, 314.0, 300.0, 270.0, 190.0])
 
+@export_group("Differential")
+@export_range(0.0, 1.0, 0.01) var differential_locking_strength: float = 0.0
+
 @export_group("Aerodynamics")
 @export var drag_coefficient: float = 0.42
 @export var frontal_area_m2: float = 2.0
