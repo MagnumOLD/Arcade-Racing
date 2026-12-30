@@ -5,9 +5,7 @@ extends RefCounted
 static func apply_forces(
     state: PhysicsDirectBodyState3D,
     config: VehicleConfig,
-    forward: Vector3,
-    up: Vector3,
-    forward_speed: float
+    up: Vector3
 ) -> void:
     var velocity := state.linear_velocity
     var speed_squared := velocity.length_squared()
