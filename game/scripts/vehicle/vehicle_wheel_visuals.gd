@@ -4,7 +4,7 @@ extends RefCounted
 
 static func setup_wheels(model_root: Node3D, body: RigidBody3D, config: VehicleConfig, wheel_states: Array[Dictionary], suspension) -> int:
     var wheel_visuals_found := 0
-    _attach_rx7_wheel_components(model_root, config)
+    _attach_configured_wheel_parts(model_root, config)
     for wheel_name in config.wheel_names:
         var wheel_node := model_root.find_child(wheel_name, true, false) as Node3D
         if wheel_node == null:
@@ -27,12 +27,11 @@ static func setup_wheels(model_root: Node3D, body: RigidBody3D, config: VehicleC
         spin_pivot.add_child(wheel_node)
         wheel_visuals_found += 1
 
-        _attach_rx7_brake_caliper(model_root, config, wheel_name, steer_pivot)
+        _attach_configured_brake_caliper(model_root, config, wheel_name, steer_pivot)
 
         var anchor_local: Vector3 = body.to_local(steer_pivot.global_position)
-        if config.vehicle_id == &"rx7_fd3s":
-            # The imported RX-7 tyres sit slightly too far outboard for the fender width.
-            anchor_local.x -= signf(anchor_local.x) * 0.025
+        if config.wheel_anchor_inset_m > 0.0:
+            anchor_local.x -= signf(anchor_local.x) * config.wheel_anchor_inset_m
         var is_front: bool = config.front_wheel_names.has(wheel_name)
         var is_driven: bool = config.driven_wheel_names.has(wheel_name)
         _append_wheel_state(body, config, wheel_states, suspension, wheel_name, anchor_local, is_front, is_driven, steer_pivot, spin_pivot)
@@ -41,25 +40,20 @@ static func setup_wheels(model_root: Node3D, body: RigidBody3D, config: VehicleC
     return wheel_visuals_found
 
 
-static func _attach_rx7_wheel_components(model_root: Node3D, config: VehicleConfig) -> void:
-    if config.vehicle_id != &"rx7_fd3s" or model_root == null:
+static func _attach_configured_wheel_parts(model_root: Node3D, config: VehicleConfig) -> void:
+    if model_root == null or config.wheel_rotating_part_names.is_empty():
         return
 
     # Wheel rims and brake rotors rotate with the hub. Brake calipers are
     # attached separately to the steering pivot and must not spin.
-    var wheel_parts := {
-        "t01": ["Entity94", "Entity93", "Entity92", "Entity95"],
-        "t02": ["Entity100", "Entity99", "Entity98", "Entity101"],
-        "t03": ["Entity106", "Entity105", "Entity104", "Entity107"],
-        "t04": ["Entity112", "Entity111", "Entity110", "Entity113"],
-    }
-
-    for wheel_name in wheel_parts:
+    for wheel_name_variant in config.wheel_rotating_part_names:
+        var wheel_name := String(wheel_name_variant)
+        var part_names: Variant = config.wheel_rotating_part_names[wheel_name_variant]
         var wheel_root := model_root.find_child(wheel_name, true, false) as Node3D
         if wheel_root == null:
             push_warning("RX-7 wheel assembly is missing its pivot: " + wheel_name)
             continue
-        for part_name in wheel_parts[wheel_name]:
+        for part_name in part_names:
             var part := model_root.find_child(part_name, true, false) as Node3D
             if part == null:
                 push_warning("RX-7 wheel assembly is missing mesh: " + part_name)
@@ -69,17 +63,11 @@ static func _attach_rx7_wheel_components(model_root: Node3D, config: VehicleConf
             part.reparent(wheel_root, true)
 
 
-static func _attach_rx7_brake_caliper(model_root: Node3D, config: VehicleConfig, wheel_name: String, steer_pivot: Node3D) -> void:
-    if config.vehicle_id != &"rx7_fd3s" or model_root == null:
+static func _attach_configured_brake_caliper(model_root: Node3D, config: VehicleConfig, wheel_name: String, steer_pivot: Node3D) -> void:
+    if model_root == null:
         return
 
-    var caliper_names := {
-        "t01": "Entity96",
-        "t02": "Entity102",
-        "t03": "Entity108",
-        "t04": "Entity114",
-    }
-    var caliper_name: String = String(caliper_names.get(wheel_name, ""))
+    var caliper_name: String = String(config.brake_caliper_names.get(wheel_name, ""))
     if caliper_name.is_empty():
         return
 
