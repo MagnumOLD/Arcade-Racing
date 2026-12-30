@@ -364,6 +364,17 @@ func _run_differential_test() -> Dictionary:
         {"is_driven": true, "is_front": false, "omega": 100.0},
     ]
     config.rear_differential_locking_strength = 0.8
+    wheels[2]["omega"] = 49.0
+    wheels[3]["omega"] = 51.0
+    var progressive_slower_torque := VehicleDifferential.distribute_torque(1000.0, 2, wheels, config)
+    var progressive_faster_torque := VehicleDifferential.distribute_torque(1000.0, 3, wheels, config)
+    if not is_equal_approx(progressive_slower_torque, 540.0):
+        errors.append("Rear differential lock did not engage progressively at a small wheel-speed difference.")
+    if not is_equal_approx(progressive_faster_torque, 460.0):
+        errors.append("Progressive rear differential torque split was not balanced.")
+
+    wheels[2]["omega"] = 0.0
+    wheels[3]["omega"] = 100.0
     var slower_wheel_torque := VehicleDifferential.distribute_torque(1000.0, 2, wheels, config)
     var faster_wheel_torque := VehicleDifferential.distribute_torque(1000.0, 3, wheels, config)
     if not is_equal_approx(slower_wheel_torque, 700.0):
