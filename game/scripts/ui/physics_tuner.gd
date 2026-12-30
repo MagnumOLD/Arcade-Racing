@@ -157,7 +157,7 @@ func _build_interface() -> void:
     _add_section_title(transmission_box, "ОБЩИЕ ПАРАМЕТРЫ")
     _add_parameter(transmission_box, "Главная пара", "final_drive_ratio", 1.0, 8.0, 0.01, float(current.final_drive_ratio), "×", false)
     _add_parameter(transmission_box, "Передаточное число задней", "reverse_gear_ratio", 1.0, 6.0, 0.01, float(current.reverse_gear_ratio), "×", false)
-    _add_parameter(transmission_box, "Эффективность трансмиссии", "drivetrain_efficiency", 0.5, 1.0, 0.01, float(current.drivetrain_efficiency), "%", false)
+    _add_parameter(transmission_box, "Эффективность трансмиссии", "drivetrain_efficiency", 0.5, 1.0, 0.01, float(current.drivetrain_efficiency), "×", false)
     _add_parameter(transmission_box, "Время переключения", "shift_time_s", 0.05, 1.5, 0.01, float(current.shift_time_s), "с", false)
     _add_parameter(transmission_box, "Обороты повышения", "shift_up_rpm", 1000.0, 15000.0, 100.0, float(current.shift_up_rpm), "об/мин", false)
     _add_parameter(transmission_box, "Обороты понижения", "shift_down_rpm", 500.0, 12000.0, 100.0, float(current.shift_down_rpm), "об/мин", false)
