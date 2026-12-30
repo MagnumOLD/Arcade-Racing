@@ -745,6 +745,8 @@ func get_runtime_tuning() -> Dictionary:
         "suspension_damping_n_s_m": config.suspension_damping_n_s_m,
         "front_grip_multiplier": runtime_front_grip_multiplier,
         "rear_grip_multiplier": runtime_rear_grip_multiplier,
+        "tire_peak_slip_angle_deg": rad_to_deg(config.tire_peak_slip_angle_rad),
+        "tire_slide_slip_angle_deg": rad_to_deg(config.tire_slide_angle_rad),
         "max_steer_angle_deg": rad_to_deg(config.max_steer_angle_rad),
         "max_brake_torque_nm": config.max_brake_torque_nm,
         "handbrake_torque_nm": config.handbrake_torque_nm,
@@ -756,6 +758,10 @@ func get_runtime_tuning() -> Dictionary:
 func apply_runtime_tuning(values: Dictionary) -> void:
     if config == null:
         return
+    var peak_slip_angle_deg := rad_to_deg(config.tire_peak_slip_angle_rad)
+    var slide_slip_angle_deg := rad_to_deg(config.tire_slide_angle_rad)
+    var has_peak_slip_angle := values.has("tire_peak_slip_angle_deg")
+    var has_slide_slip_angle := values.has("tire_slide_slip_angle_deg")
     for key in values:
         var value := float(values[key])
         match String(key):
@@ -775,6 +781,10 @@ func apply_runtime_tuning(values: Dictionary) -> void:
                 runtime_front_grip_multiplier = clampf(value, 0.5, 1.8)
             "rear_grip_multiplier":
                 runtime_rear_grip_multiplier = clampf(value, 0.5, 1.8)
+            "tire_peak_slip_angle_deg":
+                peak_slip_angle_deg = clampf(value, 1.0, 35.0)
+            "tire_slide_slip_angle_deg":
+                slide_slip_angle_deg = clampf(value, 10.0, 75.0)
             "max_steer_angle_deg":
                 config.max_steer_angle_rad = deg_to_rad(clampf(value, 10.0, 50.0))
             "max_brake_torque_nm":
@@ -785,6 +795,15 @@ func apply_runtime_tuning(values: Dictionary) -> void:
                 config.drag_coefficient = clampf(value, 0.1, 0.9)
             "downforce_coefficient":
                 config.downforce_coefficient = clampf(value, 0.0, 1.8)
+    if has_peak_slip_angle or has_slide_slip_angle:
+        if has_peak_slip_angle and has_slide_slip_angle:
+            slide_slip_angle_deg = maxf(slide_slip_angle_deg, peak_slip_angle_deg + 0.5)
+        elif has_peak_slip_angle:
+            peak_slip_angle_deg = minf(peak_slip_angle_deg, slide_slip_angle_deg - 0.5)
+        else:
+            slide_slip_angle_deg = maxf(slide_slip_angle_deg, peak_slip_angle_deg + 0.5)
+        config.tire_peak_slip_angle_rad = deg_to_rad(peak_slip_angle_deg)
+        config.tire_slide_angle_rad = deg_to_rad(slide_slip_angle_deg)
     _apply_config_to_body()
 
 
