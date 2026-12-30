@@ -76,7 +76,7 @@ func _run_vehicle_smoke(vehicle_id: StringName) -> Dictionary:
         await physics_frame
 
     var settled := vehicle.get_telemetry()
-    var settled_y := vehicle.global_position.y
+    var settled_y := vehicle.physics_body.global_position.y
     var contacts := int(settled.get("wheel_contacts", 0))
     var visuals := int(settled.get("wheel_visuals_found", 0))
     var height_error := absf(settled_y - vehicle.config.ride_height_m)
@@ -122,7 +122,7 @@ func _run_vehicle_smoke(vehicle_id: StringName) -> Dictionary:
         errors.append("Vehicle did not accelerate.")
     if braked_speed >= accelerated_speed:
         errors.append("Service brakes did not reduce speed.")
-    if not _is_finite_vector(vehicle.global_position) or not _is_finite_vector(vehicle.linear_velocity):
+    if not _is_finite_vector(vehicle.physics_body.global_position) or not _is_finite_vector(vehicle.physics_body.linear_velocity):
         errors.append("Vehicle transform or velocity became non-finite.")
 
     var report := {
@@ -138,7 +138,7 @@ func _run_vehicle_smoke(vehicle_id: StringName) -> Dictionary:
         "wheel_loads_n": wheel_loads,
         "acceleration_speed_kmh": accelerated_speed,
         "braking_speed_kmh": braked_speed,
-        "position_finite": _is_finite_vector(vehicle.global_position),
+        "position_finite": _is_finite_vector(vehicle.physics_body.global_position),
     }
     vehicle.queue_free()
     await process_frame
@@ -156,7 +156,7 @@ func _run_independent_wheel_height_test() -> Dictionary:
     for _frame in range(240):
         await physics_frame
 
-    var held_transform := vehicle.global_transform
+    var held_transform := vehicle.physics_body.global_transform
     var front_left_anchor := Vector3.ZERO
     var found_front_left := false
     for wheel in vehicle._wheel_states:
@@ -183,14 +183,14 @@ func _run_independent_wheel_height_test() -> Dictionary:
 
     for _frame in range(240):
         await physics_frame
-        var locked_transform := vehicle.global_transform
+        var locked_transform := vehicle.physics_body.global_transform
         locked_transform.origin.x = held_transform.origin.x
         locked_transform.origin.z = held_transform.origin.z
         locked_transform.basis = held_transform.basis
-        vehicle.global_transform = locked_transform
-        vehicle.linear_velocity.x = 0.0
-        vehicle.linear_velocity.z = 0.0
-        vehicle.angular_velocity = Vector3.ZERO
+        vehicle.physics_body.global_transform = locked_transform
+        vehicle.physics_body.linear_velocity.x = 0.0
+        vehicle.physics_body.linear_velocity.z = 0.0
+        vehicle.physics_body.angular_velocity = Vector3.ZERO
 
     var details: Array = vehicle.get_telemetry().get("wheel_contact_details", [])
     var raised_samples := 0
@@ -239,7 +239,7 @@ func _run_airborne_test() -> Dictionary:
         if absf(float(load)) > 0.01:
             errors.append("Airborne wheel retained tyre normal load.")
             break
-    if not _is_finite_vector(vehicle.global_position):
+    if not _is_finite_vector(vehicle.physics_body.global_position):
         errors.append("Airborne vehicle transform became non-finite.")
 
     var report := {
@@ -247,7 +247,7 @@ func _run_airborne_test() -> Dictionary:
         "errors": errors,
         "wheel_contacts": contacts,
         "wheel_loads_n": loads,
-        "position_y": vehicle.global_position.y,
+        "position_y": vehicle.physics_body.global_position.y,
     }
     vehicle.queue_free()
     await process_frame
