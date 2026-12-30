@@ -1,5 +1,5 @@
 class_name VehicleController
-extends RigidBody3D
+extends Node3D
 
 signal telemetry_updated(data: Dictionary)
 
@@ -12,6 +12,7 @@ const VehiclePlayerInput = preload("res://game/scripts/vehicle/vehicle_player_in
 const VehicleWheelVisuals = preload("res://game/scripts/vehicle/vehicle_wheel_visuals.gd")
 const VehicleBodySetup = preload("res://game/scripts/vehicle/vehicle_body_setup.gd")
 const VehicleDifferential = preload("res://game/scripts/vehicle/vehicle_differential.gd")
+const VehiclePhysicsBodyScript = preload("res://game/scripts/vehicle/vehicle_physics_body.gd")
 const SUSPENSION_QUERY_MARGIN_M: float = 0.15
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
@@ -25,6 +26,7 @@ var speed_mps: float = 0.0
 var body_slip_angle: float = 0.0
 var yaw_rate: float = 0.0
 var telemetry: Dictionary = {}
+var physics_body: RigidBody3D
 var _powertrain: VehiclePowertrain
 var _steering: VehicleSteering
 
@@ -50,24 +52,27 @@ func _ready() -> void:
         set_physics_process(false)
         return
 
+    var body := RigidBody3D.new()
+    body.name = "PhysicsBody"
+    body.set_script(VehiclePhysicsBodyScript)
+    body.set("controller", self)
+    physics_body = body
+    add_child(physics_body)
+
     _apply_config_to_body()
-    center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-    center_of_mass = config.center_of_mass_offset
-    linear_damp = config.linear_damp
-    angular_damp = config.angular_damp
-    collision_layer = 4
-    collision_mask = 11
-    continuous_cd = true
-    contact_monitor = true
-    max_contacts_reported = 8
-    body_entered.connect(_on_body_entered)
-    sleeping = false
+    physics_body.collision_layer = 4
+    physics_body.collision_mask = 11
+    physics_body.continuous_cd = true
+    physics_body.contact_monitor = true
+    physics_body.max_contacts_reported = 8
+    physics_body.body_entered.connect(_on_body_entered)
+    physics_body.sleeping = false
     engine_rpm = config.idle_rpm
     _powertrain = VehiclePowertrain.new()
     _powertrain.initialize(config)
     _steering = VehicleSteering.new()
 
-    VehicleBodySetup.create_chassis_collision(self, config)
+    VehicleBodySetup.create_chassis_collision(physics_body, config)
 
     if model_scene != null:
         var instance := model_scene.instantiate()
@@ -76,7 +81,7 @@ func _ready() -> void:
             _model_root.name = "VehicleModel"
             _model_root.position = config.model_offset
             _model_root.rotation.y = config.model_yaw_offset
-            add_child(_model_root)
+            physics_body.add_child(_model_root)
             _setup_wheel_visuals()
         else:
             push_error("Vehicle model root must inherit Node3D.")
@@ -89,7 +94,7 @@ func _ready() -> void:
         _wheel_queries.clear()
         _setup_fallback_wheels()
 
-    reset_physics_interpolation()
+    physics_body.reset_physics_interpolation()
 
 
 func _on_body_entered(body: Node) -> void:
@@ -540,7 +545,7 @@ func _setup_wheel_visuals() -> void:
 
         _attach_rx7_brake_caliper(wheel_name, steer_pivot)
 
-        var anchor_local: Vector3 = to_local(steer_pivot.global_position)
+        var anchor_local: Vector3 = physics_body.to_local(steer_pivot.global_position)
         if config.vehicle_id == &"rx7_fd3s":
             # The imported RX-7 tyres sit slightly too far outboard for the fender width.
             anchor_local.x -= signf(anchor_local.x) * 0.025
@@ -611,7 +616,7 @@ func _setup_fallback_wheels() -> void:
     for item in fallback:
         var steer_pivot := Node3D.new()
         steer_pivot.name = String(item["name"]) + "_SteerPivot"
-        add_child(steer_pivot)
+        physics_body.add_child(steer_pivot)
         var spin_pivot := Node3D.new()
         spin_pivot.name = String(item["name"]) + "_SpinPivot"
         steer_pivot.add_child(spin_pivot)
@@ -655,7 +660,7 @@ func _append_wheel_state(
         "slip_angle": 0.0,
         "contact_point": Vector3.ZERO,
         "contact_normal": Vector3.UP,
-        "visual_center_world": to_global(anchor_local),
+        "visual_center_world": physics_body.to_global(anchor_local),
         "contact_offset": Vector3.ZERO,
         "wheel_forward": Vector3.FORWARD,
         "wheel_right": Vector3.RIGHT,
@@ -666,7 +671,7 @@ func _append_wheel_state(
         Vector3.ZERO,
         Vector3.DOWN,
         config.wheel_query_collision_mask,
-        [get_rid()]
+        [physics_body.get_rid()]
     )
     query.hit_back_faces = true
     _wheel_queries.append(query)
@@ -678,7 +683,8 @@ func get_telemetry() -> Dictionary:
 
 
 func _apply_config_to_body() -> void:
-    VehicleBodySetup.apply_config(self, config)
+    if physics_body != null:
+        VehicleBodySetup.apply_config(physics_body, config)
 
 
 func get_runtime_tuning() -> Dictionary:
