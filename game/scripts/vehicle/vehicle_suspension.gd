@@ -49,16 +49,16 @@ func update(
     for index in range(4):
         var wheel: Dictionary = wheel_states[index]
         if config.suspension_mode == VehicleConfig.SuspensionMode.SPRING_DAMPER:
-            var rx7_anchor_local: Vector3 = wheel["anchor_local"]
-            var rx7_mount_local := rx7_anchor_local + Vector3.UP * config.suspension_rest_length
-            var rx7_mount_world: Vector3 = state.transform * rx7_mount_local
-            var rx7_query: PhysicsRayQueryParameters3D = wheel_queries[index]
-            var rx7_ray_length := config.suspension_rest_length + config.suspension_rebound_travel_m + config.wheel_radius + SUSPENSION_QUERY_MARGIN_M
-            rx7_query.from = rx7_mount_world
-            rx7_query.to = rx7_mount_world - up * rx7_ray_length
-            var rx7_hit := space_state.intersect_ray(rx7_query)
+            var spring_anchor_local: Vector3 = wheel["anchor_local"]
+            var spring_mount_local := spring_anchor_local + Vector3.UP * config.suspension_rest_length
+            var spring_mount_world: Vector3 = state.transform * spring_mount_local
+            var spring_query: PhysicsRayQueryParameters3D = wheel_queries[index]
+            var spring_ray_length := config.suspension_rest_length + config.suspension_rebound_travel_m + config.wheel_radius + SUSPENSION_QUERY_MARGIN_M
+            spring_query.from = spring_mount_world
+            spring_query.to = spring_mount_world - up * spring_ray_length
+            var spring_hit := space_state.intersect_ray(spring_query)
 
-            wheel["contact"] = not rx7_hit.is_empty()
+            wheel["contact"] = not spring_hit.is_empty()
             wheel["normal_load"] = 0.0
             wheel["road_height_m"] = 0.0
             wheel["contact_point"] = Vector3.ZERO
@@ -76,54 +76,54 @@ func update(
             wheel["raw_compression"] = 0.0
             wheel["suspension_compression_velocity"] = 0.0
 
-            if rx7_hit.is_empty():
+            if spring_hit.is_empty():
                 wheel["suspension_velocity_initialized"] = false
-                wheel["visual_center_world"] = rx7_mount_world - up * (config.suspension_rest_length + config.suspension_rebound_travel_m)
+                wheel["visual_center_world"] = spring_mount_world - up * (config.suspension_rest_length + config.suspension_rebound_travel_m)
             else:
-                var rx7_contact_point: Vector3 = rx7_hit["position"]
-                var rx7_contact_normal: Vector3 = (rx7_hit["normal"] as Vector3).normalized()
-                var rx7_suspension_length := rx7_mount_world.distance_to(rx7_contact_point) - config.wheel_radius
-                var rx7_raw_compression := config.suspension_rest_length - rx7_suspension_length
-                var rx7_compression := clampf(rx7_raw_compression, -config.suspension_rebound_travel_m, config.suspension_compression_travel_m)
-                var rx7_compression_velocity := 0.0
+                var spring_contact_point: Vector3 = spring_hit["position"]
+                var spring_contact_normal: Vector3 = (spring_hit["normal"] as Vector3).normalized()
+                var spring_suspension_length := spring_mount_world.distance_to(spring_contact_point) - config.wheel_radius
+                var spring_raw_compression := config.suspension_rest_length - spring_suspension_length
+                var spring_compression := clampf(spring_raw_compression, -config.suspension_rebound_travel_m, config.suspension_compression_travel_m)
+                var spring_compression_velocity := 0.0
                 if bool(wheel["suspension_velocity_initialized"]) and dt > 0.0:
-                    var rx7_raw_velocity := (rx7_raw_compression - float(wheel["previous_raw_compression"])) / dt
-                    rx7_compression_velocity = lerpf(float(wheel["suspension_compression_velocity"]), rx7_raw_velocity, clampf(dt / (0.025 + dt), 0.0, 1.0))
+                    var spring_raw_velocity := (spring_raw_compression - float(wheel["previous_raw_compression"])) / dt
+                    spring_compression_velocity = lerpf(float(wheel["suspension_compression_velocity"]), spring_raw_velocity, clampf(dt / (0.025 + dt), 0.0, 1.0))
 
-                var rx7_spring_force := config.suspension_spring_stiffness_n_m * maxf(rx7_raw_compression, 0.0)
-                var rx7_suspension_force := maxf(0.0, rx7_spring_force + config.suspension_damping_n_s_m * rx7_compression_velocity)
-                var rx7_alignment := clampf(rx7_contact_normal.dot(up), 0.25, 1.0)
-                var rx7_normal_load := rx7_suspension_force * rx7_alignment
-                if rx7_suspension_force > 0.1:
-                    state.apply_force(up * rx7_suspension_force, rx7_mount_world - state.transform.origin)
+                var spring_spring_force := config.suspension_spring_stiffness_n_m * maxf(spring_raw_compression, 0.0)
+                var spring_suspension_force := maxf(0.0, spring_spring_force + config.suspension_damping_n_s_m * spring_compression_velocity)
+                var spring_alignment := clampf(spring_contact_normal.dot(up), 0.25, 1.0)
+                var spring_normal_load := spring_suspension_force * spring_alignment
+                if spring_suspension_force > 0.1:
+                    state.apply_force(up * spring_suspension_force, spring_mount_world - state.transform.origin)
 
-                var rx7_wheel_forward := forward
+                var spring_wheel_forward := forward
                 if bool(wheel["is_front"]):
-                    rx7_wheel_forward = forward.rotated(up, steer_angle)
-                rx7_wheel_forward = rx7_wheel_forward.slide(rx7_contact_normal).normalized()
-                var rx7_wheel_right := rx7_wheel_forward.cross(rx7_contact_normal).normalized()
-                var rx7_contact_offset := rx7_contact_point - state.transform.origin
-                var rx7_contact_velocity := state.linear_velocity + state.angular_velocity.cross(rx7_contact_offset)
-                var rx7_visual_min_length := maxf(0.0, config.suspension_rest_length - config.suspension_compression_travel_m)
-                var rx7_visual_max_length := config.suspension_rest_length + config.suspension_rebound_travel_m
+                    spring_wheel_forward = forward.rotated(up, steer_angle)
+                spring_wheel_forward = spring_wheel_forward.slide(spring_contact_normal).normalized()
+                var spring_wheel_right := spring_wheel_forward.cross(spring_contact_normal).normalized()
+                var spring_contact_offset := spring_contact_point - state.transform.origin
+                var spring_contact_velocity := state.linear_velocity + state.angular_velocity.cross(spring_contact_offset)
+                var spring_visual_min_length := maxf(0.0, config.suspension_rest_length - config.suspension_compression_travel_m)
+                var spring_visual_max_length := config.suspension_rest_length + config.suspension_rebound_travel_m
 
-                wheel["contact_point"] = rx7_contact_point
-                wheel["contact_normal"] = rx7_contact_normal
-                wheel["road_height_m"] = rx7_contact_point.y
-                wheel["collider"] = rx7_hit.get("collider", null)
-                wheel["normal_load"] = rx7_normal_load
-                wheel["compression"] = rx7_compression
-                wheel["raw_compression"] = rx7_raw_compression
-                wheel["previous_raw_compression"] = rx7_raw_compression
-                wheel["suspension_compression_velocity"] = rx7_compression_velocity
+                wheel["contact_point"] = spring_contact_point
+                wheel["contact_normal"] = spring_contact_normal
+                wheel["road_height_m"] = spring_contact_point.y
+                wheel["collider"] = spring_hit.get("collider", null)
+                wheel["normal_load"] = spring_normal_load
+                wheel["compression"] = spring_compression
+                wheel["raw_compression"] = spring_raw_compression
+                wheel["previous_raw_compression"] = spring_raw_compression
+                wheel["suspension_compression_velocity"] = spring_compression_velocity
                 wheel["suspension_velocity_initialized"] = true
-                wheel["suspension_force"] = rx7_suspension_force
-                wheel["wheel_forward"] = rx7_wheel_forward
-                wheel["wheel_right"] = rx7_wheel_right
-                wheel["contact_offset"] = rx7_contact_offset
-                wheel["longitudinal_speed"] = rx7_contact_velocity.dot(rx7_wheel_forward)
-                wheel["lateral_speed"] = rx7_contact_velocity.dot(rx7_wheel_right)
-                wheel["visual_center_world"] = rx7_mount_world - up * clampf(rx7_suspension_length, rx7_visual_min_length, rx7_visual_max_length)
+                wheel["suspension_force"] = spring_suspension_force
+                wheel["wheel_forward"] = spring_wheel_forward
+                wheel["wheel_right"] = spring_wheel_right
+                wheel["contact_offset"] = spring_contact_offset
+                wheel["longitudinal_speed"] = spring_contact_velocity.dot(spring_wheel_forward)
+                wheel["lateral_speed"] = spring_contact_velocity.dot(spring_wheel_right)
+                wheel["visual_center_world"] = spring_mount_world - up * clampf(spring_suspension_length, spring_visual_min_length, spring_visual_max_length)
 
             if bool(wheel["is_driven"]):
                 driven_omega_sum += float(wheel["omega"])
