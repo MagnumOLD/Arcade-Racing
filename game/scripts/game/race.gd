@@ -100,8 +100,8 @@ func _spawn_player_vehicle() -> void:
     if _vehicle == null:
         return
     _vehicle.process_mode = Node.PROCESS_MODE_PAUSABLE
-    _vehicle.global_transform = _start_transform
     add_child(_vehicle)
+    _vehicle.physics_body.global_transform = _start_transform
     _vehicle.physics_body.reset_physics_interpolation()
 
 
