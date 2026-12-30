@@ -16,7 +16,7 @@ wheel_anchor_inset_m = 0.025
 wheel_rotating_part_names = {
 "t01": PackedStringArray("Entity94", "Entity93", "Entity92", "Entity95"),
 "t02": PackedStringArray("Entity100", "Entity99", "Entity98", "Entity101"),
-"t03": PackedString("Entity106", "Entity105", "Entity104", "Entity107"),
+"t03": PackedStringArray("Entity106", "Entity105", "Entity104", "Entity107"),
 "t04": PackedStringArray("Entity112", "Entity111", "Entity110", "Entity113")
 }
 brake_caliper_names = {
