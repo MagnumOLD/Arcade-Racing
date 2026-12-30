@@ -155,7 +155,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         config,
         dt,
         average_driven_omega,
-        state.linear_velocity.length(),
+        speed_mps,
         throttle_input,
         is_reversing
     )
@@ -244,7 +244,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             driven_slip_sum += absf(long_slip)
             driven_slip_count += 1
 
-    VehicleAerodynamics.apply_forces(state, config, forward, up, speed_mps)
+    VehicleAerodynamics.apply_forces(state, config, up)
 
     var wheel_contact_details: Array[Dictionary] = []
     for wheel_index in range(_wheel_states.size()):
