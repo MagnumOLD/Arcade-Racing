@@ -28,10 +28,10 @@ func _process(delta: float) -> void:
     if target == null or not is_instance_valid(target) or camera == null:
         return
 
-    var target_transform: Transform3D = target.get_global_transform_interpolated()
+    var target_transform: Transform3D = target.physics_body.get_global_transform_interpolated()
     var target_basis := target_transform.basis.orthonormalized()
     var forward := -target_basis.z.normalized()
-    var forward_speed_mps := target.linear_velocity.dot(forward)
+    var forward_speed_mps := target.physics_body.linear_velocity.dot(forward)
     var longitudinal_acceleration := 0.0
     if _has_previous_forward_speed and delta > 0.0:
         longitudinal_acceleration = (forward_speed_mps - _previous_forward_speed_mps) / delta
@@ -42,7 +42,7 @@ func _process(delta: float) -> void:
     var desired_position := target_transform.origin - forward * (follow_distance + acceleration_response * 0.32)
     desired_position += Vector3.UP * (follow_height - acceleration_response * 0.08)
 
-    var turn_look_offset := clampf(-target.angular_velocity.y * 0.75, -0.8, 0.8)
+    var turn_look_offset := clampf(-target.physics_body.angular_velocity.y * 0.75, -0.8, 0.8)
     var look_position := (
         target_transform.origin
         + Vector3.UP * 0.85
@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
         target_transform.origin + Vector3.UP * 0.9,
         global_position,
         3,
-        [target.get_rid()]
+        [target.physics_body.get_rid()]
     )
     var hit := space.intersect_ray(query)
     if not hit.is_empty():
