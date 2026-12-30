@@ -12,6 +12,7 @@ var _pause_layer: CanvasLayer
 var _elapsed_race_seconds: float = 0.0
 var _race_timer_running: bool = false
 var _physics_tuner: CanvasLayer
+var _environment_tuner: Node3D
 
 
 func _ready() -> void:
@@ -79,34 +80,11 @@ func _build_world() -> void:
         _track.add_child(destructible_manager)
         destructible_manager.call("build", _track)
 
-    var environment_node := WorldEnvironment.new()
-    environment_node.name = "RaceWorldEnvironment"
-    var environment := Environment.new()
-    environment.background_mode = Environment.BG_SKY
-    var sky := Sky.new()
-    var sky_material := ProceduralSkyMaterial.new()
-    sky_material.sky_top_color = Color(0.18, 0.29, 0.43, 1.0)
-    sky_material.sky_horizon_color = Color(0.72, 0.76, 0.78, 1.0)
-    sky_material.ground_bottom_color = Color(0.12, 0.11, 0.10, 1.0)
-    sky_material.ground_horizon_color = Color(0.52, 0.48, 0.42, 1.0)
-    sky.sky_material = sky_material
-    environment.sky = sky
-    environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    environment.ambient_light_energy = 0.62
-    environment.fog_enabled = true
-    environment.fog_light_color = Color(0.62, 0.65, 0.66, 1.0)
-    environment.fog_density = 0.0007
-    environment_node.environment = environment
-    add_child(environment_node)
-
-    var sun := DirectionalLight3D.new()
-    sun.name = "RaceSun"
-    sun.rotation_degrees = Vector3(-38.0, 28.0, 0.0)
-    sun.light_color = Color(1.0, 0.94, 0.84, 1.0)
-    sun.light_energy = 1.25
-    sun.shadow_enabled = true
-    sun.directional_shadow_max_distance = 350.0
-    add_child(sun)
+    _environment_tuner = Node3D.new()
+    _environment_tuner.name = "EnvironmentTuner"
+    _environment_tuner.set_script(load("res://game/scripts/environment/environment_tuner.gd"))
+    add_child(_environment_tuner)
+    _environment_tuner.call("setup", track_scene_path)
 
 
 func _spawn_player_vehicle() -> void:
@@ -241,6 +219,11 @@ func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F6:
         if _physics_tuner != null:
             _physics_tuner.call("toggle_panel")
+        get_viewport().set_input_as_handled()
+        return
+    if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F7:
+        if _environment_tuner != null:
+            _environment_tuner.call("toggle_panel")
         get_viewport().set_input_as_handled()
         return
     if event.is_action_pressed("pause"):
