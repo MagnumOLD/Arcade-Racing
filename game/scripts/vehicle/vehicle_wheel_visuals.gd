@@ -51,12 +51,12 @@ static func _attach_configured_wheel_parts(model_root: Node3D, config: VehicleCo
         var part_names: Variant = config.wheel_rotating_part_names[wheel_name_variant]
         var wheel_root := model_root.find_child(wheel_name, true, false) as Node3D
         if wheel_root == null:
-            push_warning("RX-7 wheel assembly is missing its pivot: " + wheel_name)
+            push_warning("Configured wheel assembly is missing its pivot: " + wheel_name)
             continue
         for part_name in part_names:
             var part := model_root.find_child(part_name, true, false) as Node3D
             if part == null:
-                push_warning("RX-7 wheel assembly is missing mesh: " + part_name)
+                push_warning("Configured wheel assembly is missing mesh: " + part_name)
                 continue
             if part == wheel_root or wheel_root.is_ancestor_of(part):
                 continue
@@ -73,7 +73,7 @@ static func _attach_configured_brake_caliper(model_root: Node3D, config: Vehicle
 
     var caliper := model_root.find_child(caliper_name, true, false) as Node3D
     if caliper == null:
-        push_warning("RX-7 brake caliper is missing: " + caliper_name)
+        push_warning("Configured brake caliper is missing: " + caliper_name)
         return
     if caliper.get_parent() != steer_pivot:
         caliper.reparent(steer_pivot, true)
