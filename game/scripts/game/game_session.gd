@@ -71,7 +71,7 @@ func _run_exported_game_self_test() -> void:
         var hud := race.get_node_or_null("RaceHUD") as CanvasLayer if race != null else null
         var camera_target_bound: bool = camera_rig != null and camera_rig.get("target") == vehicle
         var hud_bound: bool = hud != null and hud.get("_vehicle") == vehicle
-        var vehicle_model_exists: bool = vehicle != null and vehicle.get_node_or_null("VehicleModel") != null
+        var vehicle_model_exists: bool = vehicle != null and vehicle.physics_body.get_node_or_null("VehicleModel") != null
         var wheel_visuals_found: int = int(vehicle.wheel_visuals_found) if vehicle != null else 0
 
         var telemetry: Dictionary = vehicle.call("get_telemetry") if vehicle != null else {}
@@ -82,7 +82,7 @@ func _run_exported_game_self_test() -> void:
         if road_shape != null and road_shape.shape is ConcavePolygonShape3D:
             road_backface_collision = (road_shape.shape as ConcavePolygonShape3D).backface_collision
 
-        var height_error := absf(vehicle.global_position.y - start_marker.global_position.y) if vehicle != null and start_marker != null else INF
+        var height_error := absf(vehicle.physics_body.global_position.y - start_marker.global_position.y) if vehicle != null and start_marker != null else INF
         var settled_wheel_contacts := int(telemetry.get("wheel_contacts", 0))
         var settled_vertical_speed := absf(velocity.y)
 
@@ -109,7 +109,7 @@ func _run_exported_game_self_test() -> void:
             "hud_exists": hud != null,
             "hud_bound": hud_bound,
             "race_start_y": start_marker.global_position.y if start_marker != null else 0.0,
-            "vehicle_y": vehicle.global_position.y if vehicle != null else 0.0,
+            "vehicle_y": vehicle.physics_body.global_position.y if vehicle != null else 0.0,
             "spawn_height_error_m": height_error,
             "vertical_speed_mps": settled_vertical_speed,
             "wheel_contacts": settled_wheel_contacts,
