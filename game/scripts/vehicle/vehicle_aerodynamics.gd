@@ -9,8 +9,10 @@ static func apply_forces(
     up: Vector3,
     forward_speed: float
 ) -> void:
-    var speed_squared: float = forward_speed * absf(forward_speed)
-    var drag_magnitude: float = 0.5 * 1.225 * PhysicsRuntimeConfig.air_density_multiplier * config.drag_coefficient * config.frontal_area_m2 * speed_squared
-    state.apply_central_force(-forward * drag_magnitude)
-    var downforce_magnitude: float = 0.5 * 1.225 * PhysicsRuntimeConfig.air_density_multiplier * config.downforce_coefficient * config.frontal_area_m2 * forward_speed * forward_speed
+    var velocity := state.linear_velocity
+    var speed_squared := velocity.length_squared()
+    if speed_squared > 0.0001:
+        var drag_magnitude := 0.5 * 1.225 * PhysicsRuntimeConfig.air_density_multiplier * config.drag_coefficient * config.frontal_area_m2 * speed_squared
+        state.apply_central_force(-velocity.normalized() * drag_magnitude)
+    var downforce_magnitude := 0.5 * 1.225 * PhysicsRuntimeConfig.air_density_multiplier * config.downforce_coefficient * config.frontal_area_m2 * speed_squared
     state.apply_central_force(-up * downforce_magnitude)
