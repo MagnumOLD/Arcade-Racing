@@ -135,13 +135,13 @@ func _run_test() -> void:
     else:
         vehicle.input_enabled = false
         vehicle.set_controls(0.0, 0.0, 0.0, 0.0)
-        if (vehicle.collision_mask & 8) == 0:
+        if (vehicle.physics_body.collision_mask & 8) == 0:
             _failures.append("RX-7 is not configured to physically collide with destructible props.")
 
         if signs.size() > 5 and fences.size() > 5:
             await _test_vehicle_physical_collision(vehicle, props, signs[4] as RigidBody3D, 8.0)
             await _test_vehicle_physical_collision(vehicle, props, fences[4] as RigidBody3D, 8.0)
-            vehicle.collision_layer = 0
+            vehicle.physics_body.collision_layer = 0
 
             var challenger := VehicleFactory.create_vehicle(&"challenger_concept", false)
             if challenger == null:
@@ -176,6 +176,8 @@ func _test_vehicle_physical_collision(
         _failures.append("Vehicle physical collision test received a missing vehicle or prop.")
         return
 
+    var body: VehiclePhysicsBody = vehicle.physics_body
+
     var selected_shape := _find_horizontal_collision_shape(prop)
     if selected_shape == null:
         _failures.append("Vehicle physical collision test found no horizontal collision patch: " + prop.name)
@@ -204,26 +206,26 @@ func _test_vehicle_physical_collision(
     prop.collision_layer = 8
     prop.collision_mask = 4
 
-    vehicle.collision_layer = 4
-    vehicle.collision_mask = 8
-    vehicle.gravity_scale = 0.0
-    vehicle.linear_damp = 0.0
-    vehicle.angular_damp = 0.0
+    body.collision_layer = 4
+    body.collision_mask = 8
+    body.gravity_scale = 0.0
+    body.linear_damp = 0.0
+    body.angular_damp = 0.0
     vehicle.input_enabled = false
     vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
 
-    var chassis := vehicle.get_node_or_null("ChassisCollision") as CollisionShape3D
+    var chassis := body.get_node_or_null("ChassisCollision") as CollisionShape3D
     var chassis_offset := chassis.position if chassis != null else Vector3.ZERO
     var basis := Basis.looking_at(-direction, Vector3.UP)
     var start := target_center + direction * 1.5 - basis * chassis_offset
 
-    vehicle.freeze = true
-    vehicle.global_transform = Transform3D(basis, start)
-    vehicle.linear_velocity = Vector3.ZERO
-    vehicle.angular_velocity = Vector3.ZERO
-    vehicle.freeze = false
-    vehicle.linear_velocity = -direction * impact_speed
-    vehicle.sleeping = false
+    body.freeze = true
+    body.global_transform = Transform3D(basis, start)
+    body.linear_velocity = Vector3.ZERO
+    body.angular_velocity = Vector3.ZERO
+    body.freeze = false
+    body.linear_velocity = -direction * impact_speed
+    body.sleeping = false
 
     for _frame in range(16):
         await physics_frame
@@ -232,11 +234,11 @@ func _test_vehicle_physical_collision(
 
     if absf(prop.gravity_scale) < 0.001:
         var contacts: Array[String] = []
-        for body in vehicle.get_colliding_bodies():
+        for body in body.get_colliding_bodies():
             contacts.append(body.name)
         _failures.append(
             "Actual vehicle did not wake dynamic prop " + prop.name
-            + "; vehicle_velocity=" + str(vehicle.linear_velocity)
+            + "; vehicle_velocity=" + str(body.linear_velocity)
             + "; contacts=" + str(contacts)
         )
     else:
@@ -247,11 +249,11 @@ func _test_vehicle_physical_collision(
                 "Actual vehicle collision did not move " + prop.name
                 + "; prop_velocity=" + str(prop.linear_velocity)
                 + "; prop_angular_velocity=" + str(prop.angular_velocity)
-                + "; vehicle_velocity=" + str(vehicle.linear_velocity)
+                + "; vehicle_velocity=" + str(body.linear_velocity)
                 + "; gravity_scale=" + str(prop.gravity_scale)
                 + "; prop_position=" + str(prop.global_position)
             )
-        var remaining_speed := absf(vehicle.linear_velocity.dot(-direction))
+        var remaining_speed := absf(body.linear_velocity.dot(-direction))
         if remaining_speed < impact_speed * 0.6:
             _failures.append("Actual vehicle lost too much speed hitting " + prop.name + ": " + str(remaining_speed))
 
