@@ -38,7 +38,6 @@ var _controls := {
     "steering": 0.0,
     "handbrake": 0.0,
 }
-var _shift_timer: float = 0.0
 var _last_steer_angle: float = 0.0
 var wheel_visuals_found: int = 0
 var default_config: VehicleConfig
