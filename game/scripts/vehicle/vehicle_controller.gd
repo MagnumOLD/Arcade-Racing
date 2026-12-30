@@ -38,7 +38,6 @@ var _controls := {
     "steering": 0.0,
     "handbrake": 0.0,
 }
-var _last_steer_angle: float = 0.0
 var wheel_visuals_found: int = 0
 var default_config: VehicleConfig
 var runtime_front_grip_multiplier: float = 1.0
@@ -115,14 +114,14 @@ func _physics_process(delta: float) -> void:
             float(player_controls["handbrake"])
         )
 
-    _last_steer_angle = _steering.update(
+    _steering.update(
         float(_controls["steering"]),
         speed_mps,
         config,
         delta
     )
 
-    VehicleWheelVisuals.update_wheels(_wheel_states, _last_steer_angle, config, delta)
+    VehicleWheelVisuals.update_wheels(_wheel_states, _steering.current_angle_rad, config, delta)
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
@@ -138,7 +137,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     body_slip_angle = atan2(state.linear_velocity.dot(right), maxf(absf(speed_mps), 1.0))
     yaw_rate = state.angular_velocity.dot(up)
 
-    var steer_angle := _last_steer_angle
+    var steer_angle := _steering.current_angle_rad
     var handbrake_input := float(_controls["handbrake"])
     var brake_command := float(_controls["brake"])
     var throttle_command := float(_controls["throttle"])
