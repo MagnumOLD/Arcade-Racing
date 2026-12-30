@@ -5,6 +5,7 @@ const GripModel = preload("res://game/scripts/vehicle/arcade_grip_model.gd")
 const PowerSystem = preload("res://game/scripts/vehicle/arcade_power_system.gd")
 const DirectionControl = preload("res://game/scripts/vehicle/arcade_direction_control.gd")
 const Braking = preload("res://game/scripts/vehicle/arcade_braking.gd")
+const PhysicsTunerScript = preload("res://game/scripts/ui/physics_tuner.gd")
 
 var _test_root: Node3D
 
@@ -23,6 +24,7 @@ func _run_test() -> void:
     var power_report := _run_power_system_test()
     var steering_report := _run_direction_control_test()
     var brake_report := _run_braking_test()
+    var reset_report := _run_runtime_reset_test()
 
     for item in [
         ["RX-7 vehicle integration", vehicle_report],
@@ -30,6 +32,7 @@ func _run_test() -> void:
         ["Arcade power system", power_report],
         ["Direction control", steering_report],
         ["Arcade braking", brake_report],
+        ["Runtime tuning reset", reset_report],
     ]:
         if not bool(item[1].get("valid", false)):
             failures.append(String(item[0]) + " failed: " + str(item[1].get("errors", [])))
@@ -42,6 +45,7 @@ func _run_test() -> void:
         "power_system": power_report,
         "direction_control": steering_report,
         "braking": brake_report,
+        "runtime_reset": reset_report,
     }
     print("ARCADE_VEHICLE_PHYSICS_TEST=" + JSON.stringify(report))
     if failures.is_empty():
@@ -71,6 +75,12 @@ func _run_rx7_vehicle_test() -> Dictionary:
     if vehicle == null:
         return {"valid": false, "errors": ["VehicleFactory could not create RX-7."]}
     _test_root.add_child(vehicle)
+    var tuner = PhysicsTunerScript.new()
+    _test_root.add_child(tuner)
+    tuner.bind_vehicle(vehicle)
+    var tuner_created := tuner.get_node_or_null("PhysicsTunerRoot") != null
+    if not tuner_created:
+        errors.append("Physics Tuner interface did not initialize.")
     vehicle.physics_body.global_position = Vector3(0.0, 2.0, 0.0)
     for _frame in range(300):
         await physics_frame
@@ -116,6 +126,7 @@ func _run_rx7_vehicle_test() -> Dictionary:
         "braking_speed_kmh": braked_speed,
         "position_finite": _is_finite_vector(vehicle.physics_body.global_position),
     }
+    tuner.queue_free()
     vehicle.queue_free()
     await process_frame
     return report
@@ -198,3 +209,22 @@ func _run_braking_test() -> Dictionary:
 
 func _is_finite_vector(value: Vector3) -> bool:
     return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
+
+func _run_runtime_reset_test() -> Dictionary:
+    var errors: Array[String] = []
+    var vehicle := VehicleFactoryScript.create_vehicle(&"rx7_fd3s", false)
+    if vehicle == null:
+        return {"valid": false, "errors": ["Could not create RX-7 for runtime reset test."]}
+    var defaults := vehicle.get_default_runtime_tuning()
+    vehicle.apply_runtime_tuning({"rear_grip": 1.55, "drift_start_angle_deg": 15.0})
+    var changed := vehicle.get_runtime_tuning()
+    if is_equal_approx(float(changed["rear_grip"]), float(defaults["rear_grip"])):
+        errors.append("Runtime tuning did not apply the requested rear grip value.")
+    vehicle.reset_runtime_tuning()
+    var reset := vehicle.get_runtime_tuning()
+    if not is_equal_approx(float(reset["rear_grip"]), float(defaults["rear_grip"])):
+        errors.append("Runtime reset did not restore the default rear grip.")
+    if not is_equal_approx(float(reset["drift_start_angle_deg"]), float(defaults["drift_start_angle_deg"])):
+        errors.append("Runtime reset did not restore the drift onset angle.")
+    vehicle.free()
+    return {"valid": errors.is_empty(), "errors": errors, "rear_grip_after_reset": float(reset["rear_grip"]), "default_rear_grip": float(defaults["rear_grip"])}
