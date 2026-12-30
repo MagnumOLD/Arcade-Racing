@@ -30,7 +30,6 @@ var physics_body: RigidBody3D
 var _powertrain: VehiclePowertrain
 var _steering: VehicleSteering
 
-var _model_root: Node3D
 var _wheel_states: Array[Dictionary] = []
 var _suspension: VehicleSuspension = VehicleSuspension.new()
 var _body_dynamics: VehicleBodyDynamics = VehicleBodyDynamics.new()
@@ -75,12 +74,12 @@ func _ready() -> void:
     if model_scene != null:
         var instance := model_scene.instantiate()
         if instance is Node3D:
-            _model_root = instance as Node3D
-            _model_root.name = "VehicleModel"
-            _model_root.position = config.model_offset
-            _model_root.rotation.y = config.model_yaw_offset
-            physics_body.add_child(_model_root)
-            _setup_wheel_visuals()
+            var model_root := instance as Node3D
+            model_root.name = "VehicleModel"
+            model_root.position = config.model_offset
+            model_root.rotation.y = config.model_yaw_offset
+            physics_body.add_child(model_root)
+            wheel_visuals_found = VehicleWheelVisuals.setup_wheels(model_root, physics_body, config, _wheel_states, _suspension)
         else:
             push_error("Vehicle model root must inherit Node3D.")
     if _wheel_states.size() != 4:
@@ -90,7 +89,7 @@ func _ready() -> void:
                 pivot.queue_free()
         _wheel_states.clear()
         _suspension.reset()
-        _setup_fallback_wheels()
+        wheel_visuals_found = VehicleWheelVisuals.setup_fallback_wheels(physics_body, config, _wheel_states, _suspension)
 
     physics_body.reset_physics_interpolation()
 
@@ -318,159 +317,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "traction_control_scale": 1.0,
     }
     telemetry_updated.emit(telemetry)
-
-func _setup_wheel_visuals() -> void:
-    wheel_visuals_found = 0
-    _attach_rx7_wheel_components()
-    for wheel_name in config.wheel_names:
-        var wheel_node := _model_root.find_child(wheel_name, true, false) as Node3D
-        if wheel_node == null:
-            push_warning("Missing wheel pivot in model: " + wheel_name)
-            continue
-        var parent := wheel_node.get_parent()
-        var original_transform: Transform3D = wheel_node.transform
-        parent.remove_child(wheel_node)
-
-        var steer_pivot := Node3D.new()
-        steer_pivot.name = wheel_name + "_SteerPivot"
-        steer_pivot.position = original_transform.origin
-        parent.add_child(steer_pivot)
-
-        var spin_pivot := Node3D.new()
-        spin_pivot.name = wheel_name + "_SpinPivot"
-        steer_pivot.add_child(spin_pivot)
-
-        wheel_node.transform = Transform3D(original_transform.basis, Vector3.ZERO)
-        spin_pivot.add_child(wheel_node)
-        wheel_visuals_found += 1
-
-        _attach_rx7_brake_caliper(wheel_name, steer_pivot)
-
-        var anchor_local: Vector3 = physics_body.to_local(steer_pivot.global_position)
-        if config.vehicle_id == &"rx7_fd3s":
-            # The imported RX-7 tyres sit slightly too far outboard for the fender width.
-            anchor_local.x -= signf(anchor_local.x) * 0.025
-        var is_front: bool = config.front_wheel_names.has(wheel_name)
-        var is_driven: bool = config.driven_wheel_names.has(wheel_name)
-        _append_wheel_state(wheel_name, anchor_local, is_front, is_driven, steer_pivot, spin_pivot)
-
-
-func _attach_rx7_wheel_components() -> void:
-    if config.vehicle_id != &"rx7_fd3s" or _model_root == null:
-        return
-
-    # Wheel rims and brake rotors rotate with the hub. Brake calipers are
-    # attached separately to the steering pivot and must not spin.
-    var wheel_parts := {
-        "t01": ["Entity94", "Entity93", "Entity92", "Entity95"],
-        "t02": ["Entity100", "Entity99", "Entity98", "Entity101"],
-        "t03": ["Entity106", "Entity105", "Entity104", "Entity107"],
-        "t04": ["Entity112", "Entity111", "Entity110", "Entity113"],
-    }
-
-    for wheel_name in wheel_parts:
-        var wheel_root := _model_root.find_child(wheel_name, true, false) as Node3D
-        if wheel_root == null:
-            push_warning("RX-7 wheel assembly is missing its pivot: " + wheel_name)
-            continue
-        for part_name in wheel_parts[wheel_name]:
-            var part := _model_root.find_child(part_name, true, false) as Node3D
-            if part == null:
-                push_warning("RX-7 wheel assembly is missing mesh: " + part_name)
-                continue
-            if part == wheel_root or wheel_root.is_ancestor_of(part):
-                continue
-            part.reparent(wheel_root, true)
-
-
-func _attach_rx7_brake_caliper(wheel_name: String, steer_pivot: Node3D) -> void:
-    if config.vehicle_id != &"rx7_fd3s" or _model_root == null:
-        return
-
-    var caliper_names := {
-        "t01": "Entity96",
-        "t02": "Entity102",
-        "t03": "Entity108",
-        "t04": "Entity114",
-    }
-    var caliper_name: String = String(caliper_names.get(wheel_name, ""))
-    if caliper_name.is_empty():
-        return
-
-    var caliper := _model_root.find_child(caliper_name, true, false) as Node3D
-    if caliper == null:
-        push_warning("RX-7 brake caliper is missing: " + caliper_name)
-        return
-    if caliper.get_parent() != steer_pivot:
-        caliper.reparent(steer_pivot, true)
-
-
-func _setup_fallback_wheels() -> void:
-    var half_track: float = config.track_width_m * 0.5
-    var half_wheelbase: float = config.wheelbase_m * 0.5
-    var fallback := [
-        {"name": "FL", "anchor": Vector3(-half_track, -0.29, -half_wheelbase), "front": true, "driven": false},
-        {"name": "FR", "anchor": Vector3(half_track, -0.29, -half_wheelbase), "front": true, "driven": false},
-        {"name": "RL", "anchor": Vector3(-half_track, -0.29, half_wheelbase), "front": false, "driven": true},
-        {"name": "RR", "anchor": Vector3(half_track, -0.29, half_wheelbase), "front": false, "driven": true},
-    ]
-    for item in fallback:
-        var steer_pivot := Node3D.new()
-        steer_pivot.name = String(item["name"]) + "_SteerPivot"
-        physics_body.add_child(steer_pivot)
-        var spin_pivot := Node3D.new()
-        spin_pivot.name = String(item["name"]) + "_SpinPivot"
-        steer_pivot.add_child(spin_pivot)
-        _append_wheel_state(
-            String(item["name"]),
-            item["anchor"],
-            bool(item["front"]),
-            bool(item["driven"]),
-            steer_pivot,
-            spin_pivot
-        )
-
-
-func _append_wheel_state(
-    wheel_name: String,
-    anchor_local: Vector3,
-    is_front: bool,
-    is_driven: bool,
-    steer_pivot: Node3D,
-    spin_pivot: Node3D
-) -> void:
-    _wheel_states.append({
-        "name": wheel_name,
-        "anchor_local": anchor_local,
-        "is_front": is_front,
-        "is_driven": is_driven,
-        "steer_pivot": steer_pivot,
-        "spin_pivot": spin_pivot,
-        "omega": 0.0,
-        "spin_angle": 0.0,
-        "contact": false,
-        "normal_load": 0.0,
-        "road_height_m": 0.0,
-        "compression": 0.0,
-        "raw_compression": 0.0,
-        "previous_raw_compression": 0.0,
-        "suspension_compression_velocity": 0.0,
-        "suspension_velocity_initialized": false,
-        "suspension_force": 0.0,
-        "long_slip": 0.0,
-        "slip_angle": 0.0,
-        "contact_point": Vector3.ZERO,
-        "contact_normal": Vector3.UP,
-        "visual_center_world": physics_body.to_global(anchor_local),
-        "contact_offset": Vector3.ZERO,
-        "wheel_forward": Vector3.FORWARD,
-        "wheel_right": Vector3.RIGHT,
-        "longitudinal_speed": 0.0,
-        "lateral_speed": 0.0,
-    })
-    _suspension.add_wheel_query(physics_body, config)
-
-
 
 func get_telemetry() -> Dictionary:
     return telemetry.duplicate(true)
