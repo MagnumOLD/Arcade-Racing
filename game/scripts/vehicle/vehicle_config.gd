@@ -59,6 +59,7 @@ enum SuspensionMode { ARCADE_RIDE_HEIGHT, SPRING_DAMPER }
 
 @export_group("Steering and Brakes")
 @export var max_steer_angle_rad: float = 0.55
+@export var steering_rate_deg_s: float = 120.0
 @export var high_speed_steer_factor: float = 0.38
 @export_range(0.4, 0.8, 0.01) var front_brake_bias: float = 0.58
 @export var max_brake_torque_nm: float = 4200.0
