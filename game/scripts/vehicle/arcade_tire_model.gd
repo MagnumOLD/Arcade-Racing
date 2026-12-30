@@ -33,6 +33,12 @@ static func evaluate(
     var longitudinal_force_limit := maxf(normal_load * friction, 1.0)
     var peak_lateral_force_limit := maxf(normal_load * peak_friction * grip_multiplier, 1.0)
     var sliding_lateral_force_limit := maxf(normal_load * sliding_friction * grip_multiplier, 1.0)
+    var high_slip_lateral_force_limit := sliding_lateral_force_limit * 0.9
+    var lateral_force_limit := lerpf(
+        peak_lateral_force_limit,
+        high_slip_lateral_force_limit,
+        slip_progress
+    )
 
     var longitudinal_slip_speed := wheel_omega * wheel_radius - longitudinal_speed
     var longitudinal_slip_ratio := longitudinal_slip_speed / maxf(absf(longitudinal_speed), 2.0)
@@ -46,22 +52,11 @@ static func evaluate(
             0.0,
             1.0
         )
-    elif slip_angle_abs < effective_slide_angle:
-        lateral_force_magnitude = lerpf(
-            peak_lateral_force_limit,
-            sliding_lateral_force_limit,
-            slip_progress
-        )
     else:
-        lateral_force_magnitude = sliding_lateral_force_limit * 0.9
+        lateral_force_magnitude = lateral_force_limit
 
     var lateral_force := -signf(lateral_speed) * lateral_force_magnitude
 
-    var lateral_force_limit := lerpf(
-        peak_lateral_force_limit,
-        sliding_lateral_force_limit,
-        slip_progress
-    )
     var longitudinal_usage := longitudinal_force / longitudinal_force_limit
     var lateral_usage := lateral_force / maxf(lateral_force_limit, 1.0)
     var combined_usage := sqrt(longitudinal_usage * longitudinal_usage + lateral_usage * lateral_usage)
