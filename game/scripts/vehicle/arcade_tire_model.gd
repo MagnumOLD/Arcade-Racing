@@ -12,16 +12,13 @@ static func evaluate(
     sliding_friction: float,
     peak_slip_angle: float,
     slide_slip_angle: float,
-    is_front: bool,
-    handbrake: float,
-    drift_state: float,
     axle_grip_multiplier: float,
     world_grip_multiplier: float,
     high_slip_lateral_grip_ratio: float
 ) -> Dictionary:
     var slip_angle := atan2(lateral_speed, maxf(absf(longitudinal_speed), 1.0))
     var slip_angle_abs := absf(slip_angle)
-    var effective_slide_angle := minf(slide_slip_angle, deg_to_rad(25.0))
+    var effective_slide_angle := maxf(slide_slip_angle, peak_slip_angle + deg_to_rad(0.5))
     var slip_progress := clampf(
         (slip_angle_abs - peak_slip_angle) / maxf(effective_slide_angle - peak_slip_angle, 0.01),
         0.0,
@@ -59,7 +56,7 @@ static func evaluate(
     var lateral_force := -signf(lateral_speed) * lateral_force_magnitude
 
     var longitudinal_usage := longitudinal_force / longitudinal_force_limit
-    var lateral_usage := lateral_force / maxf(lateral_force_limit, 1.0)
+    var lateral_usage := lateral_force / longitudinal_force_limit
     var combined_usage := sqrt(longitudinal_usage * longitudinal_usage + lateral_usage * lateral_usage)
     if combined_usage > 1.0:
         var scale := 1.0 / combined_usage
@@ -72,4 +69,5 @@ static func evaluate(
         "slip_angle": slip_angle,
         "long_slip_ratio": longitudinal_slip_ratio,
         "friction": friction,
+        "grip_usage": minf(combined_usage, 1.0),
     }
