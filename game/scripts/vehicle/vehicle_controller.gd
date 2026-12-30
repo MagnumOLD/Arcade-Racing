@@ -14,7 +14,6 @@ const VehiclePlayerInput = preload("res://game/scripts/vehicle/vehicle_player_in
 const VehicleWheelVisuals = preload("res://game/scripts/vehicle/vehicle_wheel_visuals.gd")
 const VehicleBodySetup = preload("res://game/scripts/vehicle/vehicle_body_setup.gd")
 const VehicleDifferential = preload("res://game/scripts/vehicle/vehicle_differential.gd")
-const VehiclePhysicsBodyScript = preload("res://game/scripts/vehicle/vehicle_physics_body.gd")
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
 @export var input_enabled: bool = true
@@ -26,7 +25,7 @@ var speed_mps: float = 0.0
 var body_slip_angle: float = 0.0
 var yaw_rate: float = 0.0
 var telemetry: Dictionary = {}
-var physics_body: RigidBody3D
+var physics_body: VehiclePhysicsBody
 var _powertrain: VehiclePowertrain
 var _steering: VehicleSteering
 
@@ -49,10 +48,9 @@ func _ready() -> void:
         set_physics_process(false)
         return
 
-    var body := RigidBody3D.new()
+    var body := VehiclePhysicsBody.new()
     body.name = "PhysicsBody"
-    body.set_script(VehiclePhysicsBodyScript)
-    body.set("controller", self)
+    body.controller = self
     physics_body = body
     add_child(physics_body)
 
@@ -153,11 +151,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     var brake_input := 0.0 if is_reversing else brake_command
 
     var average_driven_omega := _suspension.update(state, physics_body, config, _wheel_states, steer_angle)
-    var driven_wheel_count := 0
-    for wheel_state in _wheel_states:
-        if bool(wheel_state["is_driven"]):
-            driven_wheel_count += 1
-
     var total_drive_torque := _powertrain.update(
         config,
         dt,
