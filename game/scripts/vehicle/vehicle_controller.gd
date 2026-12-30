@@ -155,7 +155,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         config,
         dt,
         average_driven_omega,
-        speed_mps,
+        state.linear_velocity.length(),
         throttle_input,
         is_reversing
     )
