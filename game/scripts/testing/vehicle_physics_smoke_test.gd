@@ -224,8 +224,8 @@ func _run_airborne_test() -> Dictionary:
     var vehicle := VehicleFactoryScript.create_vehicle(&"rx7_fd3s", false)
     if vehicle == null:
         return {"valid": false, "errors": ["Could not create RX-7 for airborne test."]}
-    vehicle.position = Vector3(0.0, 35.0, 0.0)
     _test_root.add_child(vehicle)
+    vehicle.physics_body.global_position = Vector3(0.0, 35.0, 0.0)
 
     for _frame in range(90):
         await physics_frame
