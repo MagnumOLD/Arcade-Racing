@@ -2,7 +2,7 @@ name: Godot validation and Windows build
 
 on:
   push:
-    branches: [main, 'архитектура']
+    branches: [main, 'архитектура', 'новая-физика']
   pull_request:
   workflow_dispatch:
 
