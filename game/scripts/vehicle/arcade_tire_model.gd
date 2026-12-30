@@ -71,7 +71,8 @@ static func evaluate(
     var longitudinal_usage := longitudinal_force / longitudinal_force_limit
     if not is_front:
         longitudinal_usage *= lerpf(1.0, 0.65, drift_amount)
-    var lateral_usage := lateral_force / maxf(sliding_lateral_force_limit if slip_angle_abs >= slide_slip_angle else peak_lateral_force_limit, 1.0)
+    var lateral_force_limit := lerpf(peak_lateral_force_limit, sliding_lateral_force_limit, slip_blend)
+    var lateral_usage := lateral_force / maxf(lateral_force_limit, 1.0)
     var combined_usage := sqrt(longitudinal_usage * longitudinal_usage + lateral_usage * lateral_usage)
     if combined_usage > 1.0:
         var scale := 1.0 / combined_usage
