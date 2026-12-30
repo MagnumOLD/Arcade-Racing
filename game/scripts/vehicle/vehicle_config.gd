@@ -96,6 +96,7 @@ enum SuspensionMode { ARCADE_RIDE_HEIGHT, SPRING_DAMPER }
 @export_flags_3d_physics var wheel_query_collision_mask: int = 1
 
 @export_group("Arcade Drift Behaviour")
+@export var wheel_spin_inertia_kg_m2: float = 1.2
 @export var suspension_force_limit_multiplier: float = 2.2
 @export var front_grip: float = 1.28
 @export var rear_grip: float = 1.18

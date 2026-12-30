@@ -141,6 +141,7 @@ func _build_interface() -> void:
     _add_parameter(content, "Скорость полного ограничения руля", "steering_speed_reference_mps", 20.0, 120.0, 1.0, values.steering_speed_reference_mps, "м/с")
 
     _add_section_title(content, "ТЯГА И ПЕРЕДАЧИ")
+    _add_parameter(content, "Инерция вращения колёс", "wheel_spin_inertia_kg_m2", 0.2, 5.0, 0.05, values.wheel_spin_inertia_kg_m2, "кг·м²")
     _add_parameter(content, "Множитель момента", "engine_torque_multiplier", 0.5, 2.5, 0.01, values.engine_torque_multiplier, "×")
     _add_parameter(content, "Обороты холостого хода", "idle_rpm", 500.0, 2000.0, 50.0, values.idle_rpm, "об/мин")
     _add_parameter(content, "Предельные обороты", "redline_rpm", 3000.0, 15000.0, 100.0, values.redline_rpm, "об/мин")

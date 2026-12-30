@@ -135,6 +135,7 @@ func _build_runtime_tuning(source: VehicleConfig) -> Dictionary:
         "collision_size_x_m": source.collision_size.x,
         "collision_size_y_m": source.collision_size.y,
         "collision_size_z_m": source.collision_size.z,
+        "wheel_spin_inertia_kg_m2": source.wheel_spin_inertia_kg_m2,
         "suspension_rest_length_m": source.suspension_rest_length,
         "suspension_compression_travel_m": source.suspension_compression_travel_m,
         "suspension_rebound_travel_m": source.suspension_rebound_travel_m,
@@ -204,6 +205,7 @@ func apply_runtime_tuning(values: Dictionary) -> void:
             "collision_size_x_m": config.collision_size.x = clampf(value, 0.5, 3.0)
             "collision_size_y_m": config.collision_size.y = clampf(value, 0.2, 2.0)
             "collision_size_z_m": config.collision_size.z = clampf(value, 1.0, 6.0)
+            "wheel_spin_inertia_kg_m2": config.wheel_spin_inertia_kg_m2 = clampf(value, 0.2, 5.0)
             "suspension_rest_length_m": config.suspension_rest_length = clampf(value, 0.2, 0.6)
             "suspension_compression_travel_m": config.suspension_compression_travel_m = clampf(value, 0.04, 0.25)
             "suspension_rebound_travel_m": config.suspension_rebound_travel_m = clampf(value, 0.03, 0.2)

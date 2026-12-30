@@ -33,6 +33,7 @@ collision_offset = Vector3(0, 0, 0)
 linear_damp = 0.02
 angular_damp = 0.32
 wheel_radius = 0.31
+wheel_spin_inertia_kg_m2 = 1.2
 wheelbase_m = 2.425
 track_width_m = 1.45
 suspension_rest_length = 0.34

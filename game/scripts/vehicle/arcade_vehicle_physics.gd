@@ -87,7 +87,7 @@ func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleCon
         var brake_torque := Braking.wheel_brake_torque(config, wheel, service_brake_input, handbrake_input)
         var tyre_reaction := longitudinal_force * config.wheel_radius
         var net_torque := drive_torque - brake_torque - tyre_reaction
-        var next_omega := clampf(omega + net_torque / maxf(config.wheel_inertia_kg_m2, 0.1) * dt, -260.0, 260.0)
+        var next_omega := clampf(omega + net_torque / maxf(config.wheel_spin_inertia_kg_m2, 0.1) * dt, -260.0, 260.0)
         var brake_reference := omega if absf(omega) > 0.2 else float(wheel.get("longitudinal_speed", 0.0))
         if brake_torque * brake_reference > 0.0 and next_omega * brake_reference < 0.0:
             next_omega = 0.0
