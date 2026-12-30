@@ -21,7 +21,7 @@ func _run_test() -> void:
     _test_root.add_child(_create_test_ground())
 
     var failures: Array[String] = []
-    var rx7_report := await _run_vehicle_smoke(&"rx7_fd3s")
+    var rx7_report := await _run_rx7_smoke()
     var uneven_report := await _run_independent_wheel_height_test()
     var airborne_report := await _run_airborne_test()
     var tire_report := _run_tire_model_test()
@@ -158,11 +158,11 @@ func _create_test_ground() -> StaticBody3D:
     return ground
 
 
-func _run_vehicle_smoke(vehicle_id: StringName) -> Dictionary:
+func _run_rx7_smoke() -> Dictionary:
     var errors: Array[String] = []
-    var vehicle := VehicleFactoryScript.create_vehicle(vehicle_id, false)
+    var vehicle := VehicleFactoryScript.create_vehicle(&"rx7_fd3s", false)
     if vehicle == null:
-        return {"valid": false, "errors": ["VehicleFactory could not create " + String(vehicle_id)]}
+        return {"valid": false, "errors": ["VehicleFactory could not create RX-7."]}
     _test_root.add_child(vehicle)
     vehicle.physics_body.global_position = Vector3(0.0, 2.0, 0.0)
 
@@ -173,7 +173,6 @@ func _run_vehicle_smoke(vehicle_id: StringName) -> Dictionary:
     var settled_y := vehicle.physics_body.global_position.y
     var contacts := int(settled.get("wheel_contacts", 0))
     var visuals := int(settled.get("wheel_visuals_found", 0))
-    var height_error := absf(settled_y - vehicle.config.ride_height_m)
     var wheel_loads: Array = settled.get("wheel_loads", [])
     var wheel_details: Array = settled.get("wheel_contact_details", [])
     var max_static_compression := 0.0
@@ -187,13 +186,10 @@ func _run_vehicle_smoke(vehicle_id: StringName) -> Dictionary:
         errors.append("Expected four independent wheel contacts, got %d." % contacts)
     if visuals != 4:
         errors.append("Expected four wheel visuals, got %d." % visuals)
-    if vehicle_id == &"rx7_fd3s":
-        if max_static_spring_force < 100.0:
-            errors.append("RX-7 suspension springs did not support the chassis.")
-        if max_static_compression <= 0.0 or max_static_compression >= vehicle.config.suspension_compression_travel_m:
-            errors.append("RX-7 static spring compression is outside the normal travel range.")
-    elif height_error > 0.08:
-        errors.append("Challenger did not settle at configured ride height; error %.3f m." % height_error)
+    if max_static_spring_force < 100.0:
+        errors.append("RX-7 suspension springs did not support the chassis.")
+    if max_static_compression <= 0.0 or max_static_compression >= vehicle.config.suspension_compression_travel_m:
+        errors.append("RX-7 static spring compression is outside the normal travel range.")
     if wheel_loads.size() != 4:
         errors.append("Four wheel load samples were not reported.")
     else:
@@ -226,7 +222,6 @@ func _run_vehicle_smoke(vehicle_id: StringName) -> Dictionary:
         "wheel_visuals_found": visuals,
         "settled_y": settled_y,
         "configured_ride_height_m": vehicle.config.ride_height_m,
-        "ride_height_error_m": height_error,
         "max_static_compression_m": max_static_compression,
         "max_static_spring_force_n": max_static_spring_force,
         "wheel_loads_n": wheel_loads,
