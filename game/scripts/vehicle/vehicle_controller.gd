@@ -11,6 +11,7 @@ const VehicleWheelDynamics = preload("res://game/scripts/vehicle/vehicle_wheel_d
 const VehiclePlayerInput = preload("res://game/scripts/vehicle/vehicle_player_input.gd")
 const VehicleWheelVisuals = preload("res://game/scripts/vehicle/vehicle_wheel_visuals.gd")
 const VehicleBodySetup = preload("res://game/scripts/vehicle/vehicle_body_setup.gd")
+const VehicleDifferential = preload("res://game/scripts/vehicle/vehicle_differential.gd")
 const SUSPENSION_QUERY_MARGIN_M: float = 0.15
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
@@ -413,7 +414,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             omega,
             float(wheel["longitudinal_speed"])
         )
-        var wheel_drive_torque := total_drive_torque / maxf(float(driven_wheel_count), 1.0) if is_driven else 0.0
+        var wheel_drive_torque := VehicleDifferential.distribute_torque(total_drive_torque, is_driven, driven_wheel_count)
         omega = VehicleWheelDynamics.integrate_angular_velocity(
             omega,
             wheel_drive_torque,
