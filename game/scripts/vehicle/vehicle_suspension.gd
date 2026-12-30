@@ -48,7 +48,7 @@ func update(
     # no spring, damper, travel-stop or anti-roll forces are calculated.
     for index in range(4):
         var wheel: Dictionary = wheel_states[index]
-        if config.vehicle_id == &"rx7_fd3s":
+        if config.suspension_mode == VehicleConfig.SuspensionMode.SPRING_DAMPER:
             var rx7_anchor_local: Vector3 = wheel["anchor_local"]
             var rx7_mount_local := rx7_anchor_local + Vector3.UP * config.suspension_rest_length
             var rx7_mount_world: Vector3 = state.transform * rx7_mount_local
