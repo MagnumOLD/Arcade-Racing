@@ -7,9 +7,7 @@ const ArcadeTireModel = preload("res://game/scripts/vehicle/arcade_tire_model.gd
 static func evaluate(
     wheel: Dictionary,
     config: VehicleConfig,
-    axle_grip_multiplier: float,
-    handbrake_input: float,
-    drift_state: float
+    axle_grip_multiplier: float
 ) -> Dictionary:
     var surface_friction := 1.0
     var collider := wheel.get("collider") as Node
@@ -22,6 +20,7 @@ static func evaluate(
         "lateral_force": 0.0,
         "long_slip_ratio": 0.0,
         "slip_angle": 0.0,
+        "grip_usage": 0.0,
     }
     var normal_load := float(wheel["normal_load"])
     if not bool(wheel["contact"]) or normal_load <= 1.0:
@@ -39,9 +38,6 @@ static func evaluate(
         config.tire_sliding_friction,
         config.tire_peak_slip_angle_rad,
         config.tire_slide_angle_rad,
-        bool(wheel["is_front"]),
-        handbrake_input,
-        drift_state,
         axle_grip_multiplier,
         PhysicsRuntimeConfig.surface_grip_multiplier,
         config.tire_high_slip_lateral_grip_ratio
@@ -50,4 +46,5 @@ static func evaluate(
     result["lateral_force"] = float(tyre["lateral_force"])
     result["long_slip_ratio"] = float(tyre["long_slip_ratio"])
     result["slip_angle"] = float(tyre["slip_angle"])
+    result["grip_usage"] = float(tyre["grip_usage"])
     return result
