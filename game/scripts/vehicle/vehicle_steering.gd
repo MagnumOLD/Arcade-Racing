@@ -6,11 +6,11 @@ var current_angle_rad: float = 0.0
 
 func update(
     steering_input: float,
-    forward_speed_mps: float,
+    vehicle_speed_mps: float,
     config: VehicleConfig,
     delta: float
 ) -> float:
-    var speed_factor := clampf(absf(forward_speed_mps) / 75.0, 0.0, 1.0)
+    var speed_factor := clampf(absf(vehicle_speed_mps) / 75.0, 0.0, 1.0)
     var steer_limit := lerpf(
         config.max_steer_angle_rad,
         config.max_steer_angle_rad * config.high_speed_steer_factor,
