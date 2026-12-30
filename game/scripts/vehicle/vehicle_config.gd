@@ -43,6 +43,10 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var tire_high_slip_lateral_grip_ratio: float = 0.90
 @export var tire_peak_slip_angle_rad: float = 0.14
 @export var tire_slide_angle_rad: float = 0.55
+@export_range(0.5, 1.8, 0.01) var front_tire_grip_multiplier: float = 1.0
+@export_range(0.5, 1.8, 0.01) var rear_tire_grip_multiplier: float = 1.0
+
+@export_group("Wheel Dynamics")
 @export var wheel_inertia_kg_m2: float = 1.25
 
 @export_group("Steering and Brakes")
