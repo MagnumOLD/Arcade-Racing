@@ -18,6 +18,7 @@ const SUSPENSION_QUERY_MARGIN_M: float = 0.15
 
 var engine_rpm: float = 900.0
 var current_gear: int = 1
+var is_reversing: bool = false
 var _drift_state: float = 0.0
 var speed_mps: float = 0.0
 var body_slip_angle: float = 0.0
