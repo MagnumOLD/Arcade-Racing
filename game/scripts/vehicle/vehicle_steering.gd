@@ -20,6 +20,6 @@ func update(
     current_angle_rad = move_toward(
         current_angle_rad,
         target_angle,
-        deg_to_rad(120.0) * delta
+        deg_to_rad(config.steering_rate_deg_s) * delta
     )
     return current_angle_rad
