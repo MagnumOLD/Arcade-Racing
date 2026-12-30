@@ -12,6 +12,20 @@ wheel_names = PackedStringArray("t03", "t01", "t04", "t02")
 front_wheel_names = PackedStringArray("t03", "t01")
 driven_wheel_names = PackedStringArray("t04", "t02")
 wheel_spin_axis = Vector3(1, 0, 0)
+wheel_anchor_inset_m = 0.025
+wheel_rotating_part_names = {
+"t01": PackedStringArray("Entity94", "Entity93", "Entity92", "Entity95"),
+"t02": PackedStringArray("Entity100", "Entity99", "Entity98", "Entity101"),
+"t03": PackedString("Entity106", "Entity105", "Entity104", "Entity107"),
+"t04": PackedStringArray("Entity112", "Entity111", "Entity110", "Entity113")
+}
+brake_caliper_names = {
+"t01": "Entity96",
+"t02": "Entity102",
+"t03": "Entity108",
+"t04": "Entity114"
+}
+suspension_mode = 1
 mass_kg = 1260.0
 center_of_mass_offset = Vector3(0, -0.12, 0)
 collision_size = Vector3(1.72, 0.58, 4.0)
