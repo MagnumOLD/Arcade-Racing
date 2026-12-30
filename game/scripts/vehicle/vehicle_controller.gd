@@ -6,6 +6,8 @@ signal telemetry_updated(data: Dictionary)
 const ArcadeTireModel = preload("res://game/scripts/vehicle/arcade_tire_model.gd")
 const VehicleAerodynamics = preload("res://game/scripts/vehicle/vehicle_aerodynamics.gd")
 const VehicleSteering = preload("res://game/scripts/vehicle/vehicle_steering.gd")
+const VehicleBrakeSystem = preload("res://game/scripts/vehicle/vehicle_brake_system.gd")
+const VehicleWheelDynamics = preload("res://game/scripts/vehicle/vehicle_wheel_dynamics.gd")
 const SUSPENSION_QUERY_MARGIN_M: float = 0.15
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
@@ -414,20 +416,26 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             var tire_force := tire_forward * longitudinal_force + tire_right * lateral_force
             state.apply_force(tire_force, tire_offset)
 
-        var axle_brake_share := config.front_brake_bias if is_front else (1.0 - config.front_brake_bias)
-        var service_brake_torque := brake_input * config.max_brake_torque_nm * axle_brake_share * 0.5
-        var parking_brake_torque := handbrake_input * config.handbrake_torque_nm * 0.5 if not is_front else 0.0
-        var brake_direction := signf(omega)
-        if absf(omega) < 0.2:
-            brake_direction = signf(float(wheel["longitudinal_speed"]))
-        var brake_torque := brake_direction * (service_brake_torque + parking_brake_torque)
+        var wheel_brake_torque := VehicleBrakeSystem.calculate_wheel_brake_torque(
+            config,
+            is_front,
+            brake_input,
+            handbrake_input,
+            omega,
+            float(wheel["longitudinal_speed"])
+        )
         var wheel_drive_torque := total_drive_torque / maxf(float(driven_wheel_count), 1.0) if is_driven else 0.0
-        var tyre_reaction_torque := longitudinal_force * config.wheel_radius
-        var net_wheel_torque := wheel_drive_torque - brake_torque - tyre_reaction_torque
-        var angular_acceleration := net_wheel_torque / maxf(config.wheel_inertia_kg_m2, 0.05)
-        omega = clampf(omega + angular_acceleration * dt, -260.0, 260.0)
-        if absf(omega) < 0.25 and absf(float(wheel["longitudinal_speed"])) < 0.5 and brake_input > 0.1:
-            omega = 0.0
+        omega = VehicleWheelDynamics.integrate_angular_velocity(
+            omega,
+            wheel_drive_torque,
+            wheel_brake_torque,
+            longitudinal_force,
+            config.wheel_radius,
+            config.wheel_inertia_kg_m2,
+            float(wheel["longitudinal_speed"]),
+            brake_input,
+            dt
+        )
 
         wheel["omega"] = omega
         wheel["long_slip"] = long_slip
