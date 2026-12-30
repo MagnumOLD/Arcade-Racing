@@ -1,6 +1,8 @@
 extends SceneTree
 
 const VehicleFactoryScript = preload("res://game/scripts/vehicle/vehicle_factory.gd")
+const ArcadeTireModel = preload("res://game/scripts/vehicle/arcade_tire_model.gd")
+const VehicleWheelDynamics = preload("res://game/scripts/vehicle/vehicle_wheel_dynamics.gd")
 
 var _test_root: Node3D
 
@@ -20,6 +22,8 @@ func _run_test() -> void:
     var challenger_report := await _run_vehicle_smoke(&"challenger_concept")
     var uneven_report := await _run_independent_wheel_height_test()
     var airborne_report := await _run_airborne_test()
+    var tire_report := _run_tire_model_test()
+    var brake_rotation_report := _run_brake_rotation_test()
 
     _test_root.queue_free()
     await process_frame
@@ -32,12 +36,18 @@ func _run_test() -> void:
         failures.append("Independent wheel road-height test failed: " + str(uneven_report.get("errors", [])))
     if not bool(airborne_report.get("valid", false)):
         failures.append("Airborne wheel-contact test failed: " + str(airborne_report.get("errors", [])))
+    if not bool(tire_report.get("valid", false)):
+        failures.append("Arcade tyre combined-grip test failed: " + str(tire_report.get("errors", [])))
+    if not bool(brake_rotation_report.get("valid", false)):
+        failures.append("Wheel braking rotation test failed: " + str(brake_rotation_report.get("errors", [])))
 
     var report := {
         "rx7": rx7_report,
         "challenger": challenger_report,
         "independent_wheel_heights": uneven_report,
         "airborne": airborne_report,
+        "tire_model": tire_report,
+        "brake_rotation": brake_rotation_report,
     }
     print("VEHICLE_PHYSICS_SMOKE_TEST=" + JSON.stringify(report))
 
@@ -49,6 +59,70 @@ func _run_test() -> void:
         print("VEHICLE_PHYSICS_SMOKE_TEST_PASS")
         quit(0)
 
+
+
+func _run_tire_model_test() -> Dictionary:
+    var errors: Array[String] = []
+    var target_angle := deg_to_rad(30.0)
+    var longitudinal_speed := 20.0
+    var tyre := ArcadeTireModel.evaluate(
+        longitudinal_speed,
+        tan(target_angle) * longitudinal_speed,
+        (longitudinal_speed + 3.0) / 0.31,
+        0.31,
+        3000.0,
+        1260.0,
+        1.0,
+        1.28,
+        1.05,
+        deg_to_rad(8.0),
+        deg_to_rad(31.5),
+        1.0,
+        1.0,
+        0.90
+    )
+    var measured_angle := float(tyre.get("slip_angle", 0.0))
+    var longitudinal_force := float(tyre.get("longitudinal_force", 0.0))
+    var lateral_force := float(tyre.get("lateral_force", 0.0))
+    var grip_usage := float(tyre.get("grip_usage", -1.0))
+    if absf(measured_angle - target_angle) > 0.001:
+        errors.append("Tyre model did not preserve the requested 30-degree slip angle.")
+    if not is_finite(longitudinal_force) or not is_finite(lateral_force):
+        errors.append("Tyre forces became non-finite.")
+    if longitudinal_force <= 0.0 or absf(lateral_force) <= 0.0:
+        errors.append("Combined tyre model did not retain both drive and lateral force.")
+    if grip_usage < 0.0 or grip_usage > 1.001:
+        errors.append("Combined tyre grip usage is outside the friction limit.")
+    return {
+        "valid": errors.is_empty(),
+        "errors": errors,
+        "slip_angle_deg": rad_to_deg(measured_angle),
+        "longitudinal_force_n": longitudinal_force,
+        "lateral_force_n": lateral_force,
+        "grip_usage": grip_usage,
+    }
+
+
+func _run_brake_rotation_test() -> Dictionary:
+    var errors: Array[String] = []
+    var next_omega := VehicleWheelDynamics.integrate_angular_velocity(
+        1.0,
+        0.0,
+        3000.0,
+        0.0,
+        0.31,
+        1.2,
+        20.0,
+        1.0,
+        1.0 / 60.0
+    )
+    if next_omega < 0.0:
+        errors.append("Braking reversed the wheel rotation instead of stopping it.")
+    return {
+        "valid": errors.is_empty(),
+        "errors": errors,
+        "wheel_omega_after_braking_rad_s": next_omega,
+    }
 
 func _create_test_ground() -> StaticBody3D:
     var ground := StaticBody3D.new()
