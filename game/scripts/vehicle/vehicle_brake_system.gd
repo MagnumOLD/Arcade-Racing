@@ -16,4 +16,6 @@ static func calculate_wheel_brake_torque(
     var brake_direction := signf(wheel_omega)
     if absf(wheel_omega) < 0.2:
         brake_direction = signf(longitudinal_speed)
+    if is_zero_approx(brake_direction):
+        brake_direction = 1.0
     return brake_direction * (service_brake_torque + parking_brake_torque)
