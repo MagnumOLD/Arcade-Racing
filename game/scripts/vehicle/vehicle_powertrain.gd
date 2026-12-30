@@ -43,9 +43,25 @@ func update(
             current_gear -= 1
             _shift_timer = config.shift_time_s
 
-    var engine_torque: float = config.torque_at_rpm(engine_rpm) * throttle_input * config.engine_torque_multiplier
+    var engine_torque: float = _torque_at_rpm(config, engine_rpm) * throttle_input * config.engine_torque_multiplier
     if throttle_input < 0.05 and absf(average_driven_omega) > 1.0:
         engine_torque -= signf(average_driven_omega) * config.engine_braking_nm
     var shift_factor: float = 0.15 if _shift_timer > 0.0 else 1.0
     ratio = -config.reverse_gear_ratio if reverse_active else config.gear_ratios[clampi(current_gear - 1, 0, config.gear_ratios.size() - 1)]
     return engine_torque * ratio * config.final_drive_ratio * config.drivetrain_efficiency * shift_factor
+
+
+func _torque_at_rpm(config: VehicleConfig, rpm: float) -> float:
+    if config.torque_rpm_points.is_empty() or config.torque_nm_points.is_empty():
+        return 0.0
+    var count: int = mini(config.torque_rpm_points.size(), config.torque_nm_points.size())
+    if count == 1:
+        return config.torque_nm_points[0]
+    var sample_rpm: float = clampf(rpm, config.torque_rpm_points[0], config.torque_rpm_points[count - 1])
+    for index in range(count - 1):
+        var low_rpm: float = config.torque_rpm_points[index]
+        var high_rpm: float = config.torque_rpm_points[index + 1]
+        if sample_rpm <= high_rpm:
+            var blend: float = inverse_lerp(low_rpm, high_rpm, sample_rpm)
+            return lerpf(config.torque_nm_points[index], config.torque_nm_points[index + 1], blend)
+    return config.torque_nm_points[count - 1]
