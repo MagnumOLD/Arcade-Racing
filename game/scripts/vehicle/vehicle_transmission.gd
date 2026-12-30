@@ -40,4 +40,4 @@ func update_shift_state(config: VehicleConfig, delta: float, engine_rpm: float, 
         elif engine_rpm <= config.shift_down_rpm and current_gear > 1:
             current_gear -= 1
             _shift_timer = config.shift_time_s
-    return 0.15 if _shift_timer > 0.0 else 1.0
+    return 0.65 if _shift_timer > 0.0 else 1.0
