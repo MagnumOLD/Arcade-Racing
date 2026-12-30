@@ -168,7 +168,7 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
     var hud := race.get_node_or_null("RaceHUD") as CanvasLayer
     var track := race.get_node_or_null(expected_track_node_name)
     var audio_player := race.get_node_or_null(
-        String(vehicle_id) + "/VehicleAudio/ProceduralVehicleAudio"
+        String(vehicle_id) + "/PhysicsBody/VehicleAudio/ProceduralVehicleAudio"
     ) as AudioStreamPlayer3D
 
     race.call("_pause_race")
@@ -189,22 +189,22 @@ func _run_vehicle_case(vehicle_id: StringName, label: String) -> Dictionary:
     var settled := vehicle.get_telemetry() if vehicle != null else {}
     var start_marker := track.get_node_or_null("Route_Markers/RaceStart") as Marker3D if track != null else null
     var settled_velocity: Vector3 = settled.get("linear_velocity", Vector3.ZERO)
-    var spawn_height_error := absf(vehicle.global_position.y - start_marker.global_position.y) if vehicle != null and start_marker != null else INF
+    var spawn_height_error := absf(vehicle.physics_body.global_position.y - start_marker.global_position.y) if vehicle != null and start_marker != null else INF
     var settled_vertical_speed := absf(settled_velocity.y)
     if vehicle != null:
         vehicle.set_controls(0.4, 0.0, 0.0, 0.0)
     for _frame in range(360):
         await get_tree().physics_frame
     var driving := vehicle.get_telemetry() if vehicle != null else {}
-    var camera_distance_m := camera.global_position.distance_to(vehicle.global_position) if camera != null and vehicle != null else INF
+    var camera_distance_m := camera.global_position.distance_to(vehicle.physics_body.global_position) if camera != null and vehicle != null else INF
 
     var finish_marker := track.get_node_or_null("Route_Markers/RaceFinish") as Marker3D if track != null else null
     if vehicle != null and finish_marker != null:
         vehicle.input_enabled = true
-        vehicle.linear_velocity = Vector3.ZERO
-        vehicle.angular_velocity = Vector3.ZERO
-        vehicle.global_position = finish_marker.global_position
-        vehicle.reset_physics_interpolation()
+        vehicle.physics_body.linear_velocity = Vector3.ZERO
+        vehicle.physics_body.angular_velocity = Vector3.ZERO
+        vehicle.physics_body.global_position = finish_marker.global_position
+        vehicle.physics_body.reset_physics_interpolation()
         for _frame in range(4):
             await get_tree().physics_frame
     var finish_reached := bool(race.call("is_race_finished"))
