@@ -235,7 +235,7 @@ func _test_vehicle_physical_collision(
     if absf(prop.gravity_scale) < 0.001:
         var contacts: Array[String] = []
         for colliding_body in physics_body.get_colliding_bodies():
-            contacts.append(physics_body.name)
+            contacts.append(colliding_body.name)
         _failures.append(
             "Actual vehicle did not wake dynamic prop " + prop.name
             + "; vehicle_velocity=" + str(physics_body.linear_velocity)
