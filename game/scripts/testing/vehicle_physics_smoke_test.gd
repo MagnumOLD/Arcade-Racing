@@ -3,6 +3,7 @@ extends SceneTree
 const VehicleFactoryScript = preload("res://game/scripts/vehicle/vehicle_factory.gd")
 const ArcadeTireModel = preload("res://game/scripts/vehicle/arcade_tire_model.gd")
 const VehicleWheelDynamics = preload("res://game/scripts/vehicle/vehicle_wheel_dynamics.gd")
+const VehicleBrakeSystem = preload("res://game/scripts/vehicle/vehicle_brake_system.gd")
 
 var _test_root: Node3D
 
@@ -104,6 +105,10 @@ func _run_tire_model_test() -> Dictionary:
 
 func _run_brake_rotation_test() -> Dictionary:
     var errors: Array[String] = []
+    var brake_config := VehicleConfig.new()
+    var stationary_handbrake_torque := VehicleBrakeSystem.calculate_wheel_brake_torque(
+        brake_config, false, 0.0, 1.0, 0.0, 0.0
+    )
     var moving_stop := VehicleWheelDynamics.integrate_angular_velocity(
         1.0, 0.0, 3000.0, 0.0, 0.31, 1.2, 20.0, 1.0, 1.0 / 60.0
     )
@@ -115,6 +120,8 @@ func _run_brake_rotation_test() -> Dictionary:
     )
     if moving_stop < 0.0:
         errors.append("Braking reversed the wheel rotation instead of stopping it.")
+    if stationary_handbrake_torque <= 0.0:
+        errors.append("Handbrake produced no holding torque at zero wheel and vehicle speed.")
     if not is_zero_approx(stationary_hold):
         errors.append("Applied brakes did not hold a stationary driven wheel.")
     if not is_zero_approx(stationary_no_drive):
@@ -122,6 +129,7 @@ func _run_brake_rotation_test() -> Dictionary:
     return {
         "valid": errors.is_empty(),
         "errors": errors,
+        "stationary_handbrake_torque_nm": stationary_handbrake_torque,
         "moving_stop_omega_rad_s": moving_stop,
         "stationary_hold_omega_rad_s": stationary_hold,
         "stationary_no_drive_omega_rad_s": stationary_no_drive,
