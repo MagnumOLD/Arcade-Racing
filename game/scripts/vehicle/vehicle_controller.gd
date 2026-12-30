@@ -205,8 +205,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
                     rx7_compression_velocity = lerpf(float(wheel["suspension_compression_velocity"]), rx7_raw_velocity, clampf(dt / (0.025 + dt), 0.0, 1.0))
 
                 var rx7_spring_force := config.suspension_spring_stiffness_n_m * maxf(rx7_raw_compression, 0.0)
-                var rx7_overtravel := maxf(rx7_raw_compression - config.suspension_compression_travel_m, 0.0)
-                rx7_spring_force += rx7_overtravel * config.suspension_spring_stiffness_n_m * 12.0
                 var rx7_suspension_force := maxf(0.0, rx7_spring_force + config.suspension_damping_n_s_m * rx7_compression_velocity)
                 var rx7_alignment := clampf(rx7_contact_normal.dot(up), 0.25, 1.0)
                 var rx7_normal_load := rx7_suspension_force * rx7_alignment
