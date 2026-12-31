@@ -5,6 +5,11 @@ const BodyDynamics = preload("res://game/scripts/vehicle/arcade_body_dynamics.gd
 const PowerSystem = preload("res://game/scripts/vehicle/arcade_power_system.gd")
 const DirectionControl = preload("res://game/scripts/vehicle/arcade_direction_control.gd")
 const PhysicsTunerScript = preload("res://game/scripts/ui/physics_tuner.gd")
+const TireModel = preload("res://game/scripts/vehicle/vehicle_tire_model.gd")
+const DifferentialModel = preload("res://game/scripts/vehicle/vehicle_differential_model.gd")
+const BrakingModel = preload("res://game/scripts/vehicle/vehicle_braking_model.gd")
+const SteeringModel = preload("res://game/scripts/vehicle/vehicle_steering_model.gd")
+const DrivetrainModel = preload("res://game/scripts/vehicle/vehicle_drivetrain_model.gd")
 
 var _test_root: Node3D
 
@@ -27,6 +32,11 @@ func _run_test() -> void:
     var airborne_force_report := _run_airborne_force_test()
     var differential_report := _run_differential_test()
     var yaw_inertia_report := _run_yaw_inertia_test()
+    var tire_model_report := _run_new_tire_model_test()
+    var new_differential_report := _run_new_differential_test()
+    var new_braking_report := _run_new_braking_test()
+    var new_steering_report := _run_new_steering_test()
+    var new_drivetrain_report := _run_new_drivetrain_test()
 
     for item in [
         ["RX-7 vehicle integration", vehicle_report],
@@ -38,6 +48,11 @@ func _run_test() -> void:
         ["Airborne ground-force isolation", airborne_force_report],
         ["Rear differential response", differential_report],
         ["Effective yaw inertia", yaw_inertia_report],
+        ["New tire model", tire_model_report],
+        ["New differential model", new_differential_report],
+        ["New braking model", new_braking_report],
+        ["New steering model", new_steering_report],
+        ["New drivetrain model", new_drivetrain_report],
     ]:
         if not bool(item[1].get("valid", false)):
             failures.append(String(item[0]) + " failed: " + str(item[1].get("errors", [])))
@@ -54,6 +69,11 @@ func _run_test() -> void:
         "airborne_force": airborne_force_report,
         "rear_differential": differential_report,
         "yaw_inertia": yaw_inertia_report,
+        "new_tires": tire_model_report,
+        "new_differential": new_differential_report,
+        "new_braking": new_braking_report,
+        "new_steering": new_steering_report,
+        "new_drivetrain": new_drivetrain_report,
     }
     print("ARCADE_VEHICLE_PHYSICS_TEST=" + JSON.stringify(report))
     if failures.is_empty():
@@ -279,6 +299,96 @@ func _run_yaw_inertia_test() -> Dictionary:
     if not is_equal_approx(yaw_inertia, 2000.0):
         errors.append("Effective yaw inertia did not use the body's inverse inertia tensor.")
     return {"valid": errors.is_empty(), "errors": errors, "effective_yaw_inertia_kg_m2": yaw_inertia}
+
+
+func _run_new_tire_model_test() -> Dictionary:
+    var errors: Array[String] = []
+    var config := VehicleConfig.new()
+    var tires := TireModel.new()
+    var wheel := {
+        "contact": true,
+        "normal_load": 3200.0,
+        "omega": 72.0,
+        "longitudinal_speed": 20.0,
+        "lateral_speed": 7.0,
+        "is_front": false,
+        "surface_friction": 1.0,
+    }
+    var normal := tires.calculate_forces(config, wheel, 0.0)
+    var handbrake := tires.calculate_forces(config, wheel, 1.0)
+    var no_contact := wheel.duplicate()
+    no_contact["contact"] = false
+    var airborne := tires.calculate_forces(config, no_contact, 0.0)
+    if float(normal.get("grip_usage", 0.0)) > 1.001:
+        errors.append("Combined tire forces exceeded the available grip ellipse.")
+    if absf(float(handbrake.get("lateral_n", 0.0))) >= absf(float(normal.get("lateral_n", 0.0))):
+        errors.append("Handbrake did not reduce rear tire lateral capacity.")
+    if not is_zero_approx(float(airborne.get("longitudinal_n", 0.0))) or not is_zero_approx(float(airborne.get("lateral_n", 0.0))):
+        errors.append("An airborne tire produced road forces.")
+    return {
+        "valid": errors.is_empty(),
+        "errors": errors,
+        "normal_grip_usage": float(normal.get("grip_usage", 0.0)),
+        "handbrake_lateral_force_n": float(handbrake.get("lateral_n", 0.0)),
+        "normal_lateral_force_n": float(normal.get("lateral_n", 0.0)),
+    }
+
+func _run_new_differential_test() -> Dictionary:
+    var errors: Array[String] = []
+    var config := VehicleConfig.new()
+    config.rear_differential_locking_strength = 0.8
+    var wheels: Array[Dictionary] = [
+        {"is_driven": true, "is_front": false, "anchor_local": Vector3(-0.7, 0.0, 1.0), "omega": 20.0},
+        {"is_driven": true, "is_front": false, "anchor_local": Vector3(0.7, 0.0, 1.0), "omega": 32.0},
+    ]
+    var split: Dictionary = DifferentialModel.new().distribute_rear_torque(config, wheels, 1800.0)
+    var left := float(split.get("left_torque_nm", 0.0))
+    var right := float(split.get("right_torque_nm", 0.0))
+    if not is_equal_approx(left + right, 1800.0):
+        errors.append("Differential did not conserve total axle torque.")
+    if left <= right:
+        errors.append("Limited-slip differential did not bias torque toward the slower wheel.")
+    return {"valid": errors.is_empty(), "errors": errors, "left_torque_nm": left, "right_torque_nm": right}
+
+func _run_new_braking_test() -> Dictionary:
+    var errors: Array[String] = []
+    var config := VehicleConfig.new()
+    var brakes := BrakingModel.new()
+    var front := {"is_front": true}
+    var rear := {"is_front": false}
+    var front_service := brakes.calculate_wheel_brake_torque(config, front, 1.0, 0.0)
+    var rear_service := brakes.calculate_wheel_brake_torque(config, rear, 1.0, 0.0)
+    var front_handbrake := brakes.calculate_wheel_brake_torque(config, front, 0.0, 1.0)
+    var rear_handbrake := brakes.calculate_wheel_brake_torque(config, rear, 0.0, 1.0)
+    if front_service <= rear_service:
+        errors.append("Service brake bias did not favour the front axle.")
+    if not is_zero_approx(front_handbrake) or rear_handbrake <= 0.0:
+        errors.append("Handbrake must act only on the rear axle.")
+    return {"valid": errors.is_empty(), "errors": errors, "front_service_nm": front_service, "rear_service_nm": rear_service, "rear_handbrake_nm": rear_handbrake}
+
+func _run_new_steering_test() -> Dictionary:
+    var errors: Array[String] = []
+    var config := VehicleConfig.new()
+    var steering := SteeringModel.new()
+    var first_angle := steering.update(1.0, 0.0, config, 1.0 / 60.0)
+    if absf(first_angle) >= config.max_steer_angle_rad:
+        errors.append("Steering input did not ramp smoothly toward its target.")
+    var angle := first_angle
+    for _frame in range(120):
+        angle = steering.update(1.0, 0.0, config, 1.0 / 60.0)
+    if absf(angle) > config.max_steer_angle_rad + 0.001:
+        errors.append("Steering angle exceeded the configured limit.")
+    return {"valid": errors.is_empty(), "errors": errors, "steering_angle_rad": angle}
+
+func _run_new_drivetrain_test() -> Dictionary:
+    var errors: Array[String] = []
+    var config := VehicleConfig.new()
+    var drivetrain := DrivetrainModel.new()
+    drivetrain.initialize(config)
+    var torque := drivetrain.calculate_axle_torque(config, 1.0 / 60.0, 15.0, 12.0, 0.8, false)
+    if torque <= 0.0:
+        errors.append("New drivetrain did not produce positive axle torque.")
+    return {"valid": errors.is_empty(), "errors": errors, "axle_torque_nm": torque, "engine_rpm": drivetrain.engine_rpm}
 
 func _is_finite_vector(value: Vector3) -> bool:
     return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
