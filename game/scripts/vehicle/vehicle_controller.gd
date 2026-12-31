@@ -120,6 +120,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
     var old_forward_speed := state.linear_velocity.dot(forward)
     var lateral_speed := state.linear_velocity.dot(right)
+    var old_lateral_speed := lateral_speed
     var throttle := float(_controls["throttle"])
     var brake := float(_controls["brake"])
     var steering := float(_controls["steering"])
@@ -171,9 +172,14 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     else:
         yaw_rate *= config.air_steering_factor
 
-    # Let the physics solver integrate the body transform so collision impulses
-    # remain effective against destructible props and other dynamic bodies.
-    state.linear_velocity = forward * forward_speed + right * lateral_speed + Vector3.UP * vertical_speed
+    # Apply only the arcade control changes. Keeping the existing velocity
+    # preserves collision impulses from destructible props and other bodies.
+    var updated_velocity := state.linear_velocity
+    updated_velocity += forward * (forward_speed - old_forward_speed)
+    updated_velocity += right * (lateral_speed - old_lateral_speed)
+    if grounded and state.get_contact_count() == 0:
+        updated_velocity.y = vertical_speed
+    state.linear_velocity = updated_velocity
     state.angular_velocity = Vector3.UP * yaw_rate
 
     speed_mps = forward_speed
