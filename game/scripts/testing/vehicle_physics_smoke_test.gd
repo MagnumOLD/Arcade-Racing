@@ -48,7 +48,7 @@ func _run_test() -> void:
 
     var maximum_tap_slip := 0.0
     for _tap in range(3):
-        vehicle.set_controls(1.0, 0.0, 1.0, 0.0)
+        vehicle.set_controls(1.0, 0.0, -1.0, 0.0)
         for _frame in range(2):
             await physics_frame
         maximum_tap_slip = maxf(maximum_tap_slip, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
