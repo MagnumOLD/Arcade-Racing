@@ -317,7 +317,7 @@ func _run_rx7_large_angle_tap_test() -> Dictionary:
     for _frame in range(120):
         await physics_frame
     vehicle.set_controls(1.0, 0.0, 0.25, 1.0)
-    for _frame in range(15):
+    for _frame in range(30):
         await physics_frame
     vehicle.set_controls(1.0, 0.0, 0.25, 0.0)
     for _frame in range(90):
