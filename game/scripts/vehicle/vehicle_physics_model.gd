@@ -320,7 +320,7 @@ func _update_contacts(state: PhysicsDirectBodyState3D, body: RigidBody3D, config
 
 func _calculate_axle_torque(config: VehicleConfig, dt: float, driven_omega: float, speed_mps: float, throttle: float, reversing: bool) -> float:
     var ratio := config.reverse_gear_ratio if reversing else config.gear_ratios[clampi(current_gear - 1, 0, config.gear_ratios.size() - 1)]
-    var wheel_rpm := absf(driven_omega) * 60.0 / TAU
+    var wheel_rpm := absf(speed_mps) / maxf(config.wheel_radius, 0.05) * 60.0 / TAU
     var target_rpm := maxf(config.idle_rpm, wheel_rpm * ratio * config.final_drive_ratio)
     if absf(speed_mps) < 1.0 and throttle > 0.0:
         target_rpm = maxf(target_rpm, lerpf(config.idle_rpm, config.redline_rpm * 0.55, throttle))
