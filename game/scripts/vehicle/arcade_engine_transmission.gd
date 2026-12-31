@@ -41,14 +41,25 @@ static func update(
     speed = clampf(speed, -config.reverse_speed_kmh / 3.6, speed_limit)
 
     var speed_ratio := clampf(absf(speed) / maxf(speed_limit, 1.0), 0.0, 1.0)
-    var target_rpm := lerpf(config.idle_rpm, config.redline_rpm, speed_ratio)
+    var gear_count := maxi(config.gear_ratios.size(), 1)
+    var last_ratio := maxf(config.gear_ratios[gear_count - 1] if not config.gear_ratios.is_empty() else 1.0, 0.01)
+    var gear := gear_count
+    var target_rpm := config.redline_rpm
+
+    for gear_index in range(gear_count):
+        var ratio := config.gear_ratios[gear_index] if not config.gear_ratios.is_empty() else 1.0
+        var gear_rpm := config.idle_rpm + (config.redline_rpm - config.idle_rpm) * speed_ratio * ratio / last_ratio
+        if gear_rpm <= config.redline_rpm:
+            gear = gear_index + 1
+            target_rpm = gear_rpm
+            break
+
     target_rpm = maxf(target_rpm, config.idle_rpm + throttle_input * 2200.0)
+    target_rpm = minf(target_rpm, config.redline_rpm)
     if throttle_input <= 0.01 and absf(speed) < 0.5:
         target_rpm = config.idle_rpm
-    var rpm := lerpf(current_rpm, target_rpm, clampf(delta * config.engine_rpm_response, 0.0, 1.0))
 
-    var gear_count := maxi(config.gear_ratios.size(), 1)
-    var gear := clampi(int(floor(speed_ratio * float(gear_count))) + 1, 1, gear_count)
+    var rpm := lerpf(current_rpm, target_rpm, clampf(delta * config.engine_rpm_response, 0.0, 1.0))
     return {
         "speed_mps": speed,
         "engine_rpm": rpm,

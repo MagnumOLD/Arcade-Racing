@@ -8,7 +8,6 @@ const ArcadeTiresGrip = preload("res://game/scripts/vehicle/arcade_tires_grip.gd
 const ArcadeSuspension = preload("res://game/scripts/vehicle/arcade_suspension.gd")
 const ArcadeSteering = preload("res://game/scripts/vehicle/arcade_steering.gd")
 const ArcadeTurnDrift = preload("res://game/scripts/vehicle/arcade_turn_drift.gd")
-const ArcadeStability = preload("res://game/scripts/vehicle/arcade_stability.gd")
 
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
@@ -27,9 +26,7 @@ var _wheel_visuals: Array[Dictionary] = []
 var _controls := {"throttle": 0.0, "brake": 0.0, "steering": 0.0, "handbrake": 0.0}
 var _drift_amount: float = 0.0
 var _reverse_latched: bool = false
-var _suspension_visual_state: Dictionary = {"roll": 0.0, "pitch": 0.0}
-var _previous_roll: float = 0.0
-var _previous_pitch: float = 0.0
+var _suspension_visual_state := Vector2.ZERO
 var wheel_visuals_found: int = 0
 var default_config: VehicleConfig
 
@@ -136,66 +133,42 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     is_reversing = bool(engine_result["is_reversing"])
     _reverse_latched = is_reversing
 
+    var grip := ArcadeTiresGrip.get_grip(config, _drift_amount, handbrake)
     var drift_result := ArcadeTurnDrift.update(
         config, _drift_amount, steering, throttle, handbrake,
-        old_forward_speed, lateral_speed, delta
+        old_forward_speed, lateral_speed, grip, delta
     )
     _drift_amount = float(drift_result["amount"])
-    var target_lateral_speed := float(drift_result["target_lateral_speed"])
+    lateral_speed = float(drift_result["lateral_speed"])
 
-    var grip := ArcadeTiresGrip.get_grip(config, _drift_amount, handbrake)
-    lateral_speed = ArcadeStability.correct_lateral_speed(
-        config, lateral_speed, target_lateral_speed, grip, _drift_amount, delta
-    )
     yaw_rate = ArcadeSteering.get_yaw_rate(config, steering, forward_speed, _drift_amount)
     if handbrake > 0.1 and absf(forward_speed) > 2.0:
         yaw_rate *= 1.0 + handbrake * config.handbrake_turn_multiplier
 
-    var ground_result := {
-        "grounded": false,
-        "height_y": state.transform.origin.y,
-        "vertical_speed": state.linear_velocity.y,
-    }
+    var grounded := false
     if gravity_scale > 0.001:
-        ground_result = ArcadeSuspension.update_ground(
+        grounded = ArcadeSuspension.is_grounded(
             get_world_3d().direct_space_state,
             state.transform,
             get_rid(),
             config,
-            state.linear_velocity.y,
-            delta
+            state.linear_velocity.y
         )
-    var grounded := bool(ground_result["grounded"])
-    var vertical_speed := state.linear_velocity.y
-    if grounded:
-        vertical_speed = float(ground_result["vertical_speed"])
-    else:
+    if not grounded:
         yaw_rate *= config.air_steering_factor
 
-    # Apply simple arcade acceleration as central forces. The physics solver
-    # remains responsible for collision impulses and dynamic prop movement.
     var safe_delta := maxf(delta, 0.0001)
     var forward_acceleration := (forward_speed - old_forward_speed) / safe_delta
     var lateral_acceleration := (lateral_speed - old_lateral_speed) / safe_delta
     state.apply_central_force(forward * forward_acceleration * mass)
     state.apply_central_force(right * lateral_acceleration * mass)
-    if grounded and state.get_contact_count() == 0:
-        var vertical_acceleration := (vertical_speed - state.linear_velocity.y) / safe_delta
-        state.apply_central_force(Vector3.UP * vertical_acceleration * mass)
-    state.angular_velocity = Vector3.UP * yaw_rate
+
+    var steering_response := clampf(delta * config.stability_strength, 0.0, 1.0)
+    state.angular_velocity.y = lerpf(state.angular_velocity.y, yaw_rate, steering_response)
 
     speed_mps = forward_speed
     body_slip_angle = atan2(lateral_speed, maxf(absf(forward_speed), 1.0))
-    var roll := float(_suspension_visual_state.get("roll", 0.0))
-    var pitch := float(_suspension_visual_state.get("pitch", 0.0))
-    var roll_rate := (roll - _previous_roll) / maxf(delta, 0.0001)
-    var pitch_rate := (pitch - _previous_pitch) / maxf(delta, 0.0001)
-    _previous_roll = roll
-    _previous_pitch = pitch
-
-    var wheel_slips: Array[float] = []
-    for _index in range(4):
-        wheel_slips.append(absf(rad_to_deg(body_slip_angle)))
+    var roll := _suspension_visual_state.x
 
     telemetry = {
         "vehicle_id": String(config.vehicle_id),
@@ -208,25 +181,14 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "handbrake": handbrake,
         "steering": steering,
         "slip_angle_deg": rad_to_deg(body_slip_angle),
-        "yaw_rate": yaw_rate,
         "yaw_rate_rad_s": yaw_rate,
-        "roll_rate_rad_s": roll_rate,
-        "pitch_rate_rad_s": pitch_rate,
         "roll_angle_deg": rad_to_deg(roll),
-        "wheel_contacts": 4 if grounded else 0,
         "grounded": grounded,
         "wheel_visuals_found": wheel_visuals_found,
-        "wheel_slip_angles_deg": wheel_slips,
-        "linear_velocity": state.linear_velocity,
-        "angular_velocity": state.angular_velocity,
-        "body_forward": forward,
-        "forward_speed_mps": speed_mps,
-        "linear_speed_mps": state.linear_velocity.length(),
         "drift_amount": _drift_amount,
         "drift_input_speed_kmh": absf(old_forward_speed) * 3.6,
         "grip_strength": grip,
         "is_reversing": is_reversing,
-        "reverse_latched": _reverse_latched,
     }
     telemetry_updated.emit(telemetry)
 
@@ -362,8 +324,6 @@ func get_runtime_tuning() -> Dictionary:
         "drift_recovery_rate": config.drift_recovery_rate,
         "stability_strength": config.stability_strength,
         "drift_stability_strength": config.drift_stability_strength,
-        "ride_height_m": config.ride_height_m,
-        "suspension_height_follow_speed_mps": config.suspension_height_follow_speed_mps,
         "visual_roll_degrees": config.visual_roll_degrees,
         "visual_pitch_degrees": config.visual_pitch_degrees,
         "visual_suspension_response": config.visual_suspension_response,
@@ -409,10 +369,6 @@ func apply_runtime_tuning(values: Dictionary) -> void:
                 config.stability_strength = clampf(value, 1.0, 30.0)
             "drift_stability_strength":
                 config.drift_stability_strength = clampf(value, 0.2, 15.0)
-            "ride_height_m":
-                config.ride_height_m = clampf(value, 0.35, 1.2)
-            "suspension_height_follow_speed_mps":
-                config.suspension_height_follow_speed_mps = clampf(value, 2.0, 30.0)
             "visual_roll_degrees":
                 config.visual_roll_degrees = clampf(value, 0.0, 15.0)
             "visual_pitch_degrees":

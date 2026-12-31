@@ -60,11 +60,8 @@ extends Resource
 @export var drift_stability_strength: float = 3.5
 
 @export_group("Suspension")
-@export var ride_height_m: float = 0.60
 @export var ground_probe_distance_m: float = 3.0
 @export var ground_collision_mask: int = 1
-@export var suspension_height_follow_speed_mps: float = 15.0
-@export var airborne_follow_limit_mps: float = 1.5
 @export var visual_roll_degrees: float = 5.0
 @export var visual_pitch_degrees: float = 3.0
 @export var visual_suspension_response: float = 8.0

@@ -1,13 +1,15 @@
 extends RefCounted
 
-static func update_ground(
+static func is_grounded(
     space_state: PhysicsDirectSpaceState3D,
     body_transform: Transform3D,
     body_rid: RID,
     config: VehicleConfig,
-    vertical_speed: float,
-    delta: float
-) -> Dictionary:
+    vertical_speed: float
+) -> bool:
+    if vertical_speed > 1.5:
+        return false
+
     var origin := body_transform.origin
     var query := PhysicsRayQueryParameters3D.create(
         origin + Vector3.UP * 1.25,
@@ -16,14 +18,7 @@ static func update_ground(
         [body_rid]
     )
     query.hit_back_faces = true
-    var hit := space_state.intersect_ray(query)
-    if hit.is_empty() or vertical_speed > config.airborne_follow_limit_mps:
-        return {"grounded": false, "height_y": origin.y, "vertical_speed": vertical_speed}
-
-    var target_y := float((hit["position"] as Vector3).y) + config.ride_height_m
-    var corrected_y := move_toward(origin.y, target_y, config.suspension_height_follow_speed_mps * delta)
-    var corrected_speed := (corrected_y - origin.y) / maxf(delta, 0.0001)
-    return {"grounded": true, "height_y": corrected_y, "vertical_speed": corrected_speed}
+    return not space_state.intersect_ray(query).is_empty()
 
 
 static func update_visual(
@@ -34,8 +29,8 @@ static func update_visual(
     throttle: float,
     brake: float,
     delta: float,
-    visual_state: Dictionary
-) -> Dictionary:
+    visual_state: Vector2
+) -> Vector2:
     if model_root == null:
         return visual_state
 
@@ -44,11 +39,8 @@ static func update_visual(
     var target_pitch := (brake - throttle) * deg_to_rad(config.visual_pitch_degrees)
     var response := clampf(delta * config.visual_suspension_response, 0.0, 1.0)
 
-    var roll := lerpf(float(visual_state.get("roll", 0.0)), target_roll, response)
-    var pitch := lerpf(float(visual_state.get("pitch", 0.0)), target_pitch, response)
-    visual_state["roll"] = roll
-    visual_state["pitch"] = pitch
-
+    visual_state.x = lerpf(visual_state.x, target_roll, response)
+    visual_state.y = lerpf(visual_state.y, target_pitch, response)
     model_root.position = config.model_offset
-    model_root.rotation = Vector3(pitch, config.model_yaw_offset, roll)
+    model_root.rotation = Vector3(visual_state.y, config.model_yaw_offset, visual_state.x)
     return visual_state

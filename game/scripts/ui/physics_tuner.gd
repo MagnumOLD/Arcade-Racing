@@ -111,8 +111,6 @@ func _build_interface() -> void:
         {"label": "Сцепление при заносе", "key": "drift_grip_strength", "min": 0.5, "max": 12.0, "step": 0.1, "unit": "×"},
     ], current)
     _add_component_tab(tabs, "Подвеска", [
-        {"label": "Дорожный просвет", "key": "ride_height_m", "min": 0.35, "max": 1.2, "step": 0.01, "unit": "м"},
-        {"label": "Следование дороге", "key": "suspension_height_follow_speed_mps", "min": 2.0, "max": 30.0, "step": 0.5, "unit": "м/с"},
         {"label": "Крен кузова", "key": "visual_roll_degrees", "min": 0.0, "max": 15.0, "step": 0.1, "unit": "°"},
         {"label": "Клевок кузова", "key": "visual_pitch_degrees", "min": 0.0, "max": 12.0, "step": 0.1, "unit": "°"},
         {"label": "Отклик подвески", "key": "visual_suspension_response", "min": 1.0, "max": 25.0, "step": 0.5, "unit": "×"},

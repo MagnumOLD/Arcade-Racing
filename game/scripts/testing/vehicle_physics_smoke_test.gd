@@ -85,9 +85,15 @@ func _run_vehicle_test(vehicle_id: StringName) -> Dictionary:
     vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
     for _frame in range(240):
         await physics_frame
-    var accelerated_speed := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
+    var acceleration_sample := vehicle.get_telemetry()
+    var accelerated_speed := float(acceleration_sample.get("speed_kmh", 0.0))
     if accelerated_speed < 15.0:
         errors.append("Vehicle did not accelerate with the shared arcade engine model.")
+    if int(acceleration_sample.get("gear", "1")) <= 1 and accelerated_speed > 80.0:
+        errors.append("Transmission did not use gear ratios to shift up.")
+    var engine_rpm := float(acceleration_sample.get("engine_rpm", 0.0))
+    if not is_finite(engine_rpm) or engine_rpm < 0.0:
+        errors.append("Transmission produced invalid engine RPM.")
 
     vehicle.set_controls(0.45, 0.0, 0.8, 1.0)
     for _frame in range(90):
