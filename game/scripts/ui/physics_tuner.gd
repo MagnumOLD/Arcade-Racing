@@ -152,7 +152,6 @@ func _build_interface() -> void:
     _add_parameter(content, "Сохранение тяги при переключении", "shift_torque_retention", 0.5, 1.0, 0.01, values.shift_torque_retention, "×")
     _add_parameter(content, "Главная пара", "final_drive_ratio", 1.0, 8.0, 0.01, values.final_drive_ratio, "×")
     _add_parameter(content, "Эффективность тяги", "drivetrain_efficiency", 0.5, 1.0, 0.01, values.drivetrain_efficiency, "×")
-    _add_parameter(content, "Скорость реакции оборотов", "engine_rpm_response", 1.0, 20.0, 0.1, values.engine_rpm_response, "×")
     for gear_index in range(_vehicle.config.gear_ratios.size()):
         var key := "gear_ratio_%d" % (gear_index + 1)
         _add_parameter(content, "Передача %d" % (gear_index + 1), key, 0.5, 5.0, 0.01, values[key], "×")
@@ -405,10 +404,10 @@ func _start_diagnostic_recording() -> void:
         return
     _recording_started_usec = Time.get_ticks_usec()
     _recording_sample_index = 0
-    _recording_file.store_line("# Arcade Racing new arcade physics")
+    _recording_file.store_line("# Arcade Racing new wheel-based physics")
     _recording_file.store_line("# vehicle_id," + String(_vehicle.config.vehicle_id))
     _recording_file.store_line("# runtime_tuning," + JSON.stringify(_vehicle.get_runtime_tuning()))
-    _recording_file.store_line("sample,elapsed_s,speed_kmh,slip_angle_deg,yaw_rate_rad_s,target_yaw_rate_rad_s,lateral_resistance,contact_factor,engine_rpm,gear,throttle,brake,handbrake,steering,wheel_contacts")
+    _recording_file.store_line("sample,elapsed_s,speed_kmh,forward_speed_mps,linear_speed_mps,slip_angle_deg,yaw_rate_rad_s,contact_factor,engine_rpm,gear,throttle,brake,handbrake,steering,wheel_contacts,drive_torque_nm,differential_left_torque_nm,differential_right_torque_nm,drive_acceleration_mps2,brake_deceleration_mps2,wheel_contact_details_json")
     _recording_file.flush()
     _record_start_button.disabled = true
     _record_stop_button.disabled = false
@@ -432,10 +431,10 @@ func _on_vehicle_telemetry_updated(data: Dictionary) -> void:
         str(_recording_sample_index),
         "%.6f" % elapsed,
         "%.6f" % float(data.get("speed_kmh", 0.0)),
+        "%.6f" % float(data.get("forward_speed_mps", 0.0)),
+        "%.6f" % float(data.get("linear_speed_mps", 0.0)),
         "%.6f" % float(data.get("slip_angle_deg", 0.0)),
         "%.6f" % float(data.get("yaw_rate_rad_s", 0.0)),
-        "%.6f" % float(data.get("target_yaw_rate_rad_s", 0.0)),
-        "%.6f" % float(data.get("lateral_resistance", 0.0)),
         "%.4f" % float(data.get("contact_factor", 0.0)),
         "%.2f" % float(data.get("engine_rpm", 0.0)),
         String(data.get("gear", "1")),
@@ -443,7 +442,13 @@ func _on_vehicle_telemetry_updated(data: Dictionary) -> void:
         "%.4f" % float(data.get("brake", 0.0)),
         "%.4f" % float(data.get("handbrake", 0.0)),
         "%.4f" % float(data.get("steering", 0.0)),
-        str(int(data.get("wheel_contacts", 0)))
+        str(int(data.get("wheel_contacts", 0))),
+        "%.4f" % float(data.get("drive_torque_nm", 0.0)),
+        "%.4f" % float(data.get("differential_left_torque_nm", 0.0)),
+        "%.4f" % float(data.get("differential_right_torque_nm", 0.0)),
+        "%.4f" % float(data.get("drive_acceleration_mps2", 0.0)),
+        "%.4f" % float(data.get("brake_deceleration_mps2", 0.0)),
+        JSON.stringify(data.get("wheel_contact_details", []))
     ]))
     _recording_sample_index += 1
     if _recording_sample_index % 120 == 0:
