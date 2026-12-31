@@ -7,9 +7,7 @@ const VehiclePlayerInput = preload("res://game/scripts/vehicle/vehicle_player_in
 const VehicleWheelVisuals = preload("res://game/scripts/vehicle/vehicle_wheel_visuals.gd")
 const VehicleBodySetup = preload("res://game/scripts/vehicle/vehicle_body_setup.gd")
 const VehiclePhysicsModel = preload("res://game/scripts/vehicle/vehicle_physics_model.gd")
-const ArcadeVehiclePhysics = preload("res://game/scripts/vehicle/arcade_vehicle_physics.gd")
 const VehicleSteeringModel = preload("res://game/scripts/vehicle/vehicle_steering_model.gd")
-const ArcadeDirectionControl = preload("res://game/scripts/vehicle/arcade_direction_control.gd")
 
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
@@ -28,10 +26,7 @@ var default_config: VehicleConfig
 
 var _wheel_states: Array[Dictionary] = []
 var _vehicle_physics = VehiclePhysicsModel.new()
-var _legacy_physics = ArcadeVehiclePhysics.new()
 var _steering = VehicleSteeringModel.new()
-var _legacy_steering = ArcadeDirectionControl.new()
-var _uses_new_physics := false
 var _controls := {"throttle": 0.0, "brake": 0.0, "steering": 0.0, "handbrake": 0.0}
 
 func _ready() -> void:
@@ -74,11 +69,7 @@ func _ready() -> void:
         VehicleWheelVisuals.setup_fallback_wheels(physics_body, config, _wheel_states)
 
     default_config = config.duplicate(true) as VehicleConfig
-    _uses_new_physics = config.vehicle_id == &"rx7_fd3s"
-    if _uses_new_physics:
-        _vehicle_physics.initialize(config, physics_body, _wheel_states)
-    else:
-        _legacy_physics.initialize(config, physics_body, _wheel_states)
+    _vehicle_physics.initialize(config, physics_body, _wheel_states)
     physics_body.reset_physics_interpolation()
 
 func _on_body_entered(body: Node) -> void:
@@ -104,20 +95,14 @@ func _physics_process(delta: float) -> void:
         return
     speed_mps = physics_body.linear_velocity.length()
     var steering_angle := 0.0
-    if _uses_new_physics:
-        steering_angle = _steering.update(float(_controls["steering"]), speed_mps, config, delta)
-    else:
-        steering_angle = _legacy_steering.update(float(_controls["steering"]), speed_mps, config, delta)
+    steering_angle = _steering.update(float(_controls["steering"]), speed_mps, config, delta)
     VehicleWheelVisuals.update_wheels(_wheel_states, steering_angle, config, delta)
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     if config == null or _wheel_states.size() != 4:
         return
-    var steering_angle: float = _steering.current_angle_rad if _uses_new_physics else _legacy_steering.current_angle_rad
-    if _uses_new_physics:
-        telemetry = _vehicle_physics.step(state, physics_body, config, _controls, _wheel_states, steering_angle)
-    else:
-        telemetry = _legacy_physics.step(state, physics_body, config, _controls, _wheel_states, steering_angle)
+    var steering_angle: float = _steering.current_angle_rad
+    telemetry = _vehicle_physics.step(state, physics_body, config, _controls, _wheel_states, steering_angle)
     speed_mps = float(telemetry.get("speed_mps", 0.0))
     body_slip_angle = deg_to_rad(float(telemetry.get("slip_angle_deg", 0.0)))
     yaw_rate = float(telemetry.get("yaw_rate", 0.0))
