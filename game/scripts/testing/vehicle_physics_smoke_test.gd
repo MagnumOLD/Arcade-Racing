@@ -77,7 +77,7 @@ func _run_test() -> void:
     if maximum_drift_slip < 5.0 or maximum_drift_slip < maximum_grip_slip + 1.5:
         errors.append("Handbrake pulse did not increase the vehicle's slip response.")
 
-    vehicle.set_controls(1.0, 0.0, -1.0, 0.0)
+    vehicle.set_controls(1.0, 0.0, 1.0, 0.0)
     for _frame in range(90):
         await physics_frame
     var countersteer_end_slip := absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)))
