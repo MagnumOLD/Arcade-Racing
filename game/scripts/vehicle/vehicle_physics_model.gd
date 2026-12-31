@@ -104,12 +104,18 @@ func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleCon
             "is_front": bool(wheel.get("is_front", false)),
             "contact": bool(wheel.get("contact", false)),
             "compression_m": float(wheel.get("compression", 0.0)),
+            "suspension_force_n": float(wheel.get("suspension_force", 0.0)),
             "normal_load_n": float(wheel.get("normal_load", 0.0)),
+            "drive_torque_nm": drive_torque,
+            "brake_torque_nm": brake_torque,
             "longitudinal_force_n": longitudinal_force,
             "lateral_force_n": lateral_force,
             "slip_angle_deg": rad_to_deg(float(tire_forces.get("slip_angle_rad", 0.0))),
             "long_slip_ratio": float(tire_forces.get("slip_ratio", 0.0)),
             "grip_usage": float(tire_forces.get("grip_usage", 0.0)),
+            "grip_capacity_n": float(tire_forces.get("grip_capacity_n", 0.0)),
+            "longitudinal_capacity_n": float(tire_forces.get("longitudinal_capacity_n", 0.0)),
+            "lateral_capacity_n": float(tire_forces.get("lateral_capacity_n", 0.0)),
             "omega_rad_s": omega,
             "surface_friction": float(wheel.get("surface_friction", 1.0)),
             "contact_point": wheel.get("contact_point", Vector3.ZERO),
@@ -125,6 +131,8 @@ func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleCon
         state.apply_central_force(-up * downforce)
     var local_angular := basis.inverse() * state.angular_velocity
     var yaw_inertia := 1.0 / maxf(up.dot(state.inverse_inertia_tensor * up), 0.000001)
+    var net_longitudinal_acceleration := total_longitudinal_force / maxf(config.mass_kg, 1.0)
+    var brake_deceleration := maxf(-signf(forward_speed) * net_longitudinal_acceleration, 0.0) if service_brake > 0.0 or handbrake > 0.0 else 0.0
     return {
         "vehicle_id": String(config.vehicle_id),
         "speed_mps": forward_speed,
@@ -155,8 +163,10 @@ func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleCon
         "body_forward": forward,
         "forward_speed_mps": forward_speed,
         "drive_torque_nm": axle_torque,
-        "drive_acceleration_mps2": total_longitudinal_force / maxf(config.mass_kg, 1.0),
-        "brake_deceleration_mps2": 0.0,
+        "drive_acceleration_mps2": net_longitudinal_acceleration,
+        "brake_deceleration_mps2": brake_deceleration,
+        "differential_left_torque_nm": float(torque_split.get("left_torque_nm", 0.0)),
+        "differential_right_torque_nm": float(torque_split.get("right_torque_nm", 0.0)),
         "contact_factor": float(contacts) / maxf(float(wheel_states.size()), 1.0),
         "surface_grip_factor": total_surface_load / maxf(total_load, 0.001),
         "average_driven_wheel_omega": average_omega,
