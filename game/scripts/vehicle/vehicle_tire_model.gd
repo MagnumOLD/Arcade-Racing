@@ -18,7 +18,7 @@ func calculate_forces(config: VehicleConfig, wheel: Dictionary, handbrake: float
     var axle_multiplier := config.front_tire_grip_multiplier if is_front else config.rear_tire_grip_multiplier
     var surface_multiplier := clampf(float(wheel.get("surface_friction", 1.0)), 0.05, 2.0)
     var reference_load := maxf(config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * 0.25, 1.0)
-    var load_sensitivity := pow(maxf(load_n / reference_load, 0.1), -0.08)
+    var load_sensitivity := pow(maxf(load_n / reference_load, 0.1), -config.tire_load_sensitivity)
     var handbrake_multiplier := 1.0
     if not is_front:
         handbrake_multiplier = lerpf(1.0, config.handbrake_grip_multiplier, clampf(handbrake, 0.0, 1.0))
@@ -28,8 +28,8 @@ func calculate_forces(config: VehicleConfig, wheel: Dictionary, handbrake: float
     var slide_angle := maxf(config.tire_slide_angle_rad, peak_angle + 0.01)
     var post_peak := clampf((absf(slip_angle) - peak_angle) / maxf(slide_angle - peak_angle, 0.01), 0.0, 1.0)
     var lateral_mu := lerpf(peak_mu, sliding_mu, post_peak)
-    var longitudinal_peak_slip := 0.12
-    var longitudinal_slide_slip := 0.8
+    var longitudinal_peak_slip := maxf(config.tire_peak_slip_ratio, 0.01)
+    var longitudinal_slide_slip := maxf(config.tire_slide_slip_ratio, longitudinal_peak_slip + 0.01)
     var longitudinal_post_peak := clampf((absf(slip_ratio) - longitudinal_peak_slip) / (longitudinal_slide_slip - longitudinal_peak_slip), 0.0, 1.0)
     var longitudinal_mu := lerpf(peak_mu, sliding_mu, longitudinal_post_peak)
     var cornering_stiffness := load_n * peak_mu / peak_angle
