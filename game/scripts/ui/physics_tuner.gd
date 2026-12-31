@@ -74,7 +74,7 @@ func _build_interface() -> void:
     var header := HBoxContainer.new()
     column.add_child(header)
     var title := Label.new()
-    title.text = "ARCADE PHYSICS TUNER"
+    title.text = "VEHICLE PHYSICS TUNER"
     title.add_theme_font_size_override("font_size", 18)
     title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     header.add_child(title)
@@ -123,26 +123,26 @@ func _build_interface() -> void:
     _add_parameter(content, "Гашение колебаний", "suspension_damping_n_s_m", 500.0, 12000.0, 100.0, values.suspension_damping_n_s_m, "Н·с/м")
     _add_parameter(content, "Предел опорной силы", "suspension_force_limit_multiplier", 1.0, 4.0, 0.05, values.suspension_force_limit_multiplier, "×")
 
-    _add_section_title(content, "АРКАДНОЕ ДВИЖЕНИЕ И ЗАНОС")
-    _add_parameter(content, "Реакция рыскания кузова", "arcade_yaw_response", 1.0, 14.0, 0.1, values.arcade_yaw_response, "×")
-    _add_parameter(content, "Предел скорости вращения", "arcade_yaw_rate_limit", 0.5, 5.0, 0.05, values.arcade_yaw_rate_limit, "рад/с")
-    _add_parameter(content, "Боковое сопротивление кузова", "arcade_lateral_resistance", 0.2, 8.0, 0.05, values.arcade_lateral_resistance, "×")
-    _add_parameter(content, "Сопротивление в заносе", "arcade_drift_resistance", 0.05, 2.0, 0.01, values.arcade_drift_resistance, "×")
-    _add_parameter(content, "Начало свободного скольжения", "arcade_drift_onset_deg", 2.0, 25.0, 0.5, values.arcade_drift_onset_deg, "°")
-    _add_parameter(content, "Полное свободное скольжение", "arcade_drift_full_angle_deg", 10.0, 45.0, 0.5, values.arcade_drift_full_angle_deg, "°")
-    _add_parameter(content, "Влияние газа на удержание заноса", "arcade_drift_throttle_bias", 0.0, 1.5, 0.05, values.arcade_drift_throttle_bias, "×")
-    _add_parameter(content, "Влияние ручника на рыскание", "arcade_handbrake_yaw_gain", 0.0, 3.0, 0.05, values.arcade_handbrake_yaw_gain, "×")
-    _add_parameter(content, "Отклик ускорения", "arcade_acceleration_scale", 0.5, 2.0, 0.05, values.arcade_acceleration_scale, "×")
-    _add_parameter(content, "Отклик торможения", "arcade_braking_scale", 0.5, 2.0, 0.05, values.arcade_braking_scale, "×")
+    _add_section_title(content, "ШИНЫ И СЦЕПЛЕНИЕ")
+    _add_parameter(content, "Сцепление передних и задних шин", "tire_static_friction", 0.5, 2.0, 0.01, values.tire_static_friction, "μ")
+    _add_parameter(content, "Сцепление при скольжении", "tire_sliding_friction", 0.3, 2.0, 0.01, values.tire_sliding_friction, "μ")
+    _add_parameter(content, "Сцепление на большом угле", "tire_high_slip_lateral_grip_ratio", 0.3, 1.0, 0.01, values.tire_high_slip_lateral_grip_ratio, "×")
+    _add_parameter(content, "Угол пикового сцепления", "tire_peak_slip_angle_rad", 0.03, 0.35, 0.005, values.tire_peak_slip_angle_rad, "рад")
+    _add_parameter(content, "Угол развитого скольжения", "tire_slide_angle_rad", 0.08, 1.2, 0.01, values.tire_slide_angle_rad, "рад")
+    _add_parameter(content, "Сцепление передней оси", "front_tire_grip_multiplier", 0.5, 1.8, 0.01, values.front_tire_grip_multiplier, "×")
+    _add_parameter(content, "Сцепление задней оси", "rear_tire_grip_multiplier", 0.5, 1.8, 0.01, values.rear_tire_grip_multiplier, "×")
+    _add_parameter(content, "Ослабление задних шин ручником", "handbrake_grip_multiplier", 0.1, 1.0, 0.01, values.handbrake_grip_multiplier, "×")
 
-    _add_section_title(content, "УПРАВЛЕНИЕ НАПРАВЛЕНИЕМ")
-    _add_parameter(content, "Максимальный угол руля", "max_steer_angle_deg", 10.0, 50.0, 0.5, values.max_steer_angle_deg, "°")
+    _add_section_title(content, "РУЛЕВОЕ УПРАВЛЕНИЕ")
+    _add_parameter(content, "Максимальный угол руля", "max_steer_angle_rad", 0.1, 0.8, 0.01, values.max_steer_angle_rad, "рад")
     _add_parameter(content, "Ограничение на скорости", "high_speed_steer_factor", 0.1, 1.0, 0.01, values.high_speed_steer_factor, "×")
     _add_parameter(content, "Скорость поворота колёс", "steering_rate_deg_s", 30.0, 360.0, 1.0, values.steering_rate_deg_s, "°/с")
     _add_parameter(content, "Скорость полного ограничения руля", "steering_speed_reference_mps", 20.0, 120.0, 1.0, values.steering_speed_reference_mps, "м/с")
 
-    _add_section_title(content, "ТЯГА И ПЕРЕДАЧИ")
-    _add_parameter(content, "Скорость отклика вращения колёс", "arcade_wheel_spin_response", 2.0, 30.0, 0.5, values.arcade_wheel_spin_response, "×")
+    _add_section_title(content, "ПРИВОД И ДИФФЕРЕНЦИАЛ")
+    _add_parameter(content, "Блокировка заднего дифференциала", "rear_differential_locking_strength", 0.0, 1.0, 0.01, values.rear_differential_locking_strength, "×")
+    _add_parameter(content, "Инерция колеса", "wheel_inertia_kg_m2", 0.2, 5.0, 0.05, values.wheel_inertia_kg_m2, "кг·м²")
+    _add_parameter(content, "Скорость отклика оборотов", "engine_rpm_response", 1.0, 20.0, 0.1, values.engine_rpm_response, "×")
     _add_parameter(content, "Множитель момента", "engine_torque_multiplier", 0.5, 2.5, 0.01, values.engine_torque_multiplier, "×")
     _add_parameter(content, "Обороты холостого хода", "idle_rpm", 500.0, 2000.0, 50.0, values.idle_rpm, "об/мин")
     _add_parameter(content, "Предельные обороты", "redline_rpm", 3000.0, 15000.0, 100.0, values.redline_rpm, "об/мин")
@@ -161,9 +161,10 @@ func _build_interface() -> void:
         var rpm := _vehicle.config.torque_rpm_points[curve_index] if curve_index < _vehicle.config.torque_rpm_points.size() else 0.0
         _add_parameter(content, "Момент при %.0f об/мин" % rpm, key, 0.0, 600.0, 1.0, values[key], "Н·м")
 
-    _add_section_title(content, "ТОРМОЖЕНИЕ")
-    _add_parameter(content, "Сила рабочего тормоза", "service_brake_force_n", 3000.0, 40000.0, 100.0, values.service_brake_force_n, "Н")
-    _add_parameter(content, "Сила ручного тормоза", "handbrake_force_n", 1000.0, 25000.0, 100.0, values.handbrake_force_n, "Н")
+    _add_section_title(content, "ТОРМОЗА")
+    _add_parameter(content, "Распределение тормозов вперёд", "front_brake_bias", 0.4, 0.8, 0.01, values.front_brake_bias, "×")
+    _add_parameter(content, "Момент рабочего тормоза", "max_brake_torque_nm", 1000.0, 10000.0, 50.0, values.max_brake_torque_nm, "Н·м")
+    _add_parameter(content, "Момент ручного тормоза", "handbrake_torque_nm", 500.0, 8000.0, 50.0, values.handbrake_torque_nm, "Н·м")
 
     _add_section_title(content, "ДИАГНОСТИКА КОЛЁС")
     for index in range(4):
