@@ -65,7 +65,7 @@ func _run_test() -> void:
         maximum_grip_slip = maxf(maximum_grip_slip, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
 
     vehicle.set_controls(1.0, 0.0, 0.12, 1.0)
-    for _frame in range(6):
+    for _frame in range(4):
         await physics_frame
     vehicle.set_controls(1.0, 0.0, 0.12, 0.0)
     var maximum_drift_slip := 0.0
@@ -83,6 +83,8 @@ func _run_test() -> void:
     var countersteer_end_slip := absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)))
     if countersteer_end_slip > maximum_drift_slip - 2.0:
         errors.append("Countersteering did not reduce the drift angle.")
+    if maximum_drift_slip > 45.0:
+        errors.append("Handbrake initiation produced an excessive high-speed drift angle.")
 
     var final_telemetry := vehicle.get_telemetry()
     for key in ["speed_mps", "engine_rpm", "yaw_rate_rad_s", "slip_angle_deg"]:
