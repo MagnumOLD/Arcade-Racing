@@ -80,12 +80,20 @@ func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleCon
             total_longitudinal_force += longitudinal_force
             total_lateral_force += lateral_force
         var omega := float(wheel.get("omega", 0.0))
-        var brake_direction := braking.wheel_brake_direction(omega, float(wheel.get("longitudinal_speed", 0.0)))
-        var brake_applied := brake_direction * brake_torque
-        var angular_acceleration := (drive_torque - longitudinal_force * config.wheel_radius - brake_applied) / maxf(config.wheel_inertia_kg_m2, 0.05)
-        omega += angular_acceleration * dt
-        if brake_torque > 0.0 and absf(omega) < 0.5 and absf(float(wheel.get("longitudinal_speed", 0.0))) < 0.8:
-            omega = 0.0
+        var wheel_inertia := maxf(config.wheel_inertia_kg_m2, 0.05)
+        var unbraked_torque := drive_torque - longitudinal_force * config.wheel_radius
+        var omega_before_brake := omega + unbraked_torque / wheel_inertia * dt
+        if brake_torque > 0.0:
+            var brake_direction := signf(omega_before_brake)
+            if absf(omega_before_brake) < 0.1:
+                brake_direction = signf(float(wheel.get("longitudinal_speed", 0.0)))
+            var brake_delta := brake_torque / wheel_inertia * dt
+            if absf(omega_before_brake) <= brake_delta:
+                omega = 0.0
+            else:
+                omega = omega_before_brake - brake_direction * brake_delta
+        else:
+            omega = omega_before_brake
         wheel["omega"] = clampf(omega, -500.0, 500.0)
         wheel["longitudinal_force"] = longitudinal_force
         wheel["lateral_force"] = lateral_force
