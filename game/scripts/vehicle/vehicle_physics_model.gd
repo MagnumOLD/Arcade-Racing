@@ -112,6 +112,8 @@ func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleCon
             "is_front": bool(wheel.get("is_front", false)),
             "contact": bool(wheel.get("contact", false)),
             "compression_m": float(wheel.get("compression", 0.0)),
+            "suspension_compression_velocity_mps": float(wheel.get("suspension_compression_velocity", 0.0)),
+            "road_height_m": float(wheel.get("road_height_m", 0.0)),
             "suspension_force_n": float(wheel.get("suspension_force", 0.0)),
             "normal_load_n": float(wheel.get("normal_load", 0.0)),
             "drive_torque_nm": drive_torque,
@@ -128,12 +130,14 @@ func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleCon
             "surface_friction": float(wheel.get("surface_friction", 1.0)),
             "contact_point": wheel.get("contact_point", Vector3.ZERO),
             "contact_normal": wheel.get("contact_normal", up),
+            "collider_name": (wheel.get("collider") as Node).name if wheel.get("collider") is Node else "",
         })
     var air_density := 1.225 * PhysicsRuntimeConfig.air_density_multiplier
     var speed := velocity.length()
+    var aerodynamic_drag_n := 0.0
     if speed > 0.1:
-        var drag := -velocity.normalized() * (0.5 * air_density * config.drag_coefficient * config.frontal_area_m2 * speed * speed)
-        state.apply_central_force(drag)
+        aerodynamic_drag_n = 0.5 * air_density * config.drag_coefficient * config.frontal_area_m2 * speed * speed
+        state.apply_central_force(-velocity.normalized() * aerodynamic_drag_n)
     var downforce := 0.5 * air_density * config.downforce_coefficient * config.frontal_area_m2 * speed * speed
     if contacts > 0 and downforce > 0.0:
         state.apply_central_force(-up * downforce)
@@ -172,7 +176,11 @@ func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleCon
         "forward_speed_mps": forward_speed,
         "drive_torque_nm": axle_torque,
         "drive_acceleration_mps2": net_longitudinal_acceleration,
+        "longitudinal_acceleration_mps2": net_longitudinal_acceleration,
+        "lateral_acceleration_mps2": total_lateral_force / maxf(config.mass_kg, 1.0),
         "brake_deceleration_mps2": brake_deceleration,
+        "aerodynamic_drag_n": aerodynamic_drag_n,
+        "downforce_n": downforce,
         "differential_left_torque_nm": float(torque_split.get("left_torque_nm", 0.0)),
         "differential_right_torque_nm": float(torque_split.get("right_torque_nm", 0.0)),
         "contact_factor": float(contacts) / maxf(float(wheel_states.size()), 1.0),
