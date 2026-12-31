@@ -133,7 +133,8 @@ func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleCon
         })
 
     SpeedEffects.apply(state, config, body_state["up"])
-    var local_angular_velocity := body_state["basis"].inverse() * state.angular_velocity
+    var body_basis: Basis = body_state["basis"]
+    var local_angular_velocity: Vector3 = body_basis.inverse() * state.angular_velocity
     var roll_angle := atan2(body_state["right"].dot(Vector3.UP), body_state["up"].dot(Vector3.UP))
     var average_driven_slip := driven_slip_sum / maxf(float(driven_slip_count), 1.0)
     var average_surface_friction := surface_friction_sum / maxf(float(wheel_states.size()), 1.0)
