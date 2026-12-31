@@ -172,14 +172,16 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     else:
         yaw_rate *= config.air_steering_factor
 
-    # Apply only the arcade control changes. Keeping the existing velocity
-    # preserves collision impulses from destructible props and other bodies.
-    var updated_velocity := state.linear_velocity
-    updated_velocity += forward * (forward_speed - old_forward_speed)
-    updated_velocity += right * (lateral_speed - old_lateral_speed)
+    # Apply simple arcade acceleration as central forces. The physics solver
+    # remains responsible for collision impulses and dynamic prop movement.
+    var safe_delta := maxf(delta, 0.0001)
+    var forward_acceleration := (forward_speed - old_forward_speed) / safe_delta
+    var lateral_acceleration := (lateral_speed - old_lateral_speed) / safe_delta
+    state.apply_central_force(forward * forward_acceleration * mass)
+    state.apply_central_force(right * lateral_acceleration * mass)
     if grounded and state.get_contact_count() == 0:
-        updated_velocity.y = vertical_speed
-    state.linear_velocity = updated_velocity
+        var vertical_acceleration := (vertical_speed - state.linear_velocity.y) / safe_delta
+        state.apply_central_force(Vector3.UP * vertical_acceleration * mass)
     state.angular_velocity = Vector3.UP * yaw_rate
 
     speed_mps = forward_speed
