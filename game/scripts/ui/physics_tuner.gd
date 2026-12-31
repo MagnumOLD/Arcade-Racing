@@ -246,6 +246,10 @@ func _process(_delta: float) -> void:
             float(wheel.get("normal_load_n", 0.0)),
             float(wheel.get("omega_rad_s", 0.0)),
             "контакт" if bool(wheel.get("contact", false)) else "нет контакта"
+        ] + " | прод. %.0f Н | бок. %.0f Н | сцепл. %.0f%%" % [
+            float(wheel.get("longitudinal_force_n", 0.0)),
+            float(wheel.get("lateral_force_n", 0.0)),
+            float(wheel.get("grip_usage", 0.0)) * 100.0
         ]
 
 func _add_section_title(parent: VBoxContainer, title_text: String) -> void:

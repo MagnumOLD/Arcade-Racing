@@ -24,6 +24,9 @@ func _run_test() -> void:
     var steering_report := _run_direction_control_test()
     var brake_report := _run_braking_test()
     var reset_report := _run_runtime_reset_test()
+    var airborne_force_report := _run_airborne_force_test()
+    var differential_report := _run_differential_test()
+    var yaw_inertia_report := _run_yaw_inertia_test()
 
     for item in [
         ["RX-7 vehicle integration", vehicle_report],
@@ -32,6 +35,9 @@ func _run_test() -> void:
         ["Direction control", steering_report],
         ["Arcade braking", brake_report],
         ["Runtime tuning reset", reset_report],
+        ["Airborne ground-force isolation", airborne_force_report],
+        ["Rear differential response", differential_report],
+        ["Effective yaw inertia", yaw_inertia_report],
     ]:
         if not bool(item[1].get("valid", false)):
             failures.append(String(item[0]) + " failed: " + str(item[1].get("errors", [])))
@@ -45,6 +51,9 @@ func _run_test() -> void:
         "direction_control": steering_report,
         "braking": brake_report,
         "runtime_reset": reset_report,
+        "airborne_force": airborne_force_report,
+        "rear_differential": differential_report,
+        "yaw_inertia": yaw_inertia_report,
     }
     print("ARCADE_VEHICLE_PHYSICS_TEST=" + JSON.stringify(report))
     if failures.is_empty():
@@ -115,12 +124,22 @@ func _run_rx7_vehicle_test() -> Dictionary:
     if not _is_finite_vector(vehicle.physics_body.global_position) or not _is_finite_vector(vehicle.physics_body.linear_velocity):
         errors.append("RX-7 transform or velocity became non-finite.")
 
+    vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
     vehicle.physics_body.linear_velocity = Vector3(0.0, 8.0, 0.0)
     for _frame in range(20):
         await physics_frame
-    var airborne_contact_factor := float(vehicle.get_telemetry().get("contact_factor", 1.0))
+    var airborne_report := vehicle.get_telemetry()
+    var airborne_contact_factor := float(airborne_report.get("contact_factor", 1.0))
     if airborne_contact_factor > 0.25:
-        errors.append("Arcade motion did not release ground-dependent steering and lateral forces while airborne.")
+        errors.append("Arcade motion did not release ground-dependent forces while airborne.")
+    if absf(float(airborne_report.get("drive_acceleration_mps2", 0.0))) > 0.01:
+        errors.append("Drive force was still applied while all wheels were airborne.")
+    vehicle.set_controls(0.0, 1.0, 0.0, 0.0)
+    for _frame in range(20):
+        await physics_frame
+    var airborne_brake_report := vehicle.get_telemetry()
+    if absf(float(airborne_brake_report.get("brake_deceleration_mps2", 0.0))) > 0.01:
+        errors.append("Brake force was still applied while all wheels were airborne.")
     for _frame in range(180):
         await physics_frame
     var landed := vehicle.get_telemetry()
@@ -140,6 +159,8 @@ func _run_rx7_vehicle_test() -> Dictionary:
         "braking_speed_kmh": braked_speed,
         "position_finite": _is_finite_vector(vehicle.physics_body.global_position),
         "airborne_contact_factor": airborne_contact_factor,
+        "airborne_drive_acceleration_mps2": float(airborne_report.get("drive_acceleration_mps2", 0.0)),
+        "airborne_brake_deceleration_mps2": float(airborne_brake_report.get("brake_deceleration_mps2", 0.0)),
         "landed_contacts": landed_contacts,
         "landing_height_m": vehicle.physics_body.global_position.y,
         "landing_vertical_speed_mps": vehicle.physics_body.linear_velocity.y,
@@ -219,6 +240,45 @@ func _run_braking_test() -> Dictionary:
     if service <= handbrake:
         errors.append("Service brake should provide greater straight-line deceleration than handbrake.")
     return {"valid": errors.is_empty(), "errors": errors, "service_deceleration_mps2": service, "handbrake_deceleration_mps2": handbrake}
+
+
+func _run_airborne_force_test() -> Dictionary:
+    var errors: Array[String] = []
+    var dynamics := BodyDynamics.new()
+    var no_contact_scale := dynamics.calculate_ground_force_scale(0.0, 1.0)
+    var partial_contact_scale := dynamics.calculate_ground_force_scale(0.5, 0.6)
+    if not is_zero_approx(no_contact_scale):
+        errors.append("Ground force scale must be zero without wheel contact.")
+    if not is_equal_approx(partial_contact_scale, 0.3):
+        errors.append("Ground force scale did not combine contact and surface grip.")
+    return {"valid": errors.is_empty(), "errors": errors, "no_contact_scale": no_contact_scale, "partial_contact_scale": partial_contact_scale}
+
+func _run_differential_test() -> Dictionary:
+    var errors: Array[String] = []
+    var config := VehicleConfig.new()
+    config.rear_differential_locking_strength = 0.8
+    var wheels: Array[Dictionary] = [
+        {"is_driven": true, "is_front": false, "anchor_local": Vector3(-0.7, 0.0, 1.0), "omega": 24.0},
+        {"is_driven": true, "is_front": false, "anchor_local": Vector3(0.7, 0.0, 1.0), "omega": 12.0},
+    ]
+    var dynamics := BodyDynamics.new()
+    var locked_torque := dynamics.calculate_differential_yaw_torque(config, wheels, 1800.0)
+    config.rear_differential_locking_strength = 0.0
+    var open_torque := dynamics.calculate_differential_yaw_torque(config, wheels, 1800.0)
+    if locked_torque <= 0.0:
+        errors.append("Rear differential did not transfer drive torque toward the slower right wheel.")
+    if not is_zero_approx(open_torque):
+        errors.append("Open differential produced a locking yaw moment.")
+    return {"valid": errors.is_empty(), "errors": errors, "locked_differential_yaw_torque_nm": locked_torque, "open_differential_yaw_torque_nm": open_torque}
+
+func _run_yaw_inertia_test() -> Dictionary:
+    var errors: Array[String] = []
+    var dynamics := BodyDynamics.new()
+    var inverse_tensor := Basis.from_scale(Vector3(1.0 / 1000.0, 1.0 / 2000.0, 1.0 / 3000.0))
+    var yaw_inertia := dynamics.calculate_effective_yaw_inertia(inverse_tensor, Vector3.UP)
+    if not is_equal_approx(yaw_inertia, 2000.0):
+        errors.append("Effective yaw inertia did not use the body's inverse inertia tensor.")
+    return {"valid": errors.is_empty(), "errors": errors, "effective_yaw_inertia_kg_m2": yaw_inertia}
 
 func _is_finite_vector(value: Vector3) -> bool:
     return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
