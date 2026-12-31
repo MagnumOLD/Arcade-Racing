@@ -364,7 +364,12 @@ func _run_new_braking_test() -> Dictionary:
         errors.append("Service brake bias did not favour the front axle.")
     if not is_zero_approx(front_handbrake) or rear_handbrake <= 0.0:
         errors.append("Handbrake must act only on the rear axle.")
-    return {"valid": errors.is_empty(), "errors": errors, "front_service_nm": front_service, "rear_service_nm": rear_service, "rear_handbrake_nm": rear_handbrake}
+    var drivetrain := DrivetrainModel.new()
+    drivetrain.initialize(config)
+    var full_throttle_axle_torque := drivetrain.calculate_axle_torque(config, 1.0 / 60.0, 0.0, 0.0, 1.0, false)
+    if rear_handbrake <= full_throttle_axle_torque * 0.5:
+        errors.append("Handbrake torque is not sufficient to oppose full-throttle torque at each rear wheel.")
+    return {"valid": errors.is_empty(), "errors": errors, "front_service_nm": front_service, "rear_service_nm": rear_service, "rear_handbrake_nm": rear_handbrake, "full_throttle_axle_torque_nm": full_throttle_axle_torque}
 
 func _run_new_steering_test() -> Dictionary:
     var errors: Array[String] = []
