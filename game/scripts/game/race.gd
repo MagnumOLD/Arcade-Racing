@@ -346,3 +346,4 @@ func _reset_vehicle() -> void:
 
 
 func _exit_tree() -> void:
+    pass
