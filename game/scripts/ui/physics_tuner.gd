@@ -123,16 +123,17 @@ func _build_interface() -> void:
     _add_parameter(content, "Гашение колебаний", "suspension_damping_n_s_m", 500.0, 12000.0, 100.0, values.suspension_damping_n_s_m, "Н·с/м")
     _add_parameter(content, "Предел опорной силы", "suspension_force_limit_multiplier", 1.0, 4.0, 0.05, values.suspension_force_limit_multiplier, "×")
 
-    _add_section_title(content, "СЦЕПЛЕНИЕ И СКОЛЬЖЕНИЕ")
-    _add_parameter(content, "Сцепление передней оси", "front_grip", 0.4, 2.5, 0.01, values.front_grip, "×")
-    _add_parameter(content, "Сцепление задней оси", "rear_grip", 0.4, 2.5, 0.01, values.rear_grip, "×")
-    _add_parameter(content, "Сохранение сцепления передка в заносе", "front_drift_retention_percent", 10.0, 100.0, 1.0, values.front_drift_retention_percent, "%")
-    _add_parameter(content, "Сохранение сцепления зада в заносе", "rear_drift_retention_percent", 10.0, 100.0, 1.0, values.rear_drift_retention_percent, "%")
-    _add_parameter(content, "Начало развитого скольжения", "drift_start_angle_deg", 2.0, 25.0, 0.5, values.drift_start_angle_deg, "°")
-    _add_parameter(content, "Полный угол скольжения", "drift_full_angle_deg", 10.0, 65.0, 1.0, values.drift_full_angle_deg, "°")
-    _add_parameter(content, "Реакция бокового сцепления", "lateral_response", 0.5, 12.0, 0.1, values.lateral_response, "×")
-    _add_parameter(content, "Реакция тягового сцепления", "longitudinal_response", 0.1, 4.0, 0.05, values.longitudinal_response, "×")
-    _add_parameter(content, "Сцепление при ручнике", "handbrake_grip_multiplier", 0.1, 1.0, 0.01, values.handbrake_grip_multiplier, "×")
+    _add_section_title(content, "АРКАДНОЕ ДВИЖЕНИЕ И ЗАНОС")
+    _add_parameter(content, "Реакция рыскания кузова", "arcade_yaw_response", 1.0, 14.0, 0.1, values.arcade_yaw_response, "×")
+    _add_parameter(content, "Предел скорости вращения", "arcade_yaw_rate_limit", 0.5, 5.0, 0.05, values.arcade_yaw_rate_limit, "рад/с")
+    _add_parameter(content, "Боковое сопротивление кузова", "arcade_lateral_resistance", 0.2, 8.0, 0.05, values.arcade_lateral_resistance, "×")
+    _add_parameter(content, "Сопротивление в заносе", "arcade_drift_resistance", 0.05, 2.0, 0.01, values.arcade_drift_resistance, "×")
+    _add_parameter(content, "Начало свободного скольжения", "arcade_drift_onset_deg", 2.0, 25.0, 0.5, values.arcade_drift_onset_deg, "°")
+    _add_parameter(content, "Полное свободное скольжение", "arcade_drift_full_angle_deg", 10.0, 45.0, 0.5, values.arcade_drift_full_angle_deg, "°")
+    _add_parameter(content, "Влияние газа на удержание заноса", "arcade_drift_throttle_bias", 0.0, 1.5, 0.05, values.arcade_drift_throttle_bias, "×")
+    _add_parameter(content, "Влияние ручника на рыскание", "arcade_handbrake_yaw_gain", 0.0, 3.0, 0.05, values.arcade_handbrake_yaw_gain, "×")
+    _add_parameter(content, "Отклик ускорения", "arcade_acceleration_scale", 0.5, 2.0, 0.05, values.arcade_acceleration_scale, "×")
+    _add_parameter(content, "Отклик торможения", "arcade_braking_scale", 0.5, 2.0, 0.05, values.arcade_braking_scale, "×")
 
     _add_section_title(content, "УПРАВЛЕНИЕ НАПРАВЛЕНИЕМ")
     _add_parameter(content, "Максимальный угол руля", "max_steer_angle_deg", 10.0, 50.0, 0.5, values.max_steer_angle_deg, "°")
@@ -141,7 +142,7 @@ func _build_interface() -> void:
     _add_parameter(content, "Скорость полного ограничения руля", "steering_speed_reference_mps", 20.0, 120.0, 1.0, values.steering_speed_reference_mps, "м/с")
 
     _add_section_title(content, "ТЯГА И ПЕРЕДАЧИ")
-    _add_parameter(content, "Инерция вращения колёс", "wheel_spin_inertia_kg_m2", 0.2, 5.0, 0.05, values.wheel_spin_inertia_kg_m2, "кг·м²")
+    _add_parameter(content, "Скорость отклика вращения колёс", "arcade_wheel_spin_response", 2.0, 30.0, 0.5, values.arcade_wheel_spin_response, "×")
     _add_parameter(content, "Множитель момента", "engine_torque_multiplier", 0.5, 2.5, 0.01, values.engine_torque_multiplier, "×")
     _add_parameter(content, "Обороты холостого хода", "idle_rpm", 500.0, 2000.0, 50.0, values.idle_rpm, "об/мин")
     _add_parameter(content, "Предельные обороты", "redline_rpm", 3000.0, 15000.0, 100.0, values.redline_rpm, "об/мин")
@@ -161,7 +162,6 @@ func _build_interface() -> void:
         _add_parameter(content, "Момент при %.0f об/мин" % rpm, key, 0.0, 600.0, 1.0, values[key], "Н·м")
 
     _add_section_title(content, "ТОРМОЖЕНИЕ")
-    _add_parameter(content, "Баланс передних тормозов", "front_brake_bias_percent", 40.0, 80.0, 1.0, values.front_brake_bias_percent, "%")
     _add_parameter(content, "Сила рабочего тормоза", "service_brake_force_n", 3000.0, 40000.0, 100.0, values.service_brake_force_n, "Н")
     _add_parameter(content, "Сила ручного тормоза", "handbrake_force_n", 1000.0, 25000.0, 100.0, values.handbrake_force_n, "Н")
 
@@ -224,9 +224,10 @@ func _process(_delta: float) -> void:
         return
     var summary := _diagnostic_labels.get("summary") as Label
     if summary != null:
-        summary.text = "Скорость: %.0f км/ч | Снос: %.1f° | Передача: %s | Обороты: %.0f" % [
+        summary.text = "Скорость: %.0f км/ч | Снос: %.1f° | Рыскание: %.2f рад/с | Передача: %s | Обороты: %.0f" % [
             float(data.get("speed_kmh", 0.0)),
             float(data.get("slip_angle_deg", 0.0)),
+            float(data.get("yaw_rate_rad_s", 0.0)),
             String(data.get("gear", "1")),
             float(data.get("engine_rpm", 0.0))
         ]
@@ -239,14 +240,12 @@ func _process(_delta: float) -> void:
             label.text = "Колесо %d: нет данных" % (index + 1)
             continue
         var wheel: Dictionary = details[index]
-        label.text = "%s | %s | сжатие %.1f см | нагрузка %.0f Н | прод. сила %.0f Н | бок. сила %.0f Н | сцепление %.0f%%" % [
+        label.text = "%s | сжатие %.1f см | опора %.0f Н | вращение %.1f рад/с | %s" % [
             String(wheel.get("name", "W%d" % (index + 1))),
-            "контакт" if bool(wheel.get("contact", false)) else "нет контакта",
             float(wheel.get("compression_m", 0.0)) * 100.0,
             float(wheel.get("normal_load_n", 0.0)),
-            float(wheel.get("longitudinal_force_n", 0.0)),
-            float(wheel.get("lateral_force_n", 0.0)),
-            float(wheel.get("grip_usage", 0.0)) * 100.0
+            float(wheel.get("omega_rad_s", 0.0)),
+            "контакт" if bool(wheel.get("contact", false)) else "нет контакта"
         ]
 
 func _add_section_title(parent: VBoxContainer, title_text: String) -> void:
@@ -404,7 +403,7 @@ func _start_diagnostic_recording() -> void:
     _recording_file.store_line("# Arcade Racing new arcade physics")
     _recording_file.store_line("# vehicle_id," + String(_vehicle.config.vehicle_id))
     _recording_file.store_line("# runtime_tuning," + JSON.stringify(_vehicle.get_runtime_tuning()))
-    _recording_file.store_line("sample,elapsed_s,speed_kmh,slip_angle_deg,yaw_rate_rad_s,engine_rpm,gear,throttle,brake,handbrake,steering,wheel_contacts")
+    _recording_file.store_line("sample,elapsed_s,speed_kmh,slip_angle_deg,yaw_rate_rad_s,target_yaw_rate_rad_s,lateral_resistance,contact_factor,engine_rpm,gear,throttle,brake,handbrake,steering,wheel_contacts")
     _recording_file.flush()
     _record_start_button.disabled = true
     _record_stop_button.disabled = false
@@ -430,6 +429,9 @@ func _on_vehicle_telemetry_updated(data: Dictionary) -> void:
         "%.6f" % float(data.get("speed_kmh", 0.0)),
         "%.6f" % float(data.get("slip_angle_deg", 0.0)),
         "%.6f" % float(data.get("yaw_rate_rad_s", 0.0)),
+        "%.6f" % float(data.get("target_yaw_rate_rad_s", 0.0)),
+        "%.6f" % float(data.get("lateral_resistance", 0.0)),
+        "%.4f" % float(data.get("contact_factor", 0.0)),
         "%.2f" % float(data.get("engine_rpm", 0.0)),
         String(data.get("gear", "1")),
         "%.4f" % float(data.get("throttle", 0.0)),

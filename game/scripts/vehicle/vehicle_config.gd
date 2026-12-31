@@ -112,3 +112,16 @@ enum SuspensionMode { ARCADE_RIDE_HEIGHT, SPRING_DAMPER }
 @export var service_brake_force_n: float = 18000.0
 @export var handbrake_force_n: float = 10500.0
 
+@export_group("Arcade Motion")
+@export_range(1.0, 14.0, 0.1) var arcade_yaw_response: float = 6.5
+@export_range(0.5, 5.0, 0.1) var arcade_yaw_rate_limit: float = 2.8
+@export_range(0.2, 8.0, 0.1) var arcade_lateral_resistance: float = 2.8
+@export_range(0.05, 2.0, 0.05) var arcade_drift_resistance: float = 0.35
+@export_range(2.0, 25.0, 0.5) var arcade_drift_onset_deg: float = 8.0
+@export_range(10.0, 45.0, 0.5) var arcade_drift_full_angle_deg: float = 26.0
+@export_range(0.0, 1.5, 0.05) var arcade_drift_throttle_bias: float = 1.1
+@export_range(0.0, 3.0, 0.05) var arcade_handbrake_yaw_gain: float = 1.2
+@export_range(0.5, 2.0, 0.05) var arcade_acceleration_scale: float = 1.0
+@export_range(0.5, 2.0, 0.05) var arcade_braking_scale: float = 1.0
+@export_range(2.0, 30.0, 0.5) var arcade_wheel_spin_response: float = 12.0
+

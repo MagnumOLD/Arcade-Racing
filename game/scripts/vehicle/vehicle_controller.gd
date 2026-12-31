@@ -135,22 +135,23 @@ func _build_runtime_tuning(source: VehicleConfig) -> Dictionary:
         "collision_size_x_m": source.collision_size.x,
         "collision_size_y_m": source.collision_size.y,
         "collision_size_z_m": source.collision_size.z,
-        "wheel_spin_inertia_kg_m2": source.wheel_spin_inertia_kg_m2,
         "suspension_rest_length_m": source.suspension_rest_length,
         "suspension_compression_travel_m": source.suspension_compression_travel_m,
         "suspension_rebound_travel_m": source.suspension_rebound_travel_m,
         "suspension_spring_stiffness_n_m": source.suspension_spring_stiffness_n_m,
         "suspension_damping_n_s_m": source.suspension_damping_n_s_m,
         "suspension_force_limit_multiplier": source.suspension_force_limit_multiplier,
-        "front_grip": source.front_grip,
-        "rear_grip": source.rear_grip,
-        "front_drift_retention_percent": source.front_drift_retention * 100.0,
-        "rear_drift_retention_percent": source.rear_drift_retention * 100.0,
-        "drift_start_angle_deg": source.drift_start_angle_deg,
-        "drift_full_angle_deg": source.drift_full_angle_deg,
-        "lateral_response": source.lateral_response,
-        "longitudinal_response": source.longitudinal_response,
-        "handbrake_grip_multiplier": source.handbrake_grip_multiplier,
+        "arcade_yaw_response": source.arcade_yaw_response,
+        "arcade_yaw_rate_limit": source.arcade_yaw_rate_limit,
+        "arcade_lateral_resistance": source.arcade_lateral_resistance,
+        "arcade_drift_resistance": source.arcade_drift_resistance,
+        "arcade_drift_onset_deg": source.arcade_drift_onset_deg,
+        "arcade_drift_full_angle_deg": source.arcade_drift_full_angle_deg,
+        "arcade_drift_throttle_bias": source.arcade_drift_throttle_bias,
+        "arcade_handbrake_yaw_gain": source.arcade_handbrake_yaw_gain,
+        "arcade_acceleration_scale": source.arcade_acceleration_scale,
+        "arcade_braking_scale": source.arcade_braking_scale,
+        "arcade_wheel_spin_response": source.arcade_wheel_spin_response,
         "max_steer_angle_deg": source.max_steer_angle_deg,
         "high_speed_steer_factor": source.high_speed_steer_factor,
         "steering_rate_deg_s": source.steering_rate_deg_s,
@@ -166,7 +167,6 @@ func _build_runtime_tuning(source: VehicleConfig) -> Dictionary:
         "drivetrain_efficiency": source.drivetrain_efficiency,
         "reverse_gear_ratio": source.reverse_gear_ratio,
         "engine_rpm_response": source.engine_rpm_response,
-        "front_brake_bias_percent": source.front_brake_bias * 100.0,
         "service_brake_force_n": source.service_brake_force_n,
         "handbrake_force_n": source.handbrake_force_n,
         "drag_coefficient": source.drag_coefficient,
@@ -205,22 +205,23 @@ func apply_runtime_tuning(values: Dictionary) -> void:
             "collision_size_x_m": config.collision_size.x = clampf(value, 0.5, 3.0)
             "collision_size_y_m": config.collision_size.y = clampf(value, 0.2, 2.0)
             "collision_size_z_m": config.collision_size.z = clampf(value, 1.0, 6.0)
-            "wheel_spin_inertia_kg_m2": config.wheel_spin_inertia_kg_m2 = clampf(value, 0.2, 5.0)
             "suspension_rest_length_m": config.suspension_rest_length = clampf(value, 0.2, 0.6)
             "suspension_compression_travel_m": config.suspension_compression_travel_m = clampf(value, 0.04, 0.25)
             "suspension_rebound_travel_m": config.suspension_rebound_travel_m = clampf(value, 0.03, 0.2)
             "suspension_spring_stiffness_n_m": config.suspension_spring_stiffness_n_m = clampf(value, 10000.0, 80000.0)
             "suspension_damping_n_s_m": config.suspension_damping_n_s_m = clampf(value, 500.0, 12000.0)
             "suspension_force_limit_multiplier": config.suspension_force_limit_multiplier = clampf(value, 1.0, 4.0)
-            "front_grip": config.front_grip = clampf(value, 0.4, 2.5)
-            "rear_grip": config.rear_grip = clampf(value, 0.4, 2.5)
-            "front_drift_retention_percent": config.front_drift_retention = clampf(value / 100.0, 0.1, 1.0)
-            "rear_drift_retention_percent": config.rear_drift_retention = clampf(value / 100.0, 0.1, 1.0)
-            "drift_start_angle_deg": config.drift_start_angle_deg = clampf(value, 2.0, 25.0)
-            "drift_full_angle_deg": config.drift_full_angle_deg = clampf(value, 10.0, 65.0)
-            "lateral_response": config.lateral_response = clampf(value, 0.5, 12.0)
-            "longitudinal_response": config.longitudinal_response = clampf(value, 0.1, 4.0)
-            "handbrake_grip_multiplier": config.handbrake_grip_multiplier = clampf(value, 0.1, 1.0)
+            "arcade_yaw_response": config.arcade_yaw_response = clampf(value, 1.0, 14.0)
+            "arcade_yaw_rate_limit": config.arcade_yaw_rate_limit = clampf(value, 0.5, 5.0)
+            "arcade_lateral_resistance": config.arcade_lateral_resistance = clampf(value, 0.2, 8.0)
+            "arcade_drift_resistance": config.arcade_drift_resistance = clampf(value, 0.05, 2.0)
+            "arcade_drift_onset_deg": config.arcade_drift_onset_deg = clampf(value, 2.0, 25.0)
+            "arcade_drift_full_angle_deg": config.arcade_drift_full_angle_deg = clampf(value, config.arcade_drift_onset_deg + 1.0, 45.0)
+            "arcade_drift_throttle_bias": config.arcade_drift_throttle_bias = clampf(value, 0.0, 1.5)
+            "arcade_handbrake_yaw_gain": config.arcade_handbrake_yaw_gain = clampf(value, 0.0, 3.0)
+            "arcade_acceleration_scale": config.arcade_acceleration_scale = clampf(value, 0.5, 2.0)
+            "arcade_braking_scale": config.arcade_braking_scale = clampf(value, 0.5, 2.0)
+            "arcade_wheel_spin_response": config.arcade_wheel_spin_response = clampf(value, 2.0, 30.0)
             "max_steer_angle_deg": config.max_steer_angle_deg = clampf(value, 10.0, 50.0)
             "high_speed_steer_factor": config.high_speed_steer_factor = clampf(value, 0.1, 1.0)
             "steering_rate_deg_s": config.steering_rate_deg_s = clampf(value, 30.0, 360.0)
@@ -236,14 +237,11 @@ func apply_runtime_tuning(values: Dictionary) -> void:
             "drivetrain_efficiency": config.drivetrain_efficiency = clampf(value, 0.5, 1.0)
             "reverse_gear_ratio": config.reverse_gear_ratio = clampf(value, 1.0, 6.0)
             "engine_rpm_response": config.engine_rpm_response = clampf(value, 1.0, 20.0)
-            "front_brake_bias_percent": config.front_brake_bias = clampf(value / 100.0, 0.4, 0.8)
             "service_brake_force_n": config.service_brake_force_n = clampf(value, 3000.0, 40000.0)
             "handbrake_force_n": config.handbrake_force_n = clampf(value, 1000.0, 25000.0)
             "drag_coefficient": config.drag_coefficient = clampf(value, 0.1, 1.5)
             "frontal_area_m2": config.frontal_area_m2 = clampf(value, 1.0, 4.0)
             "downforce_coefficient": config.downforce_coefficient = clampf(value, 0.0, 2.5)
-    if config.drift_full_angle_deg <= config.drift_start_angle_deg:
-        config.drift_full_angle_deg = config.drift_start_angle_deg + 1.0
     if physics_body != null:
         _apply_config_to_body()
 

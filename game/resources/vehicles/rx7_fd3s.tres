@@ -76,3 +76,15 @@ drag_coefficient = 0.38
 frontal_area_m2 = 1.8
 downforce_coefficient = 0.45
 wheel_query_collision_mask = 1
+
+arcade_yaw_response = 6.5
+arcade_yaw_rate_limit = 2.8
+arcade_lateral_resistance = 2.8
+arcade_drift_resistance = 0.35
+arcade_drift_onset_deg = 8.0
+arcade_drift_full_angle_deg = 26.0
+arcade_drift_throttle_bias = 1.1
+arcade_handbrake_yaw_gain = 1.2
+arcade_acceleration_scale = 1.0
+arcade_braking_scale = 1.0
+arcade_wheel_spin_response = 12.0

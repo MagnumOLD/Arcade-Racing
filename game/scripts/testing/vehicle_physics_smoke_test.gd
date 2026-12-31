@@ -1,10 +1,9 @@
 extends SceneTree
 
 const VehicleFactoryScript = preload("res://game/scripts/vehicle/vehicle_factory.gd")
-const GripModel = preload("res://game/scripts/vehicle/arcade_grip_model.gd")
+const BodyDynamics = preload("res://game/scripts/vehicle/arcade_body_dynamics.gd")
 const PowerSystem = preload("res://game/scripts/vehicle/arcade_power_system.gd")
 const DirectionControl = preload("res://game/scripts/vehicle/arcade_direction_control.gd")
-const Braking = preload("res://game/scripts/vehicle/arcade_braking.gd")
 const PhysicsTunerScript = preload("res://game/scripts/ui/physics_tuner.gd")
 
 var _test_root: Node3D
@@ -20,7 +19,7 @@ func _run_test() -> void:
 
     var failures: Array[String] = []
     var vehicle_report := await _run_rx7_vehicle_test()
-    var grip_report := _run_grip_model_test()
+    var motion_report := _run_arcade_motion_test()
     var power_report := _run_power_system_test()
     var steering_report := _run_direction_control_test()
     var brake_report := _run_braking_test()
@@ -28,7 +27,7 @@ func _run_test() -> void:
 
     for item in [
         ["RX-7 vehicle integration", vehicle_report],
-        ["Arcade grip model", grip_report],
+        ["Arcade body motion", motion_report],
         ["Arcade power system", power_report],
         ["Direction control", steering_report],
         ["Arcade braking", brake_report],
@@ -41,7 +40,7 @@ func _run_test() -> void:
     await process_frame
     var report := {
         "rx7_vehicle": vehicle_report,
-        "grip_model": grip_report,
+        "arcade_motion": motion_report,
         "power_system": power_report,
         "direction_control": steering_report,
         "braking": brake_report,
@@ -131,40 +130,35 @@ func _run_rx7_vehicle_test() -> Dictionary:
     await process_frame
     return report
 
-func _run_grip_model_test() -> Dictionary:
+func _run_arcade_motion_test() -> Dictionary:
     var errors: Array[String] = []
     var config := VehicleConfig.new()
-    var wheel := {
-        "contact": true,
-        "normal_load": 3000.0,
-        "longitudinal_speed": 20.0,
-        "lateral_speed": tan(deg_to_rad(30.0)) * 20.0,
-        "omega": 20.0 / config.wheel_radius,
-        "is_front": false,
-        "collider": null,
+    var dynamics := BodyDynamics.new()
+    var body_state := {
+        "speed_mps": 24.0,
+        "lateral_speed_mps": 8.0,
+        "slip_angle_rad": deg_to_rad(18.0),
+        "yaw_rate_rad_s": 0.0,
     }
-    var result: Dictionary = GripModel.evaluate(wheel, config, 0.0)
-    var rear_force_at_30 := absf(float(result["lateral_force"]))
-    var rear_at_start := wheel.duplicate(true)
-    rear_at_start["lateral_speed"] = tan(deg_to_rad(config.drift_start_angle_deg)) * 20.0
-    var rear_start_force := absf(float(GripModel.evaluate(rear_at_start, config, 0.0)["lateral_force"]))
-    var front_at_30 := wheel.duplicate(true)
-    front_at_30["is_front"] = true
-    var front_force_at_30 := absf(float(GripModel.evaluate(front_at_30, config, 0.0)["lateral_force"]))
-    var angle := float(result["slip_angle"])
-    var lateral_force := float(result["lateral_force"])
-    var usage := float(result["grip_usage"])
-    if absf(rad_to_deg(angle) - 30.0) > 0.1:
-        errors.append("Slip-angle calculation did not preserve the requested 30 degrees.")
-    if not is_finite(lateral_force) or absf(lateral_force) <= 1.0:
-        errors.append("The grip model produced no finite lateral force.")
-    if usage < 0.0 or usage > 1.001:
-        errors.append("Combined grip usage exceeded the available grip.")
-    if rear_force_at_30 >= rear_start_force * 0.9:
-        errors.append("Rear lateral force did not fall progressively into the drift range.")
-    if front_force_at_30 <= rear_force_at_30:
-        errors.append("Front axle did not retain more lateral authority than the rear in a high-angle slide.")
-    return {"valid": errors.is_empty(), "errors": errors, "slip_angle_deg": rad_to_deg(angle), "lateral_force_n": lateral_force, "grip_usage": usage, "rear_force_at_start_n": rear_start_force, "rear_force_at_30_deg_n": rear_force_at_30, "front_force_at_30_deg_n": front_force_at_30}
+    var throttle_targets: Dictionary = dynamics.calculate_targets(config, body_state, -0.22, 0.85, 0.0)
+    var handbrake_targets: Dictionary = dynamics.calculate_targets(config, body_state, -0.22, 0.85, 1.0)
+    if float(throttle_targets["lateral_resistance"]) >= config.arcade_lateral_resistance:
+        errors.append("Throttle did not transition the body into the lower-resistance drift response.")
+    if float(throttle_targets["target_yaw_rate_rad_s"]) >= 0.0:
+        errors.append("Steering did not produce the expected yaw direction.")
+    if absf(float(handbrake_targets["target_yaw_rate_rad_s"])) <= absf(float(throttle_targets["target_yaw_rate_rad_s"])):
+        errors.append("Handbrake did not increase the commanded yaw response.")
+    if float(throttle_targets["drift_progress"]) <= 0.0:
+        errors.append("Drift transition did not respond to body slip angle.")
+    return {
+        "valid": errors.is_empty(),
+        "errors": errors,
+        "lateral_resistance_on_throttle": float(throttle_targets["lateral_resistance"]),
+        "lateral_resistance_base": config.arcade_lateral_resistance,
+        "target_yaw_rate_rad_s": float(throttle_targets["target_yaw_rate_rad_s"]),
+        "handbrake_yaw_rate_rad_s": float(handbrake_targets["target_yaw_rate_rad_s"]),
+        "drift_progress": float(throttle_targets["drift_progress"]),
+    }
 
 func _run_power_system_test() -> Dictionary:
     var errors: Array[String] = []
@@ -196,16 +190,16 @@ func _run_direction_control_test() -> Dictionary:
 func _run_braking_test() -> Dictionary:
     var errors: Array[String] = []
     var config := VehicleConfig.new()
-    var rear_wheel := {"is_front": false, "omega": 10.0, "longitudinal_speed": 10.0}
-    var front_wheel := {"is_front": true, "omega": 10.0, "longitudinal_speed": 10.0}
-    var rear_service := Braking.wheel_brake_torque(config, rear_wheel, 1.0, 0.0)
-    var rear_handbrake := Braking.wheel_brake_torque(config, rear_wheel, 0.0, 1.0)
-    var front_handbrake := Braking.wheel_brake_torque(config, front_wheel, 0.0, 1.0)
-    if rear_service <= 0.0:
-        errors.append("Service brake torque has the wrong direction.")
-    if rear_handbrake <= 0.0 or front_handbrake != 0.0:
-        errors.append("Handbrake must act on the rear axle only.")
-    return {"valid": errors.is_empty(), "errors": errors, "rear_service_torque_nm": rear_service, "rear_handbrake_torque_nm": rear_handbrake}
+    var dynamics := BodyDynamics.new()
+    var service := dynamics.calculate_brake_deceleration(config, 1.0, 0.0)
+    var handbrake := dynamics.calculate_brake_deceleration(config, 0.0, 1.0)
+    if service <= 0.0:
+        errors.append("Service brake did not produce positive deceleration.")
+    if handbrake <= 0.0:
+        errors.append("Handbrake did not produce positive deceleration.")
+    if service <= handbrake:
+        errors.append("Service brake should provide greater straight-line deceleration than handbrake.")
+    return {"valid": errors.is_empty(), "errors": errors, "service_deceleration_mps2": service, "handbrake_deceleration_mps2": handbrake}
 
 func _is_finite_vector(value: Vector3) -> bool:
     return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
@@ -216,15 +210,15 @@ func _run_runtime_reset_test() -> Dictionary:
     if vehicle == null:
         return {"valid": false, "errors": ["Could not create RX-7 for runtime reset test."]}
     var defaults := vehicle.get_default_runtime_tuning()
-    vehicle.apply_runtime_tuning({"rear_grip": 1.55, "drift_start_angle_deg": 15.0})
+    vehicle.apply_runtime_tuning({"arcade_lateral_resistance": 4.2, "arcade_drift_onset_deg": 12.0})
     var changed := vehicle.get_runtime_tuning()
-    if is_equal_approx(float(changed["rear_grip"]), float(defaults["rear_grip"])):
-        errors.append("Runtime tuning did not apply the requested rear grip value.")
+    if is_equal_approx(float(changed["arcade_lateral_resistance"]), float(defaults["arcade_lateral_resistance"])):
+        errors.append("Runtime tuning did not apply the new body-motion parameter.")
     vehicle.reset_runtime_tuning()
     var reset := vehicle.get_runtime_tuning()
-    if not is_equal_approx(float(reset["rear_grip"]), float(defaults["rear_grip"])):
-        errors.append("Runtime reset did not restore the default rear grip.")
-    if not is_equal_approx(float(reset["drift_start_angle_deg"]), float(defaults["drift_start_angle_deg"])):
+    if not is_equal_approx(float(reset["arcade_lateral_resistance"]), float(defaults["arcade_lateral_resistance"])):
+        errors.append("Runtime reset did not restore the default lateral resistance.")
+    if not is_equal_approx(float(reset["arcade_drift_onset_deg"]), float(defaults["arcade_drift_onset_deg"])):
         errors.append("Runtime reset did not restore the drift onset angle.")
     vehicle.free()
-    return {"valid": errors.is_empty(), "errors": errors, "rear_grip_after_reset": float(reset["rear_grip"]), "default_rear_grip": float(defaults["rear_grip"])}
+    return {"valid": errors.is_empty(), "errors": errors, "lateral_resistance_after_reset": float(reset["arcade_lateral_resistance"]), "default_lateral_resistance": float(defaults["arcade_lateral_resistance"])}
