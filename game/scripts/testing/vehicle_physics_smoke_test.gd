@@ -39,11 +39,11 @@ func _run_test() -> void:
         errors.append("Expected four wheel contacts after settling; got %d." % contacts)
 
     vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
-    for _frame in range(720):
+    for _frame in range(1440):
         await physics_frame
     var straight := vehicle.get_telemetry()
     var speed_kmh := float(straight.get("speed_kmh", 0.0))
-    if not is_finite(speed_kmh) or speed_kmh < 50.0:
+    if not is_finite(speed_kmh) or speed_kmh < 70.0:
         errors.append("RX-7 did not accelerate to a usable speed.")
 
     var maximum_tap_slip := 0.0
@@ -58,16 +58,16 @@ func _run_test() -> void:
     if maximum_tap_slip > 18.0:
         errors.append("Short steering inputs caused an excessive loss of stability.")
 
-    vehicle.set_controls(1.0, 0.0, 0.5, 0.0)
+    vehicle.set_controls(1.0, 0.0, 0.12, 0.0)
     var maximum_grip_slip := 0.0
     for _frame in range(120):
         await physics_frame
         maximum_grip_slip = maxf(maximum_grip_slip, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
 
-    vehicle.set_controls(1.0, 0.0, 0.5, 1.0)
+    vehicle.set_controls(1.0, 0.0, 0.12, 1.0)
     for _frame in range(12):
         await physics_frame
-    vehicle.set_controls(1.0, 0.0, 0.5, 0.0)
+    vehicle.set_controls(1.0, 0.0, 0.12, 0.0)
     var maximum_drift_slip := 0.0
     for _frame in range(120):
         await physics_frame
@@ -76,6 +76,13 @@ func _run_test() -> void:
         errors.append("Grip/drift scenario produced a non-finite result.")
     if maximum_drift_slip < 5.0 or maximum_drift_slip < maximum_grip_slip + 3.0:
         errors.append("Handbrake pulse did not increase the vehicle's slip response.")
+
+    vehicle.set_controls(1.0, 0.0, -0.25, 0.0)
+    for _frame in range(60):
+        await physics_frame
+    var countersteer_end_slip := absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)))
+    if countersteer_end_slip > maximum_drift_slip - 2.0:
+        errors.append("Countersteering did not reduce the drift angle.")
 
     var final_telemetry := vehicle.get_telemetry()
     for key in ["speed_mps", "engine_rpm", "yaw_rate_rad_s", "slip_angle_deg"]:
@@ -90,6 +97,7 @@ func _run_test() -> void:
         "maximum_short_tap_slip_deg": maximum_tap_slip,
         "maximum_grip_slip_deg": maximum_grip_slip,
         "maximum_handbrake_drift_slip_deg": maximum_drift_slip,
+        "countersteer_end_slip_deg": countersteer_end_slip,
     }
     vehicle.queue_free()
     tuner.queue_free()
