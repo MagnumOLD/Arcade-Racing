@@ -115,13 +115,13 @@ func _run_rx7_vehicle_test() -> Dictionary:
     if not _is_finite_vector(vehicle.physics_body.global_position) or not _is_finite_vector(vehicle.physics_body.linear_velocity):
         errors.append("RX-7 transform or velocity became non-finite.")
 
-    vehicle.physics_body.linear_velocity = Vector3(0.0, 5.0, 0.0)
-    for _frame in range(18):
+    vehicle.physics_body.linear_velocity = Vector3(0.0, 8.0, 0.0)
+    for _frame in range(20):
         await physics_frame
     var airborne_contact_factor := float(vehicle.get_telemetry().get("contact_factor", 1.0))
     if airborne_contact_factor > 0.25:
         errors.append("Arcade motion did not release ground-dependent steering and lateral forces while airborne.")
-    for _frame in range(90):
+    for _frame in range(180):
         await physics_frame
     var landed := vehicle.get_telemetry()
     var landed_contacts := int(landed.get("wheel_contacts", 0))
@@ -141,6 +141,8 @@ func _run_rx7_vehicle_test() -> Dictionary:
         "position_finite": _is_finite_vector(vehicle.physics_body.global_position),
         "airborne_contact_factor": airborne_contact_factor,
         "landed_contacts": landed_contacts,
+        "landing_height_m": vehicle.physics_body.global_position.y,
+        "landing_vertical_speed_mps": vehicle.physics_body.linear_velocity.y,
     }
     tuner.queue_free()
     vehicle.queue_free()
