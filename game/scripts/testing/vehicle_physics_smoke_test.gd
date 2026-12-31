@@ -24,6 +24,7 @@ func _run_test() -> void:
 
     var failures: Array[String] = []
     var vehicle_report := await _run_rx7_vehicle_test()
+    var tap_scenario_report := await _run_rx7_short_tap_test()
     var drift_scenario_report := await _run_rx7_drift_scenario_test()
     var motion_report := _run_arcade_motion_test()
     var power_report := _run_power_system_test()
@@ -41,6 +42,7 @@ func _run_test() -> void:
 
     for item in [
         ["RX-7 vehicle integration", vehicle_report],
+        ["RX-7 short steering taps", tap_scenario_report],
         ["RX-7 grip and drift scenarios", drift_scenario_report],
         ["Arcade body motion", motion_report],
         ["Arcade power system", power_report],
@@ -63,6 +65,7 @@ func _run_test() -> void:
     await process_frame
     var report := {
         "rx7_vehicle": vehicle_report,
+        "rx7_short_taps": tap_scenario_report,
         "rx7_drift_scenarios": drift_scenario_report,
         "arcade_motion": motion_report,
         "power_system": power_report,
@@ -194,11 +197,12 @@ func _run_rx7_vehicle_test() -> Dictionary:
     return report
 
 
-func _run_rx7_drift_scenario_test() -> Dictionary:
+
+func _run_rx7_short_tap_test() -> Dictionary:
     var errors: Array[String] = []
     var vehicle := VehicleFactoryScript.create_vehicle(&"rx7_fd3s", false)
     if vehicle == null:
-        return {"valid": false, "errors": ["Could not create RX-7 for drift scenario test."]}
+        return {"valid": false, "errors": ["Could not create RX-7 for short-tap test."]}
     _test_root.add_child(vehicle)
     vehicle.physics_body.global_position = Vector3(0.0, 2.0, 0.0)
     for _frame in range(300):
@@ -221,6 +225,28 @@ func _run_rx7_drift_scenario_test() -> Dictionary:
         for _frame in range(12):
             await physics_frame
             maximum_tap_slip_deg = maxf(maximum_tap_slip_deg, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
+    if straight_speed_kmh < 25.0:
+        errors.append("RX-7 did not reach a sufficient speed before short steering taps.")
+    if maximum_tap_slip_deg > 5.0:
+        errors.append("Short steering taps caused excessive body slip on the straight.")
+    var report := {"valid": errors.is_empty(), "errors": errors, "straight_speed_kmh": straight_speed_kmh, "maximum_tap_slip_deg": maximum_tap_slip_deg}
+    vehicle.queue_free()
+    await process_frame
+    return report
+
+func _run_rx7_drift_scenario_test() -> Dictionary:
+    var errors: Array[String] = []
+    var vehicle := VehicleFactoryScript.create_vehicle(&"rx7_fd3s", false)
+    if vehicle == null:
+        return {"valid": false, "errors": ["Could not create RX-7 for drift scenario test."]}
+    _test_root.add_child(vehicle)
+    vehicle.physics_body.global_position = Vector3(0.0, 2.0, 0.0)
+    for _frame in range(300):
+        await physics_frame
+    vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
+    for _frame in range(240):
+        await physics_frame
+    var straight_speed_kmh := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
     vehicle.set_controls(1.0, 0.0, 0.25, 0.0)
     var maximum_grip_slip_deg := 0.0
     for _frame in range(120):
@@ -236,7 +262,7 @@ func _run_rx7_drift_scenario_test() -> Dictionary:
         maximum_drift_slip_deg = maxf(maximum_drift_slip_deg, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
     var drift_slip_signed_deg := float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))
     var drift_slip_deg := absf(drift_slip_signed_deg)
-    var countersteer_input := -signf(drift_slip_signed_deg)
+    var countersteer_input := signf(drift_slip_signed_deg)
     if is_zero_approx(countersteer_input):
         countersteer_input = -1.0
     vehicle.set_controls(1.0, 0.0, countersteer_input, 0.0)
@@ -247,12 +273,10 @@ func _run_rx7_drift_scenario_test() -> Dictionary:
     for _frame in range(120):
         await physics_frame
     var exit_slip_deg := absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)))
-    if not is_finite(straight_speed_kmh) or not is_finite(maximum_tap_slip_deg) or not is_finite(maximum_grip_slip_deg) or not is_finite(maximum_drift_slip_deg) or not is_finite(countersteer_tap_slip_deg) or not is_finite(exit_slip_deg):
+    if not is_finite(straight_speed_kmh) or not is_finite(maximum_grip_slip_deg) or not is_finite(maximum_drift_slip_deg) or not is_finite(countersteer_tap_slip_deg) or not is_finite(exit_slip_deg):
         errors.append("A grip/drift scenario produced a non-finite result.")
     if straight_speed_kmh < 25.0:
         errors.append("RX-7 did not reach a sufficient speed before the handling scenarios.")
-    if maximum_tap_slip_deg > 5.0:
-        errors.append("Short steering taps caused excessive body slip on the straight.")
     if maximum_grip_slip_deg > 8.0:
         errors.append("The full-throttle grip corner produced excessive body slip.")
     if maximum_drift_slip_deg < maximum_grip_slip_deg + 3.0:
@@ -263,7 +287,6 @@ func _run_rx7_drift_scenario_test() -> Dictionary:
         "valid": errors.is_empty(),
         "errors": errors,
         "straight_speed_kmh": straight_speed_kmh,
-        "maximum_tap_slip_deg": maximum_tap_slip_deg,
         "maximum_grip_slip_deg": maximum_grip_slip_deg,
         "maximum_drift_slip_deg": maximum_drift_slip_deg,
         "drift_slip_after_release_deg": drift_slip_deg,
