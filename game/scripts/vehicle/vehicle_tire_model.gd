@@ -52,5 +52,7 @@ func calculate_forces(config: VehicleConfig, wheel: Dictionary, handbrake: float
         "slip_angle_rad": slip_angle,
         "grip_usage": grip_usage,
         "cornering_stiffness_n_rad": cornering_stiffness,
-        "grip_capacity_n": combined_capacity,\n        "longitudinal_capacity_n": longitudinal_capacity,\n        "lateral_capacity_n": lateral_capacity,
+        "grip_capacity_n": combined_capacity,
+        "longitudinal_capacity_n": longitudinal_capacity,
+        "lateral_capacity_n": lateral_capacity,
     }
