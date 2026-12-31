@@ -150,14 +150,20 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     if handbrake > 0.1 and absf(forward_speed) > 2.0:
         yaw_rate *= 1.0 + handbrake * config.handbrake_turn_multiplier
 
-    var ground_result := ArcadeSuspension.update_ground(
-        get_world_3d().direct_space_state,
-        state.transform,
-        get_rid(),
-        config,
-        state.linear_velocity.y,
-        delta
-    )
+    var ground_result := {
+        "grounded": false,
+        "height_y": state.transform.origin.y,
+        "vertical_speed": state.linear_velocity.y,
+    }
+    if gravity_scale > 0.001:
+        ground_result = ArcadeSuspension.update_ground(
+            get_world_3d().direct_space_state,
+            state.transform,
+            get_rid(),
+            config,
+            state.linear_velocity.y,
+            delta
+        )
     var grounded := bool(ground_result["grounded"])
     var new_origin := state.transform.origin
     var vertical_speed := state.linear_velocity.y

@@ -92,8 +92,9 @@ func _run_vehicle_test(vehicle_id: StringName) -> Dictionary:
     vehicle.set_controls(0.45, 0.0, 0.8, 1.0)
     for _frame in range(90):
         await physics_frame
-    var drift_amount := float(vehicle.get_telemetry().get("drift_amount", 0.0))
-    var yaw_rate := float(vehicle.get_telemetry().get("yaw_rate_rad_s", 0.0))
+    var drift_sample := vehicle.get_telemetry()
+    var drift_amount := float(drift_sample.get("drift_amount", 0.0))
+    var yaw_rate := float(drift_sample.get("yaw_rate_rad_s", 0.0))
     if drift_amount < 0.2:
         errors.append("Handbrake did not initiate the arcade drift.")
     if not is_finite(yaw_rate):
@@ -115,8 +116,8 @@ func _run_vehicle_test(vehicle_id: StringName) -> Dictionary:
         "wheel_visuals_found": int(vehicle.get_telemetry().get("wheel_visuals_found", 0)),
         "acceleration_speed_kmh": accelerated_speed,
         "drift_amount": drift_amount,
-        "drift_input_speed_kmh": float(vehicle.get_telemetry().get("drift_input_speed_kmh", 0.0)),
-        "handbrake_input": float(vehicle.get_telemetry().get("handbrake", 0.0)),
+        "drift_input_speed_kmh": float(drift_sample.get("drift_input_speed_kmh", 0.0)),
+        "handbrake_input": float(drift_sample.get("handbrake", 0.0)),
         "yaw_rate_rad_s": yaw_rate,
         "braking_speed_kmh": braked_speed,
         "position_finite": _is_finite_vector(vehicle.global_position),
