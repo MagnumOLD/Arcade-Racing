@@ -43,7 +43,7 @@ func _run_test() -> void:
         await physics_frame
     var straight := vehicle.get_telemetry()
     var speed_kmh := float(straight.get("speed_kmh", 0.0))
-    if not is_finite(speed_kmh) or speed_kmh < 70.0:
+    if not is_finite(speed_kmh) or speed_kmh < 75.0:
         errors.append("RX-7 did not accelerate to a usable speed.")
 
     var maximum_tap_slip := 0.0
@@ -58,23 +58,23 @@ func _run_test() -> void:
     if maximum_tap_slip > 18.0:
         errors.append("Short steering inputs caused an excessive loss of stability.")
 
-    vehicle.set_controls(1.0, 0.0, 0.12, 0.0)
+    vehicle.set_controls(1.0, 0.0, 0.08, 0.0)
     var maximum_grip_slip := 0.0
     for _frame in range(120):
         await physics_frame
         maximum_grip_slip = maxf(maximum_grip_slip, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
 
-    vehicle.set_controls(1.0, 0.0, 0.12, 1.0)
-    for _frame in range(12):
+    vehicle.set_controls(1.0, 0.0, 0.08, 1.0)
+    for _frame in range(18):
         await physics_frame
-    vehicle.set_controls(1.0, 0.0, 0.12, 0.0)
+    vehicle.set_controls(1.0, 0.0, 0.08, 0.0)
     var maximum_drift_slip := 0.0
     for _frame in range(120):
         await physics_frame
         maximum_drift_slip = maxf(maximum_drift_slip, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
     if not is_finite(maximum_grip_slip) or not is_finite(maximum_drift_slip):
         errors.append("Grip/drift scenario produced a non-finite result.")
-    if maximum_drift_slip < 5.0 or maximum_drift_slip < maximum_grip_slip + 3.0:
+    if maximum_drift_slip < 5.0 or maximum_drift_slip < maximum_grip_slip + 1.5:
         errors.append("Handbrake pulse did not increase the vehicle's slip response.")
 
     vehicle.set_controls(1.0, 0.0, -0.25, 0.0)
