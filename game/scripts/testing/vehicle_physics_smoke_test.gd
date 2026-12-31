@@ -11,42 +11,42 @@ func _initialize() -> void:
 
 func _run_test() -> void:
     _test_root = Node3D.new()
-    _test_root.name = "VehiclePhysicsTestRoot"
+    _test_root.name = "ArcadeVehicleTestRoot"
     root.add_child(_test_root)
     _test_root.add_child(_create_test_ground())
 
     var failures: Array[String] = []
-    var rx7_report := await _run_vehicle_smoke(&"rx7_fd3s")
-    var challenger_report := await _run_vehicle_smoke(&"challenger_concept")
-    var uneven_report := await _run_independent_wheel_height_test()
+    var rx7_report := await _run_vehicle_test(&"rx7_fd3s")
+    var challenger_report := await _run_vehicle_test(&"challenger_concept")
     var airborne_report := await _run_airborne_test()
 
     _test_root.queue_free()
     await process_frame
 
-    if not bool(rx7_report.get("valid", false)):
-        failures.append("RX-7 arcade ride-height test failed: " + str(rx7_report.get("errors", [])))
-    if not bool(challenger_report.get("valid", false)):
-        failures.append("Challenger regression test failed: " + str(challenger_report.get("errors", [])))
-    if not bool(uneven_report.get("valid", false)):
-        failures.append("Independent wheel road-height test failed: " + str(uneven_report.get("errors", [])))
-    if not bool(airborne_report.get("valid", false)):
-        failures.append("Airborne wheel-contact test failed: " + str(airborne_report.get("errors", [])))
+    var menu_report := await _run_menu_to_race_test()
 
-    var report := {
+    if not bool(rx7_report.get("valid", false)):
+        failures.append("RX-7 arcade handling test failed: " + str(rx7_report.get("errors", [])))
+    if not bool(challenger_report.get("valid", false)):
+        failures.append("Challenger shared-model test failed: " + str(challenger_report.get("errors", [])))
+    if not bool(airborne_report.get("valid", false)):
+        failures.append("Airborne test failed: " + str(airborne_report.get("errors", [])))
+    if not bool(menu_report.get("valid", false)):
+        failures.append("Menu-to-race transition test failed: " + str(menu_report.get("errors", [])))
+
+    print("ARCADE_VEHICLE_SMOKE_TEST=" + JSON.stringify({
         "rx7": rx7_report,
         "challenger": challenger_report,
-        "independent_wheel_heights": uneven_report,
         "airborne": airborne_report,
-    }
-    print("VEHICLE_PHYSICS_SMOKE_TEST=" + JSON.stringify(report))
+        "menu_to_race": menu_report,
+    }))
 
     if not failures.is_empty():
         for failure in failures:
             push_error(failure)
         quit(1)
     else:
-        print("VEHICLE_PHYSICS_SMOKE_TEST_PASS")
+        print("ARCADE_VEHICLE_SMOKE_TEST_PASS")
         quit(0)
 
 
@@ -64,79 +64,57 @@ func _create_test_ground() -> StaticBody3D:
     return ground
 
 
-func _run_vehicle_smoke(vehicle_id: StringName) -> Dictionary:
+func _run_vehicle_test(vehicle_id: StringName) -> Dictionary:
     var errors: Array[String] = []
     var vehicle := VehicleFactoryScript.create_vehicle(vehicle_id, false)
     if vehicle == null:
         return {"valid": false, "errors": ["VehicleFactory could not create " + String(vehicle_id)]}
-    vehicle.position = Vector3(0.0, 2.0, 0.0)
+    vehicle.position = Vector3(0.0, 0.60, 0.0)
     _test_root.add_child(vehicle)
 
-    for _frame in range(240):
+    for _frame in range(120):
         await physics_frame
 
-    var settled := vehicle.get_telemetry()
-    var settled_y := vehicle.global_position.y
-    var contacts := int(settled.get("wheel_contacts", 0))
-    var visuals := int(settled.get("wheel_visuals_found", 0))
-    var height_error := absf(settled_y - vehicle.config.ride_height_m)
-    var wheel_loads: Array = settled.get("wheel_loads", [])
-    var wheel_details: Array = settled.get("wheel_contact_details", [])
-    var max_static_compression := 0.0
-    var max_static_spring_force := 0.0
-    for detail in wheel_details:
-        if detail is Dictionary and bool(detail.get("contact", false)):
-            max_static_compression = maxf(max_static_compression, float(detail.get("raw_compression_m", 0.0)))
-            max_static_spring_force = maxf(max_static_spring_force, float(detail.get("suspension_force_n", 0.0)))
-
-    if contacts != 4:
-        errors.append("Expected four independent wheel contacts, got %d." % contacts)
-    if visuals != 4:
-        errors.append("Expected four wheel visuals, got %d." % visuals)
-    if vehicle_id == &"rx7_fd3s":
-        if max_static_spring_force < 100.0:
-            errors.append("RX-7 suspension springs did not support the chassis.")
-        if max_static_compression <= 0.0 or max_static_compression >= vehicle.config.suspension_compression_travel_m:
-            errors.append("RX-7 static spring compression is outside the normal travel range.")
-    elif height_error > 0.08:
-        errors.append("Challenger did not settle at configured ride height; error %.3f m." % height_error)
-    if wheel_loads.size() != 4:
-        errors.append("Four wheel load samples were not reported.")
-    else:
-        for load in wheel_loads:
-            if float(load) < 1.0:
-                errors.append("A grounded wheel received no tyre normal load.")
-                break
+    var grounded := bool(vehicle.get_telemetry().get("grounded", false))
+    if not grounded:
+        errors.append("Vehicle did not settle on the test surface.")
+    if int(vehicle.get_telemetry().get("wheel_visuals_found", 0)) != 4:
+        errors.append("Expected four visual wheel assemblies.")
 
     vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
-    for _frame in range(360):
+    for _frame in range(240):
         await physics_frame
     var accelerated_speed := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
+    if accelerated_speed < 15.0:
+        errors.append("Vehicle did not accelerate with the shared arcade engine model.")
+
+    vehicle.set_controls(0.45, 0.0, 0.8, 1.0)
+    for _frame in range(90):
+        await physics_frame
+    var drift_amount := float(vehicle.get_telemetry().get("drift_amount", 0.0))
+    var yaw_rate := float(vehicle.get_telemetry().get("yaw_rate_rad_s", 0.0))
+    if drift_amount < 0.2:
+        errors.append("Handbrake did not initiate the arcade drift.")
+    if not is_finite(yaw_rate):
+        errors.append("Steering produced a non-finite yaw rate.")
 
     vehicle.set_controls(0.0, 1.0, 0.0, 0.0)
     for _frame in range(180):
         await physics_frame
     var braked_speed := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
-
-    if accelerated_speed < 10.0:
-        errors.append("Vehicle did not accelerate.")
     if braked_speed >= accelerated_speed:
-        errors.append("Service brakes did not reduce speed.")
+        errors.append("Brakes did not reduce vehicle speed.")
     if not _is_finite_vector(vehicle.global_position) or not _is_finite_vector(vehicle.linear_velocity):
         errors.append("Vehicle transform or velocity became non-finite.")
 
     var report := {
         "valid": errors.is_empty(),
         "errors": errors,
-        "settled_contacts": contacts,
-        "wheel_visuals_found": visuals,
-        "settled_y": settled_y,
-        "configured_ride_height_m": vehicle.config.ride_height_m,
-        "ride_height_error_m": height_error,
-        "max_static_compression_m": max_static_compression,
-        "max_static_spring_force_n": max_static_spring_force,
-        "wheel_loads_n": wheel_loads,
+        "grounded": grounded,
+        "wheel_visuals_found": int(vehicle.get_telemetry().get("wheel_visuals_found", 0)),
         "acceleration_speed_kmh": accelerated_speed,
+        "drift_amount": drift_amount,
+        "yaw_rate_rad_s": yaw_rate,
         "braking_speed_kmh": braked_speed,
         "position_finite": _is_finite_vector(vehicle.global_position),
     }
@@ -144,80 +122,6 @@ func _run_vehicle_smoke(vehicle_id: StringName) -> Dictionary:
     await process_frame
     return report
 
-
-func _run_independent_wheel_height_test() -> Dictionary:
-    var errors: Array[String] = []
-    var vehicle := VehicleFactoryScript.create_vehicle(&"rx7_fd3s", false)
-    if vehicle == null:
-        return {"valid": false, "errors": ["Could not create RX-7 for uneven-road test."]}
-    vehicle.position = Vector3(0.0, 2.0, 0.0)
-    _test_root.add_child(vehicle)
-
-    for _frame in range(240):
-        await physics_frame
-
-    var held_transform := vehicle.global_transform
-    var front_left_anchor := Vector3.ZERO
-    var found_front_left := false
-    for wheel in vehicle._wheel_states:
-        var anchor: Vector3 = wheel["anchor_local"]
-        if bool(wheel["is_front"]) and anchor.x < 0.0:
-            front_left_anchor = held_transform * anchor
-            found_front_left = true
-            break
-    if not found_front_left:
-        errors.append("Could not locate the front-left wheel sample point.")
-    else:
-        var platform := StaticBody3D.new()
-        platform.name = "RaisedWheelTestPlatform"
-        platform.collision_layer = 1
-        platform.collision_mask = 0
-        var platform_shape := CollisionShape3D.new()
-        var platform_box := BoxShape3D.new()
-        platform_box.size = Vector3(0.9, 0.16, 0.9)
-        platform_shape.shape = platform_box
-        platform_shape.position.y = 0.08
-        platform.add_child(platform_shape)
-        platform.position = Vector3(front_left_anchor.x, 0.0, front_left_anchor.z)
-        _test_root.add_child(platform)
-
-    for _frame in range(240):
-        await physics_frame
-        var locked_transform := vehicle.global_transform
-        locked_transform.origin.x = held_transform.origin.x
-        locked_transform.origin.z = held_transform.origin.z
-        locked_transform.basis = held_transform.basis
-        vehicle.global_transform = locked_transform
-        vehicle.linear_velocity.x = 0.0
-        vehicle.linear_velocity.z = 0.0
-        vehicle.angular_velocity = Vector3.ZERO
-
-    var details: Array = vehicle.get_telemetry().get("wheel_contact_details", [])
-    var raised_samples := 0
-    var flat_samples := 0
-    for wheel in details:
-        if not wheel is Dictionary or not bool(wheel.get("contact", false)):
-            continue
-        var road_height := float(wheel.get("road_height_m", 0.0))
-        if road_height > 0.10:
-            raised_samples += 1
-        else:
-            flat_samples += 1
-    if raised_samples != 1:
-        errors.append("Expected exactly one wheel to sample the raised surface; got %d." % raised_samples)
-    if flat_samples < 2:
-        errors.append("Other wheel samples did not remain independently on the lower road.")
-
-    var report := {
-        "valid": errors.is_empty(),
-        "errors": errors,
-        "raised_wheel_samples": raised_samples,
-        "flat_wheel_samples": flat_samples,
-        "wheel_contact_details": details,
-    }
-    vehicle.queue_free()
-    await process_frame
-    return report
 
 func _run_airborne_test() -> Dictionary:
     var errors: Array[String] = []
@@ -227,31 +131,66 @@ func _run_airborne_test() -> Dictionary:
     vehicle.position = Vector3(0.0, 35.0, 0.0)
     _test_root.add_child(vehicle)
 
-    for _frame in range(90):
+    for _frame in range(45):
         await physics_frame
 
     var sample := vehicle.get_telemetry()
-    var contacts := int(sample.get("wheel_contacts", -1))
-    var loads: Array = sample.get("wheel_loads", [])
-    if contacts != 0:
-        errors.append("Airborne vehicle unexpectedly retained wheel contact.")
-    for load in loads:
-        if absf(float(load)) > 0.01:
-            errors.append("Airborne wheel retained tyre normal load.")
-            break
+    var grounded := bool(sample.get("grounded", true))
+    if grounded:
+        errors.append("Airborne vehicle incorrectly followed the ground probe.")
     if not _is_finite_vector(vehicle.global_position):
         errors.append("Airborne vehicle transform became non-finite.")
 
     var report := {
         "valid": errors.is_empty(),
         "errors": errors,
-        "wheel_contacts": contacts,
-        "wheel_loads_n": loads,
+        "grounded": grounded,
         "position_y": vehicle.global_position.y,
     }
     vehicle.queue_free()
     await process_frame
     return report
+
+
+func _run_menu_to_race_test() -> Dictionary:
+    var errors: Array[String] = []
+    var menu_packed := load("res://game/scenes/main_menu.tscn") as PackedScene
+    if menu_packed == null:
+        return {"valid": false, "errors": ["Main menu scene could not be loaded."]}
+
+    var menu := menu_packed.instantiate()
+    root.add_child(menu)
+    current_scene = menu
+    await process_frame
+
+    var start_button := menu.find_child("StartButton", true, false) as Button
+    if start_button == null:
+        return {"valid": false, "errors": ["Start Race button was not found."]}
+    start_button.pressed.emit()
+
+    for _frame in range(12):
+        await physics_frame
+        await process_frame
+
+    var race_scene := current_scene
+    if race_scene == menu or race_scene == null:
+        errors.append("Start Race did not change to the race scene.")
+    else:
+        var vehicle := race_scene.find_child("rx7_fd3s", true, false) as VehicleController
+        var camera := race_scene.find_child("PlayerChaseCamera", true, false)
+        var hud := race_scene.find_child("RaceHUD", true, false)
+        if vehicle == null:
+            errors.append("RX-7 was not spawned after the menu transition.")
+        if camera == null:
+            errors.append("Chase camera was not created after the menu transition.")
+        if hud == null:
+            errors.append("Race HUD was not created after the menu transition.")
+
+    return {
+        "valid": errors.is_empty(),
+        "errors": errors,
+        "race_scene_loaded": current_scene != null and current_scene != menu,
+    }
 
 
 func _is_finite_vector(value: Vector3) -> bool:

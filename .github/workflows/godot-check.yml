@@ -39,12 +39,12 @@ jobs:
             exit 1
           fi
 
-      - name: Run four-wheel vehicle physics smoke test
+      - name: Run shared arcade vehicle smoke test
         shell: bash
         run: |
           set -o pipefail
-          godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://game/scripts/testing/vehicle_physics_smoke_test.gd 2>&1 | tee vehicle-physics-smoke-test.log
-          grep -q 'VEHICLE_PHYSICS_SMOKE_TEST_PASS' vehicle-physics-smoke-test.log
+          godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://game/scripts/testing/vehicle_physics_smoke_test.gd 2>&1 | tee arcade-vehicle-smoke-test.log
+          grep -q 'ARCADE_VEHICLE_SMOKE_TEST_PASS' arcade-vehicle-smoke-test.log
 
   windows-build:
     runs-on: ubuntu-latest
