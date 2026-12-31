@@ -6,12 +6,16 @@ const TireModel = preload("res://game/scripts/vehicle/vehicle_tire_model.gd")
 const DrivetrainModel = preload("res://game/scripts/vehicle/vehicle_drivetrain_model.gd")
 const DifferentialModel = preload("res://game/scripts/vehicle/vehicle_differential_model.gd")
 const BrakingModel = preload("res://game/scripts/vehicle/vehicle_braking_model.gd")
+const BodyDynamicsModel = preload("res://game/scripts/vehicle/vehicle_body_dynamics_model.gd")
+const AerodynamicsModel = preload("res://game/scripts/vehicle/vehicle_aerodynamics_model.gd")
 
 var suspension = SuspensionModel.new()
 var tires = TireModel.new()
 var drivetrain = DrivetrainModel.new()
 var differential = DifferentialModel.new()
 var braking = BrakingModel.new()
+var body_dynamics = BodyDynamicsModel.new()
+var aerodynamics = AerodynamicsModel.new()
 
 func initialize(config: VehicleConfig, body: RigidBody3D, wheel_states: Array[Dictionary]) -> void:
     suspension.initialize(body, config, wheel_states)
@@ -19,14 +23,14 @@ func initialize(config: VehicleConfig, body: RigidBody3D, wheel_states: Array[Di
 
 func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleConfig, controls: Dictionary, wheel_states: Array[Dictionary], steering_angle_rad: float) -> Dictionary:
     var dt := state.step
-    var basis := state.transform.basis.orthonormalized()
-    var up := basis.y.normalized()
-    var forward := -basis.z.normalized()
-    var right := basis.x.normalized()
-    var velocity := state.linear_velocity
-    var forward_speed := velocity.dot(forward)
-    var lateral_speed := velocity.dot(right)
-    var slip_angle := atan2(lateral_speed, maxf(absf(forward_speed), 0.5))
+    var body_motion := body_dynamics.read_motion_state(state)
+    var basis: Basis = body_motion["basis"]
+    var up: Vector3 = body_motion["up"]
+    var forward: Vector3 = body_motion["forward"]
+    var right: Vector3 = body_motion["right"]
+    var velocity: Vector3 = body_motion["velocity"]
+    var forward_speed := float(body_motion["forward_speed_mps"])
+    var slip_angle := float(body_motion["slip_angle_rad"])
     var throttle := clampf(float(controls.get("throttle", 0.0)), 0.0, 1.0)
     var brake_input := clampf(float(controls.get("brake", 0.0)), 0.0, 1.0)
     var handbrake := clampf(float(controls.get("handbrake", 0.0)), 0.0, 1.0)
@@ -133,24 +137,15 @@ func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleCon
             "contact_normal": wheel.get("contact_normal", up),
             "collider_name": collider.name if collider != null else "",
         })
-    var air_density := 1.225 * PhysicsRuntimeConfig.air_density_multiplier
-    var speed := velocity.length()
-    var aerodynamic_drag_n := 0.0
-    if speed > 0.1:
-        aerodynamic_drag_n = 0.5 * air_density * config.drag_coefficient * config.frontal_area_m2 * speed * speed
-        state.apply_central_force(-velocity.normalized() * aerodynamic_drag_n)
-    var downforce := 0.5 * air_density * config.downforce_coefficient * config.frontal_area_m2 * speed * speed
-    if contacts > 0 and downforce > 0.0:
-        state.apply_central_force(-up * downforce)
-    var local_angular := basis.inverse() * state.angular_velocity
-    var yaw_inertia := 1.0 / maxf(up.dot(state.inverse_inertia_tensor * up), 0.000001)
+    var aero_report := aerodynamics.apply_forces(state, config, velocity, up, contacts)
+    var yaw_inertia := float(body_motion["effective_yaw_inertia_kg_m2"])
     var net_longitudinal_acceleration := total_longitudinal_force / maxf(config.mass_kg, 1.0)
     var brake_deceleration := maxf(-signf(forward_speed) * net_longitudinal_acceleration, 0.0) if service_brake > 0.0 or handbrake > 0.0 else 0.0
     return {
         "vehicle_id": String(config.vehicle_id),
         "speed_mps": forward_speed,
         "speed_kmh": absf(forward_speed) * 3.6,
-        "linear_speed_mps": speed,
+        "linear_speed_mps": float(body_motion["linear_speed_mps"]),
         "engine_rpm": drivetrain.engine_rpm,
         "gear": "R" if reverse else str(drivetrain.current_gear),
         "throttle": drive_input,
@@ -158,10 +153,10 @@ func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleCon
         "handbrake": handbrake,
         "steering": float(controls.get("steering", 0.0)),
         "slip_angle_deg": rad_to_deg(slip_angle),
-        "yaw_rate": state.angular_velocity.dot(up),
-        "yaw_rate_rad_s": state.angular_velocity.dot(up),
-        "roll_rate_rad_s": local_angular.x,
-        "pitch_rate_rad_s": local_angular.z,
+        "yaw_rate": float(body_motion["yaw_rate_rad_s"]),
+        "yaw_rate_rad_s": float(body_motion["yaw_rate_rad_s"]),
+        "roll_rate_rad_s": float(body_motion["roll_rate_rad_s"]),
+        "pitch_rate_rad_s": float(body_motion["pitch_rate_rad_s"]),
         "wheel_contacts": contacts,
         "wheel_contact_details": wheel_force_details,
         "is_reversing": reverse,
@@ -180,8 +175,8 @@ func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleCon
         "longitudinal_acceleration_mps2": net_longitudinal_acceleration,
         "lateral_acceleration_mps2": total_lateral_force / maxf(config.mass_kg, 1.0),
         "brake_deceleration_mps2": brake_deceleration,
-        "aerodynamic_drag_n": aerodynamic_drag_n,
-        "downforce_n": downforce,
+        "aerodynamic_drag_n": float(aero_report["drag_force_n"]),
+        "downforce_n": float(aero_report["downforce_n"]),
         "differential_left_torque_nm": float(torque_split.get("left_torque_nm", 0.0)),
         "differential_right_torque_nm": float(torque_split.get("right_torque_nm", 0.0)),
         "contact_factor": float(contacts) / maxf(float(wheel_states.size()), 1.0),
