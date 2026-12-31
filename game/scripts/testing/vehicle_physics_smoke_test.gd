@@ -24,6 +24,7 @@ func _run_test() -> void:
 
     var failures: Array[String] = []
     var vehicle_report := await _run_rx7_vehicle_test()
+    var drift_scenario_report := await _run_rx7_drift_scenario_test()
     var motion_report := _run_arcade_motion_test()
     var power_report := _run_power_system_test()
     var steering_report := _run_direction_control_test()
@@ -40,6 +41,7 @@ func _run_test() -> void:
 
     for item in [
         ["RX-7 vehicle integration", vehicle_report],
+        ["RX-7 grip and drift scenarios", drift_scenario_report],
         ["Arcade body motion", motion_report],
         ["Arcade power system", power_report],
         ["Direction control", steering_report],
@@ -61,6 +63,7 @@ func _run_test() -> void:
     await process_frame
     var report := {
         "rx7_vehicle": vehicle_report,
+        "rx7_drift_scenarios": drift_scenario_report,
         "arcade_motion": motion_report,
         "power_system": power_report,
         "direction_control": steering_report,
@@ -186,6 +189,53 @@ func _run_rx7_vehicle_test() -> Dictionary:
         "landing_vertical_speed_mps": vehicle.physics_body.linear_velocity.y,
     }
     tuner.queue_free()
+    vehicle.queue_free()
+    await process_frame
+    return report
+
+
+func _run_rx7_drift_scenario_test() -> Dictionary:
+    var errors: Array[String] = []
+    var vehicle := VehicleFactoryScript.create_vehicle(&"rx7_fd3s", false)
+    if vehicle == null:
+        return {"valid": false, "errors": ["Could not create RX-7 for drift scenario test."]}
+    _test_root.add_child(vehicle)
+    vehicle.physics_body.global_position = Vector3(0.0, 2.0, 0.0)
+    for _frame in range(300):
+        await physics_frame
+    vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
+    for _frame in range(240):
+        await physics_frame
+    var straight_speed_kmh := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
+    vehicle.set_controls(1.0, 0.0, 0.25, 0.0)
+    var maximum_grip_slip_deg := 0.0
+    for _frame in range(120):
+        await physics_frame
+        maximum_grip_slip_deg = maxf(maximum_grip_slip_deg, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
+    vehicle.set_controls(1.0, 0.0, 0.25, 1.0)
+    for _frame in range(9):
+        await physics_frame
+    vehicle.set_controls(1.0, 0.0, 0.25, 0.0)
+    var maximum_drift_slip_deg := 0.0
+    for _frame in range(90):
+        await physics_frame
+        maximum_drift_slip_deg = maxf(maximum_drift_slip_deg, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
+    var drift_slip_deg := absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)))
+    vehicle.set_controls(0.0, 0.0, -0.25, 0.0)
+    for _frame in range(120):
+        await physics_frame
+    var exit_slip_deg := absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)))
+    if not is_finite(straight_speed_kmh) or not is_finite(maximum_grip_slip_deg) or not is_finite(maximum_drift_slip_deg) or not is_finite(exit_slip_deg):
+        errors.append("A grip/drift scenario produced a non-finite result.")
+    var report := {
+        "valid": errors.is_empty(),
+        "errors": errors,
+        "straight_speed_kmh": straight_speed_kmh,
+        "maximum_grip_slip_deg": maximum_grip_slip_deg,
+        "maximum_drift_slip_deg": maximum_drift_slip_deg,
+        "drift_slip_after_release_deg": drift_slip_deg,
+        "exit_slip_after_throttle_release_deg": exit_slip_deg,
+    }
     vehicle.queue_free()
     await process_frame
     return report
