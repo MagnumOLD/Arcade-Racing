@@ -6,8 +6,8 @@ signal telemetry_updated(data: Dictionary)
 const VehiclePlayerInput = preload("res://game/scripts/vehicle/vehicle_player_input.gd")
 const VehicleWheelVisuals = preload("res://game/scripts/vehicle/vehicle_wheel_visuals.gd")
 const VehicleBodySetup = preload("res://game/scripts/vehicle/vehicle_body_setup.gd")
-const ArcadeVehiclePhysics = preload("res://game/scripts/vehicle/arcade_vehicle_physics.gd")
-const ArcadeDirectionControl = preload("res://game/scripts/vehicle/arcade_direction_control.gd")
+const VehiclePhysicsModel = preload("res://game/scripts/vehicle/vehicle_physics_model.gd")
+const VehicleSteeringModel = preload("res://game/scripts/vehicle/vehicle_steering_model.gd")
 
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
@@ -25,8 +25,8 @@ var wheel_visuals_found: int = 0
 var default_config: VehicleConfig
 
 var _wheel_states: Array[Dictionary] = []
-var _arcade_physics = ArcadeVehiclePhysics.new()
-var _direction = ArcadeDirectionControl.new()
+var _vehicle_physics = VehiclePhysicsModel.new()
+var _steering = VehicleSteeringModel.new()
 var _controls := {"throttle": 0.0, "brake": 0.0, "steering": 0.0, "handbrake": 0.0}
 
 func _ready() -> void:
@@ -68,7 +68,8 @@ func _ready() -> void:
         _wheel_states.clear()
         VehicleWheelVisuals.setup_fallback_wheels(physics_body, config, _wheel_states)
 
-    _arcade_physics.initialize(config, physics_body, _wheel_states)
+    default_config = config.duplicate(true) as VehicleConfig
+    _vehicle_physics.initialize(config, physics_body, _wheel_states)
     physics_body.reset_physics_interpolation()
 
 func _on_body_entered(body: Node) -> void:
@@ -93,13 +94,15 @@ func _physics_process(delta: float) -> void:
     if physics_body == null:
         return
     speed_mps = physics_body.linear_velocity.length()
-    _direction.update(float(_controls["steering"]), speed_mps, config, delta)
-    VehicleWheelVisuals.update_wheels(_wheel_states, _direction.current_angle_rad, config, delta)
+    var steering_angle := 0.0
+    steering_angle = _steering.update(float(_controls["steering"]), speed_mps, config, delta)
+    VehicleWheelVisuals.update_wheels(_wheel_states, steering_angle, config, delta)
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     if config == null or _wheel_states.size() != 4:
         return
-    telemetry = _arcade_physics.step(state, physics_body, config, _controls, _wheel_states, _direction.current_angle_rad)
+    var steering_angle: float = _steering.current_angle_rad
+    telemetry = _vehicle_physics.step(state, physics_body, config, _controls, _wheel_states, steering_angle)
     speed_mps = float(telemetry.get("speed_mps", 0.0))
     body_slip_angle = deg_to_rad(float(telemetry.get("slip_angle_deg", 0.0)))
     yaw_rate = float(telemetry.get("yaw_rate", 0.0))
@@ -141,18 +144,23 @@ func _build_runtime_tuning(source: VehicleConfig) -> Dictionary:
         "suspension_spring_stiffness_n_m": source.suspension_spring_stiffness_n_m,
         "suspension_damping_n_s_m": source.suspension_damping_n_s_m,
         "suspension_force_limit_multiplier": source.suspension_force_limit_multiplier,
-        "arcade_yaw_response": source.arcade_yaw_response,
-        "arcade_yaw_rate_limit": source.arcade_yaw_rate_limit,
-        "arcade_lateral_resistance": source.arcade_lateral_resistance,
-        "arcade_drift_resistance": source.arcade_drift_resistance,
-        "arcade_drift_onset_deg": source.arcade_drift_onset_deg,
-        "arcade_drift_full_angle_deg": source.arcade_drift_full_angle_deg,
-        "arcade_drift_throttle_bias": source.arcade_drift_throttle_bias,
-        "arcade_handbrake_yaw_gain": source.arcade_handbrake_yaw_gain,
-        "arcade_acceleration_scale": source.arcade_acceleration_scale,
-        "arcade_braking_scale": source.arcade_braking_scale,
-        "arcade_wheel_spin_response": source.arcade_wheel_spin_response,
-        "max_steer_angle_deg": source.max_steer_angle_deg,
+        "tire_static_friction": source.tire_static_friction,
+        "tire_sliding_friction": source.tire_sliding_friction,
+        "tire_high_slip_lateral_grip_ratio": source.tire_high_slip_lateral_grip_ratio,
+        "tire_peak_slip_angle_rad": source.tire_peak_slip_angle_rad,
+        "tire_slide_angle_rad": source.tire_slide_angle_rad,
+        "tire_peak_slip_ratio": source.tire_peak_slip_ratio,
+        "tire_slide_slip_ratio": source.tire_slide_slip_ratio,
+        "tire_load_sensitivity": source.tire_load_sensitivity,
+        "front_tire_grip_multiplier": source.front_tire_grip_multiplier,
+        "rear_tire_grip_multiplier": source.rear_tire_grip_multiplier,
+        "handbrake_grip_multiplier": source.handbrake_grip_multiplier,
+        "rear_differential_locking_strength": source.rear_differential_locking_strength,
+        "max_steer_angle_rad": source.max_steer_angle_rad,
+        "front_brake_bias": source.front_brake_bias,
+        "max_brake_torque_nm": source.max_brake_torque_nm,
+        "handbrake_torque_nm": source.handbrake_torque_nm,
+        "wheel_inertia_kg_m2": source.wheel_inertia_kg_m2,
         "high_speed_steer_factor": source.high_speed_steer_factor,
         "steering_rate_deg_s": source.steering_rate_deg_s,
         "steering_speed_reference_mps": source.steering_speed_reference_mps,
@@ -167,8 +175,6 @@ func _build_runtime_tuning(source: VehicleConfig) -> Dictionary:
         "drivetrain_efficiency": source.drivetrain_efficiency,
         "reverse_gear_ratio": source.reverse_gear_ratio,
         "engine_rpm_response": source.engine_rpm_response,
-        "service_brake_force_n": source.service_brake_force_n,
-        "handbrake_force_n": source.handbrake_force_n,
         "drag_coefficient": source.drag_coefficient,
         "frontal_area_m2": source.frontal_area_m2,
         "downforce_coefficient": source.downforce_coefficient,
@@ -211,18 +217,23 @@ func apply_runtime_tuning(values: Dictionary) -> void:
             "suspension_spring_stiffness_n_m": config.suspension_spring_stiffness_n_m = clampf(value, 10000.0, 80000.0)
             "suspension_damping_n_s_m": config.suspension_damping_n_s_m = clampf(value, 500.0, 12000.0)
             "suspension_force_limit_multiplier": config.suspension_force_limit_multiplier = clampf(value, 1.0, 4.0)
-            "arcade_yaw_response": config.arcade_yaw_response = clampf(value, 1.0, 14.0)
-            "arcade_yaw_rate_limit": config.arcade_yaw_rate_limit = clampf(value, 0.5, 5.0)
-            "arcade_lateral_resistance": config.arcade_lateral_resistance = clampf(value, 0.2, 8.0)
-            "arcade_drift_resistance": config.arcade_drift_resistance = clampf(value, 0.05, 2.0)
-            "arcade_drift_onset_deg": config.arcade_drift_onset_deg = clampf(value, 2.0, 25.0)
-            "arcade_drift_full_angle_deg": config.arcade_drift_full_angle_deg = clampf(value, config.arcade_drift_onset_deg + 1.0, 45.0)
-            "arcade_drift_throttle_bias": config.arcade_drift_throttle_bias = clampf(value, 0.0, 1.5)
-            "arcade_handbrake_yaw_gain": config.arcade_handbrake_yaw_gain = clampf(value, 0.0, 3.0)
-            "arcade_acceleration_scale": config.arcade_acceleration_scale = clampf(value, 0.5, 2.0)
-            "arcade_braking_scale": config.arcade_braking_scale = clampf(value, 0.5, 2.0)
-            "arcade_wheel_spin_response": config.arcade_wheel_spin_response = clampf(value, 2.0, 30.0)
-            "max_steer_angle_deg": config.max_steer_angle_deg = clampf(value, 10.0, 50.0)
+            "tire_static_friction": config.tire_static_friction = clampf(value, 0.5, 2.0)
+            "tire_sliding_friction": config.tire_sliding_friction = clampf(value, 0.3, 2.0)
+            "tire_high_slip_lateral_grip_ratio": config.tire_high_slip_lateral_grip_ratio = clampf(value, 0.3, 1.0)
+            "tire_peak_slip_angle_rad": config.tire_peak_slip_angle_rad = clampf(value, 0.03, 0.35)
+            "tire_slide_angle_rad": config.tire_slide_angle_rad = clampf(value, config.tire_peak_slip_angle_rad + 0.05, 1.2)
+            "tire_peak_slip_ratio": config.tire_peak_slip_ratio = clampf(value, 0.01, 0.5)
+            "tire_slide_slip_ratio": config.tire_slide_slip_ratio = clampf(value, config.tire_peak_slip_ratio + 0.01, 2.0)
+            "tire_load_sensitivity": config.tire_load_sensitivity = clampf(value, 0.0, 0.3)
+            "front_tire_grip_multiplier": config.front_tire_grip_multiplier = clampf(value, 0.5, 1.8)
+            "rear_tire_grip_multiplier": config.rear_tire_grip_multiplier = clampf(value, 0.5, 1.8)
+            "handbrake_grip_multiplier": config.handbrake_grip_multiplier = clampf(value, 0.1, 1.0)
+            "rear_differential_locking_strength": config.rear_differential_locking_strength = clampf(value, 0.0, 1.0)
+            "max_steer_angle_rad": config.max_steer_angle_rad = clampf(value, 0.1, 0.8)
+            "front_brake_bias": config.front_brake_bias = clampf(value, 0.4, 0.8)
+            "max_brake_torque_nm": config.max_brake_torque_nm = clampf(value, 1000.0, 10000.0)
+            "handbrake_torque_nm": config.handbrake_torque_nm = clampf(value, 500.0, 8000.0)
+            "wheel_inertia_kg_m2": config.wheel_inertia_kg_m2 = clampf(value, 0.2, 5.0)
             "high_speed_steer_factor": config.high_speed_steer_factor = clampf(value, 0.1, 1.0)
             "steering_rate_deg_s": config.steering_rate_deg_s = clampf(value, 30.0, 360.0)
             "steering_speed_reference_mps": config.steering_speed_reference_mps = clampf(value, 20.0, 120.0)
@@ -237,8 +248,6 @@ func apply_runtime_tuning(values: Dictionary) -> void:
             "drivetrain_efficiency": config.drivetrain_efficiency = clampf(value, 0.5, 1.0)
             "reverse_gear_ratio": config.reverse_gear_ratio = clampf(value, 1.0, 6.0)
             "engine_rpm_response": config.engine_rpm_response = clampf(value, 1.0, 20.0)
-            "service_brake_force_n": config.service_brake_force_n = clampf(value, 3000.0, 40000.0)
-            "handbrake_force_n": config.handbrake_force_n = clampf(value, 1000.0, 25000.0)
             "drag_coefficient": config.drag_coefficient = clampf(value, 0.1, 1.5)
             "frontal_area_m2": config.frontal_area_m2 = clampf(value, 1.0, 4.0)
             "downforce_coefficient": config.downforce_coefficient = clampf(value, 0.0, 2.5)

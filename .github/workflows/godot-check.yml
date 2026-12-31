@@ -2,7 +2,7 @@ name: Godot validation and Windows build
 
 on:
   push:
-    branches: [main, 'архитектура', 'новая-физика']
+    branches: [main, 'архитектура', 'новая-физика', 'новая-физика-с-нуля']
   pull_request:
   workflow_dispatch:
 
@@ -36,6 +36,17 @@ jobs:
           godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 240 2>&1 | tee runtime-check.log
           if grep -Eq 'SCRIPT ERROR|ERROR:' runtime-check.log; then
             echo "Godot reported runtime errors."
+            exit 1
+          fi
+
+      - name: Run full menu-to-race runtime self-test
+        shell: bash
+        run: |
+          set -o pipefail
+          godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path . -- --arcade-self-test 2>&1 | tee full-race-self-test.log
+          grep -q 'ARCADE_RACING_EXPORTED_RUNTIME_SELF_TEST_RESULT=PASS' full-race-self-test.log
+          if grep -Eq 'SCRIPT ERROR|ERROR:' full-race-self-test.log; then
+            echo "Godot reported errors during the full menu-to-race runtime test."
             exit 1
           fi
 

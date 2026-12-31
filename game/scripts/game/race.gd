@@ -20,7 +20,6 @@ func _ready() -> void:
     if GameSession.race_started_from_menu and not GameSession.selected_track_scene_path.is_empty():
         track_scene_path = GameSession.selected_track_scene_path
     _build_world()
-    PhysicsRuntimeConfig.bind_space(get_world_3d().space)
     # Let the newly instanced road StaticBody3D enter the physics space before vehicle spawn.
     await get_tree().physics_frame
     _spawn_player_vehicle()
@@ -347,4 +346,4 @@ func _reset_vehicle() -> void:
 
 
 func _exit_tree() -> void:
-    PhysicsRuntimeConfig.release_space()
+    pass

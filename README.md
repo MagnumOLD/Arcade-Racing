@@ -7,8 +7,8 @@
 - Одна извилистая трасса-каньон с опасными обрывами, узкими участками, быстрыми поворотами, шпильками и слепыми поворотами.
 - Mazda RX-7 FD3S и Dodge Challenger R/T — первые два автомобиля.
 - BMW M3 GTR E46 отложен до появления подходящей модели.
-- Управление с ориентиром на NFS Underground 1, с дополнительными референсами Underground 2, Most Wanted 2005 и Carbon.
-- Собственная модульная физическая модель, исследующая и воспроизводящая принципы NFS Underground 1.
+- Цель физики — скоростной аркадный грип и продолжительный контролируемый дрифт. Единственный визуальный ориентир характера движения — конкретная сцена интро NFS Carbon с дуэлью в каньоне; это не физика обычной игры NFS Carbon.
+- Собственная упрощённая аркадная физика с шестью согласованными основными элементами: кузов, физическое состояние, контакты колёс, подвеска, шины и задний привод.
 - Максимальное использование штатных возможностей Godot 4.8 без дублирования движка.
 
 ## Текущий этап: Canyon03 активен, Gold Valley Run проходит изолированную интеграцию
@@ -23,8 +23,9 @@ Canyon03 остаётся основной трассой. Параллельн�
 - [Аудит каньона](docs/resources/canyon_audit.md)
 - [Восстановление оригинального окружения Canyon_03](docs/resources/canyon03_recovery_report.md)
 - [Аудит Gold Valley Run](docs/resources/gold_valley_run_integration_audit.md)
-- [Модель физики NFSU1](docs/nfsu1_physics/physics_model.md)
-- [Архитектура физики Godot](docs/godot_physics/port_architecture.md)
+- [Новая аркадная физика](docs/arcade_physics/architecture.md)
+- [Референс характера движения](docs/arcade_physics/intro_canyon_reference.md)
+- [Реализация физики в Godot](docs/godot_physics/port_architecture.md)
 - [Спецификации автомобилей](docs/vehicle_specs/vehicle_specs.md)
 - [План тестирования физики](docs/testing/physics_test_plan.md)
 
