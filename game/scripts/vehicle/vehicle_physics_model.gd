@@ -107,6 +107,7 @@ func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleCon
         wheel_slip_angles.append(rad_to_deg(float(tire_forces.get("slip_angle_rad", 0.0))))
         wheel_slip_ratios.append(float(tire_forces.get("slip_ratio", 0.0)))
         wheel_grip_usage.append(float(tire_forces.get("grip_usage", 0.0)))
+        var collider := wheel.get("collider") as Node
         wheel_force_details.append({
             "name": String(wheel.get("name", "wheel_%d" % index)),
             "is_front": bool(wheel.get("is_front", false)),
@@ -130,7 +131,7 @@ func step(state: PhysicsDirectBodyState3D, body: RigidBody3D, config: VehicleCon
             "surface_friction": float(wheel.get("surface_friction", 1.0)),
             "contact_point": wheel.get("contact_point", Vector3.ZERO),
             "contact_normal": wheel.get("contact_normal", up),
-            "collider_name": (wheel.get("collider") as Node).name if wheel.get("collider") is Node else "",
+            "collider_name": collider.name if collider != null else "",
         })
     var air_density := 1.225 * PhysicsRuntimeConfig.air_density_multiplier
     var speed := velocity.length()
