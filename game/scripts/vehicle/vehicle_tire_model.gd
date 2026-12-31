@@ -16,7 +16,7 @@ func calculate_forces(config: VehicleConfig, wheel: Dictionary, handbrake: float
     var slip_angle := atan2(lateral_speed, maxf(absf(longitudinal_speed), 1.0))
     var is_front := bool(wheel.get("is_front", false))
     var axle_multiplier := config.front_tire_grip_multiplier if is_front else config.rear_tire_grip_multiplier
-    var surface_multiplier := clampf(float(wheel.get("surface_friction", 1.0)), 0.05, 2.0)
+    var surface_multiplier := clampf(float(wheel.get("surface_friction", 1.0)) * PhysicsRuntimeConfig.surface_grip_multiplier, 0.05, 2.0)
     var reference_load := maxf(config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * 0.25, 1.0)
     var load_sensitivity := pow(maxf(load_n / reference_load, 0.1), -config.tire_load_sensitivity)
     var handbrake_multiplier := 1.0
