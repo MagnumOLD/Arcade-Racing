@@ -1,14 +1,14 @@
 extends RefCounted
 
-static func is_grounded(
+static func get_ground_height(
     space_state: PhysicsDirectSpaceState3D,
     body_transform: Transform3D,
     body_rid: RID,
     config: VehicleConfig,
     vertical_speed: float
-) -> bool:
+) -> float:
     if vertical_speed > 1.5:
-        return false
+        return NAN
 
     var origin := body_transform.origin
     var query := PhysicsRayQueryParameters3D.create(
@@ -18,7 +18,10 @@ static func is_grounded(
         [body_rid]
     )
     query.hit_back_faces = true
-    return not space_state.intersect_ray(query).is_empty()
+    var hit := space_state.intersect_ray(query)
+    if hit.is_empty():
+        return NAN
+    return float((hit["position"] as Vector3).y) + config.ride_height_m
 
 
 static func update_visual(

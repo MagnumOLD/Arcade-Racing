@@ -145,23 +145,36 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     if handbrake > 0.1 and absf(forward_speed) > 2.0:
         yaw_rate *= 1.0 + handbrake * config.handbrake_turn_multiplier
 
-    var grounded := false
+    var target_ground_height := NAN
     if gravity_scale > 0.001:
-        grounded = ArcadeSuspension.is_grounded(
+        target_ground_height = ArcadeSuspension.get_ground_height(
             get_world_3d().direct_space_state,
             state.transform,
             get_rid(),
             config,
             state.linear_velocity.y
         )
+    var grounded := is_finite(target_ground_height)
     if not grounded:
         yaw_rate *= config.air_steering_factor
 
     var safe_delta := maxf(delta, 0.0001)
+    var vertical_speed := state.linear_velocity.y
+    if grounded:
+        var corrected_y := move_toward(
+            state.transform.origin.y,
+            target_ground_height,
+            config.suspension_height_follow_speed_mps * delta
+        )
+        vertical_speed = (corrected_y - state.transform.origin.y) / safe_delta
+
     var forward_acceleration := (forward_speed - old_forward_speed) / safe_delta
     var lateral_acceleration := (lateral_speed - old_lateral_speed) / safe_delta
     state.apply_central_force(forward * forward_acceleration * mass)
     state.apply_central_force(right * lateral_acceleration * mass)
+    if grounded and state.get_contact_count() == 0:
+        var vertical_acceleration := (vertical_speed - state.linear_velocity.y) / safe_delta
+        state.apply_central_force(Vector3.UP * vertical_acceleration * mass)
 
     var steering_response := clampf(delta * config.stability_strength, 0.0, 1.0)
     state.angular_velocity.y = lerpf(state.angular_velocity.y, yaw_rate, steering_response)
@@ -314,6 +327,8 @@ func get_runtime_tuning() -> Dictionary:
         "brake_deceleration_mps2": config.brake_deceleration_mps2,
         "engine_torque_multiplier": config.engine_torque_multiplier,
         "grip_strength": config.grip_strength,
+        "ride_height_m": config.ride_height_m,
+        "suspension_height_follow_speed_mps": config.suspension_height_follow_speed_mps,
         "drift_grip_strength": config.drift_grip_strength,
         "max_yaw_rate_degrees": config.max_yaw_rate_degrees,
         "steering_low_speed_factor": config.steering_low_speed_factor,
@@ -349,6 +364,10 @@ func apply_runtime_tuning(values: Dictionary) -> void:
                 config.engine_torque_multiplier = clampf(value, 0.5, 2.0)
             "grip_strength":
                 config.grip_strength = clampf(value, 2.0, 30.0)
+            "ride_height_m":
+                config.ride_height_m = clampf(value, 0.35, 1.2)
+            "suspension_height_follow_speed_mps":
+                config.suspension_height_follow_speed_mps = clampf(value, 2.0, 30.0)
             "drift_grip_strength":
                 config.drift_grip_strength = clampf(value, 0.5, 12.0)
             "max_yaw_rate_degrees":
