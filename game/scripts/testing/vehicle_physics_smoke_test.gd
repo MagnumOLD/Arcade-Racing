@@ -26,6 +26,7 @@ func _run_test() -> void:
     var vehicle_report := await _run_rx7_vehicle_test()
     var tap_scenario_report := await _run_rx7_short_tap_test()
     var drift_scenario_report := await _run_rx7_drift_scenario_test()
+    var large_angle_tap_report := await _run_rx7_large_angle_tap_test()
     var motion_report := _run_arcade_motion_test()
     var power_report := _run_power_system_test()
     var steering_report := _run_direction_control_test()
@@ -44,6 +45,7 @@ func _run_test() -> void:
         ["RX-7 vehicle integration", vehicle_report],
         ["RX-7 short steering taps", tap_scenario_report],
         ["RX-7 grip and drift scenarios", drift_scenario_report],
+        ["RX-7 large-angle countersteer tap", large_angle_tap_report],
         ["Arcade body motion", motion_report],
         ["Arcade power system", power_report],
         ["Direction control", steering_report],
@@ -67,6 +69,7 @@ func _run_test() -> void:
         "rx7_vehicle": vehicle_report,
         "rx7_short_taps": tap_scenario_report,
         "rx7_drift_scenarios": drift_scenario_report,
+        "rx7_large_angle_tap": large_angle_tap_report,
         "arcade_motion": motion_report,
         "power_system": power_report,
         "direction_control": steering_report,
@@ -292,6 +295,54 @@ func _run_rx7_drift_scenario_test() -> Dictionary:
         "drift_slip_after_release_deg": drift_slip_deg,
         "countersteer_tap_slip_deg": countersteer_tap_slip_deg,
         "exit_slip_after_throttle_release_deg": exit_slip_deg,
+    }
+    vehicle.queue_free()
+    await process_frame
+    return report
+
+
+func _run_rx7_large_angle_tap_test() -> Dictionary:
+    var errors: Array[String] = []
+    var vehicle := VehicleFactoryScript.create_vehicle(&"rx7_fd3s", false)
+    if vehicle == null:
+        return {"valid": false, "errors": ["Could not create RX-7 for large-angle countersteer test."]}
+    _test_root.add_child(vehicle)
+    vehicle.physics_body.global_position = Vector3(0.0, 2.0, 0.0)
+    for _frame in range(300):
+        await physics_frame
+    vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
+    for _frame in range(240):
+        await physics_frame
+    vehicle.set_controls(1.0, 0.0, 0.25, 0.0)
+    for _frame in range(120):
+        await physics_frame
+    vehicle.set_controls(1.0, 0.0, 0.25, 1.0)
+    for _frame in range(15):
+        await physics_frame
+    vehicle.set_controls(1.0, 0.0, 0.25, 0.0)
+    for _frame in range(90):
+        await physics_frame
+    var before_signed_deg := float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))
+    var before_angle_deg := absf(before_signed_deg)
+    var countersteer_input := signf(before_signed_deg)
+    if is_zero_approx(countersteer_input):
+        countersteer_input = 1.0
+    vehicle.set_controls(1.0, 0.0, countersteer_input, 0.0)
+    for _frame in range(2):
+        await physics_frame
+    var after_signed_deg := float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))
+    var after_angle_deg := absf(after_signed_deg)
+    if before_angle_deg < 12.0:
+        errors.append("The large-angle drift scenario did not reach a meaningful drift angle.")
+    if signf(before_signed_deg) != signf(after_signed_deg):
+        errors.append("A short countersteer tap reversed the drift direction at a large angle.")
+    if absf(after_angle_deg - before_angle_deg) > 8.0:
+        errors.append("A short countersteer tap changed the large drift angle too abruptly.")
+    var report := {
+        "valid": errors.is_empty(),
+        "errors": errors,
+        "drift_angle_before_tap_deg": before_angle_deg,
+        "drift_angle_after_tap_deg": after_angle_deg,
     }
     vehicle.queue_free()
     await process_frame
