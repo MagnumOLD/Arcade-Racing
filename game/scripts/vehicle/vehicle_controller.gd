@@ -6,8 +6,8 @@ signal telemetry_updated(data: Dictionary)
 const VehiclePlayerInput = preload("res://game/scripts/vehicle/vehicle_player_input.gd")
 const VehicleWheelVisuals = preload("res://game/scripts/vehicle/vehicle_wheel_visuals.gd")
 const VehicleBodySetup = preload("res://game/scripts/vehicle/vehicle_body_setup.gd")
-const ArcadeVehiclePhysics = preload("res://game/scripts/vehicle/arcade_vehicle_physics.gd")
-const ArcadeDirectionControl = preload("res://game/scripts/vehicle/arcade_direction_control.gd")
+const VehiclePhysicsModel = preload("res://game/scripts/vehicle/vehicle_physics_model.gd")
+const VehicleSteeringModel = preload("res://game/scripts/vehicle/vehicle_steering_model.gd")
 
 @export var config: VehicleConfig
 @export var model_scene: PackedScene
@@ -25,8 +25,8 @@ var wheel_visuals_found: int = 0
 var default_config: VehicleConfig
 
 var _wheel_states: Array[Dictionary] = []
-var _arcade_physics = ArcadeVehiclePhysics.new()
-var _direction = ArcadeDirectionControl.new()
+var _vehicle_physics = VehiclePhysicsModel.new()
+var _steering = VehicleSteeringModel.new()
 var _controls := {"throttle": 0.0, "brake": 0.0, "steering": 0.0, "handbrake": 0.0}
 
 func _ready() -> void:
@@ -68,7 +68,8 @@ func _ready() -> void:
         _wheel_states.clear()
         VehicleWheelVisuals.setup_fallback_wheels(physics_body, config, _wheel_states)
 
-    _arcade_physics.initialize(config, physics_body, _wheel_states)
+    default_config = config.duplicate(true) as VehicleConfig
+    _vehicle_physics.initialize(config, physics_body, _wheel_states)
     physics_body.reset_physics_interpolation()
 
 func _on_body_entered(body: Node) -> void:
@@ -93,8 +94,8 @@ func _physics_process(delta: float) -> void:
     if physics_body == null:
         return
     speed_mps = physics_body.linear_velocity.length()
-    _direction.update(float(_controls["steering"]), speed_mps, config, delta)
-    VehicleWheelVisuals.update_wheels(_wheel_states, _direction.current_angle_rad, config, delta)
+    _steering.update(float(_controls["steering"]), speed_mps, config, delta)
+    VehicleWheelVisuals.update_wheels(_wheel_states, _steering.current_angle_rad, config, delta)
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     if config == null or _wheel_states.size() != 4:
