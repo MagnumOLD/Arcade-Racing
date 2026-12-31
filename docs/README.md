@@ -8,7 +8,7 @@
 - Автомобили первого этапа: Mazda RX-7 FD3S и Dodge Challenger R/T.
 - BMW M3 GTR E46 отложен до появления проверенной модели.
 - Окружение: извлечённые ресурсы Palmont / NFS Carbon Canyon Touge.
-- Физический ориентир: оригинальная PC-версия NFS Underground 1 (2003), исследованная по статическому анализу Speed.exe.
+- Физический ориентир: только конкретная сцена интро NFS Carbon с дуэлью в каньоне; не физика обычной игры NFS Carbon.
 - Приоритет: модульная физика, независимая от визуальных моделей и трассы.
 
 ## Документы
@@ -37,8 +37,9 @@
 - [Manifest объектов Challenger](resources/challenger_mesh_manifest.csv)
 - [Исторические hash aliases текстур каньона (все разрешены)](resources/canyon_texture_aliases.txt)
 - [Manifest геометрии каньона](resources/canyon_mesh_manifest.csv)
-- [Модель физики NFS Underground 1](nfsu1_physics/physics_model.md)
-- [Архитектура переноса физики в Godot](godot_physics/port_architecture.md)
+- [Новая аркадная физика RX-7](arcade_physics/architecture.md)
+- [Референс характера движения](arcade_physics/intro_canyon_reference.md)
+- [Реализация физики в Godot](godot_physics/port_architecture.md)
 - [Спецификации автомобилей](vehicle_specs/vehicle_specs.md)
 - [План тестирования физики](testing/physics_test_plan.md)
 - [Стандарты подготовки ресурсов](resources/asset_pipeline.md)
