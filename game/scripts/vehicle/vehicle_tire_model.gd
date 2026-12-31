@@ -17,15 +17,15 @@ func calculate_forces(config: VehicleConfig, wheel: Dictionary, handbrake: float
     var is_front := bool(wheel.get("is_front", false))
     var axle_multiplier := config.front_tire_grip_multiplier if is_front else config.rear_tire_grip_multiplier
     var surface_multiplier := clampf(float(wheel.get("surface_friction", 1.0)), 0.05, 2.0)
+    var reference_load := maxf(config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * 0.25, 1.0)
+    var load_sensitivity := pow(maxf(load_n / reference_load, 0.1), -0.08)
     var handbrake_multiplier := 1.0
     if not is_front:
         handbrake_multiplier = lerpf(1.0, config.handbrake_grip_multiplier, clampf(handbrake, 0.0, 1.0))
-    var peak_mu := maxf(config.tire_static_friction * axle_multiplier * surface_multiplier * handbrake_multiplier, 0.05)
-    var sliding_mu := maxf(config.tire_sliding_friction * axle_multiplier * surface_multiplier * handbrake_multiplier, 0.03)
+    var peak_mu := maxf(config.tire_static_friction * axle_multiplier * surface_multiplier * handbrake_multiplier * load_sensitivity, 0.05)
+    var sliding_mu := maxf(minf(config.tire_sliding_friction, config.tire_static_friction * config.tire_high_slip_lateral_grip_ratio) * axle_multiplier * surface_multiplier * handbrake_multiplier * load_sensitivity, 0.03)
     var peak_angle := maxf(config.tire_peak_slip_angle_rad, 0.01)
     var slide_angle := maxf(config.tire_slide_angle_rad, peak_angle + 0.01)
-    var lateral_ratio := absf(slip_angle) / peak_angle
-    var lateral_shape := tanh(lateral_ratio)
     var post_peak := clampf((absf(slip_angle) - peak_angle) / maxf(slide_angle - peak_angle, 0.01), 0.0, 1.0)
     var lateral_mu := lerpf(peak_mu, sliding_mu, post_peak)
     var cornering_stiffness := load_n * peak_mu / peak_angle
@@ -34,10 +34,11 @@ func calculate_forces(config: VehicleConfig, wheel: Dictionary, handbrake: float
     var requested_lateral := -signf(slip_angle) * minf(absf(slip_angle) / peak_angle, 1.0) * load_n * peak_mu
     if absf(slip_angle) > peak_angle:
         requested_lateral = -signf(slip_angle) * load_n * lateral_mu
-    var combined_capacity := load_n * maxf(peak_mu, sliding_mu)
-    var normalized_force := Vector2(requested_longitudinal, requested_lateral)
-    var requested_length := normalized_force.length()
-    var force_scale := minf(1.0, combined_capacity / maxf(requested_length, 0.001))
+    var longitudinal_capacity := maxf(load_n * peak_mu, 0.1)
+    var lateral_capacity := maxf(load_n * lateral_mu, 0.1)
+    var combined_usage := sqrt(pow(requested_longitudinal / longitudinal_capacity, 2.0) + pow(requested_lateral / lateral_capacity, 2.0))
+    var force_scale := 1.0 / maxf(combined_usage, 1.0)
+    var combined_capacity := maxf(longitudinal_capacity, lateral_capacity)
     var longitudinal_force := requested_longitudinal * force_scale
     var lateral_force := requested_lateral * force_scale
     var grip_usage := Vector2(longitudinal_force, lateral_force).length() / maxf(combined_capacity, 0.001)
@@ -48,5 +49,5 @@ func calculate_forces(config: VehicleConfig, wheel: Dictionary, handbrake: float
         "slip_angle_rad": slip_angle,
         "grip_usage": grip_usage,
         "cornering_stiffness_n_rad": cornering_stiffness,
-        "grip_capacity_n": combined_capacity,
+        "grip_capacity_n": combined_capacity,\n        "longitudinal_capacity_n": longitudinal_capacity,\n        "lateral_capacity_n": lateral_capacity,
     }
