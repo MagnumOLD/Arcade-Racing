@@ -113,7 +113,7 @@ func _physics_process(delta: float) -> void:
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     if config == null or _wheel_states.size() != 4:
         return
-    var steering_angle := _steering.current_angle_rad if _uses_new_physics else _legacy_steering.current_angle_rad
+    var steering_angle: float = _steering.current_angle_rad if _uses_new_physics else _legacy_steering.current_angle_rad
     if _uses_new_physics:
         telemetry = _vehicle_physics.step(state, physics_body, config, _controls, _wheel_states, steering_angle)
     else:
