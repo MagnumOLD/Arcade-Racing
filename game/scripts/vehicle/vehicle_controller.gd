@@ -165,17 +165,14 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             delta
         )
     var grounded := bool(ground_result["grounded"])
-    var new_origin := state.transform.origin
     var vertical_speed := state.linear_velocity.y
     if grounded:
-        new_origin.y = float(ground_result["height_y"])
         vertical_speed = float(ground_result["vertical_speed"])
     else:
         yaw_rate *= config.air_steering_factor
 
-    var yaw_angle := atan2(-forward.x, -forward.z) + yaw_rate * delta
-    var new_basis := Basis(Vector3.UP, yaw_angle)
-    state.transform = Transform3D(new_basis, new_origin)
+    # Let the physics solver integrate the body transform so collision impulses
+    # remain effective against destructible props and other dynamic bodies.
     state.linear_velocity = forward * forward_speed + right * lateral_speed + Vector3.UP * vertical_speed
     state.angular_velocity = Vector3.UP * yaw_rate
 
