@@ -65,7 +65,7 @@ func _run_test() -> void:
         maximum_grip_slip = maxf(maximum_grip_slip, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
 
     vehicle.set_controls(1.0, 0.0, 0.12, 1.0)
-    for _frame in range(12):
+    for _frame in range(6):
         await physics_frame
     vehicle.set_controls(1.0, 0.0, 0.12, 0.0)
     var maximum_drift_slip := 0.0
