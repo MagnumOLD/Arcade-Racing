@@ -427,6 +427,7 @@ func _on_vehicle_telemetry_updated(data: Dictionary) -> void:
     if _recording_file == null:
         return
     var elapsed := float(Time.get_ticks_usec() - _recording_started_usec) / 1000000.0
+    var wheel_details_csv := "\"" + JSON.stringify(data.get("wheel_contact_details", [])).replace("\"", "\"\"") + "\""
     _recording_file.store_line(",".join([
         str(_recording_sample_index),
         "%.6f" % elapsed,
@@ -448,7 +449,7 @@ func _on_vehicle_telemetry_updated(data: Dictionary) -> void:
         "%.4f" % float(data.get("differential_right_torque_nm", 0.0)),
         "%.4f" % float(data.get("drive_acceleration_mps2", 0.0)),
         "%.4f" % float(data.get("brake_deceleration_mps2", 0.0)),
-        JSON.stringify(data.get("wheel_contact_details", []))
+        wheel_details_csv
     ]))
     _recording_sample_index += 1
     if _recording_sample_index % 120 == 0:
