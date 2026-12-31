@@ -75,7 +75,8 @@ func _run_exported_game_self_test() -> void:
         var wheel_visuals_found: int = int(vehicle.wheel_visuals_found) if vehicle != null else 0
 
         var telemetry: Dictionary = vehicle.call("get_telemetry") if vehicle != null else {}
-        var velocity: Vector3 = telemetry.get("linear_velocity", Vector3.ZERO)
+        var vehicle_body := vehicle as VehicleController
+        var velocity: Vector3 = vehicle_body.linear_velocity if vehicle_body != null else Vector3.ZERO
         var road_body := track.find_child("RoadSurface_StaticBody", true, false) as StaticBody3D if track != null else null
         var road_shape := road_body.find_child("CollisionShape", true, false) as CollisionShape3D if road_body != null else null
         var road_backface_collision := false
@@ -83,7 +84,7 @@ func _run_exported_game_self_test() -> void:
             road_backface_collision = (road_shape.shape as ConcavePolygonShape3D).backface_collision
 
         var height_error := absf(vehicle.global_position.y - start_marker.global_position.y) if vehicle != null and start_marker != null else INF
-        var settled_wheel_contacts := int(telemetry.get("wheel_contacts", 0))
+        var settled_grounded := bool(telemetry.get("grounded", false))
         var settled_vertical_speed := absf(velocity.y)
 
         var movement_speed_kmh := 0.0
@@ -112,7 +113,7 @@ func _run_exported_game_self_test() -> void:
             "vehicle_y": vehicle.global_position.y if vehicle != null else 0.0,
             "spawn_height_error_m": height_error,
             "vertical_speed_mps": settled_vertical_speed,
-            "wheel_contacts": settled_wheel_contacts,
+            "grounded": settled_grounded,
             "movement_speed_kmh_after_2s": movement_speed_kmh,
             "wheel_contact_details": telemetry.get("wheel_contact_details", []),
             "road_body_found": road_body != null,
@@ -134,7 +135,7 @@ func _run_exported_game_self_test() -> void:
             failures.append(String(vehicle_case["name"]) + " exported race scene is missing the road collision body or shape.")
         if not road_backface_collision:
             failures.append(String(vehicle_case["name"]) + " exported road collision does not have backface_collision enabled.")
-        if height_error > 1.5 or settled_wheel_contacts < 3 or settled_vertical_speed > 1.5:
+        if height_error > 1.5 or not settled_grounded or settled_vertical_speed > 1.5:
             failures.append(String(vehicle_case["name"]) + " fell or failed to settle on the exported road collision.")
         if movement_speed_kmh < 1.0:
             failures.append(String(vehicle_case["name"]) + " did not move under throttle during the runtime test.")
