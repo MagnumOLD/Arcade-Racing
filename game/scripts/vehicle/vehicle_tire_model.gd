@@ -33,12 +33,11 @@ func calculate_forces(config: VehicleConfig, wheel: Dictionary, handbrake: float
     var longitudinal_post_peak := clampf((absf(slip_ratio) - longitudinal_peak_slip) / (longitudinal_slide_slip - longitudinal_peak_slip), 0.0, 1.0)
     var longitudinal_mu := lerpf(peak_mu, sliding_mu, longitudinal_post_peak)
     var cornering_stiffness := load_n * peak_mu / peak_angle
-    var longitudinal_stiffness := load_n * peak_mu / longitudinal_peak_slip
     var requested_longitudinal := signf(slip_ratio) * minf(absf(slip_ratio) / longitudinal_peak_slip, 1.0) * load_n * longitudinal_mu
     var requested_lateral := -signf(slip_angle) * minf(absf(slip_angle) / peak_angle, 1.0) * load_n * peak_mu
     if absf(slip_angle) > peak_angle:
         requested_lateral = -signf(slip_angle) * load_n * lateral_mu
-    var longitudinal_capacity := maxf(load_n * peak_mu, 0.1)
+    var longitudinal_capacity := maxf(load_n * longitudinal_mu, 0.1)
     var lateral_capacity := maxf(load_n * lateral_mu, 0.1)
     var combined_usage := sqrt(pow(requested_longitudinal / longitudinal_capacity, 2.0) + pow(requested_lateral / lateral_capacity, 2.0))
     var force_scale := 1.0 / maxf(combined_usage, 1.0)
