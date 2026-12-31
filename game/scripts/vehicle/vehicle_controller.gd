@@ -137,7 +137,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
     var drift_result := ArcadeTurnDrift.update(
         config, _drift_amount, steering, throttle, handbrake,
-        forward_speed, lateral_speed, delta
+        old_forward_speed, lateral_speed, delta
     )
     _drift_amount = float(drift_result["amount"])
     var target_lateral_speed := float(drift_result["target_lateral_speed"])
@@ -212,6 +212,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "forward_speed_mps": speed_mps,
         "linear_speed_mps": state.linear_velocity.length(),
         "drift_amount": _drift_amount,
+        "drift_input_speed_kmh": absf(old_forward_speed) * 3.6,
         "grip_strength": grip,
         "is_reversing": is_reversing,
         "reverse_latched": _reverse_latched,

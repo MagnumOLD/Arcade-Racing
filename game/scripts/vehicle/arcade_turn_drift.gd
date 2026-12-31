@@ -12,11 +12,11 @@ static func update(
 ) -> Dictionary:
     var target_amount := 0.0
     var speed_kmh := absf(speed_mps) * 3.6
-    if speed_kmh >= config.drift_initiation_speed_kmh:
-        if handbrake > 0.08:
-            target_amount = 1.0
-        elif throttle > 0.25 and absf(steering) > 0.32:
-            target_amount = 0.55
+    var handbrake_start_speed := maxf(config.drift_initiation_speed_kmh * 0.45, 12.0)
+    if handbrake > 0.08 and speed_kmh >= handbrake_start_speed:
+        target_amount = 1.0
+    elif speed_kmh >= config.drift_initiation_speed_kmh and throttle > 0.25 and absf(steering) > 0.32:
+        target_amount = 0.55
 
     var rate := config.drift_recovery_rate if target_amount < current_amount else config.drift_build_rate
     var amount := move_toward(current_amount, target_amount, rate * delta)

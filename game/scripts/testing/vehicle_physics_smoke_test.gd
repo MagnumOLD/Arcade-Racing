@@ -47,6 +47,7 @@ func _run_test() -> void:
         quit(1)
     else:
         print("ARCADE_VEHICLE_SMOKE_TEST_PASS")
+        print("VEHICLE_PHYSICS_SMOKE_TEST_PASS")
         quit(0)
 
 
@@ -114,6 +115,8 @@ func _run_vehicle_test(vehicle_id: StringName) -> Dictionary:
         "wheel_visuals_found": int(vehicle.get_telemetry().get("wheel_visuals_found", 0)),
         "acceleration_speed_kmh": accelerated_speed,
         "drift_amount": drift_amount,
+        "drift_input_speed_kmh": float(vehicle.get_telemetry().get("drift_input_speed_kmh", 0.0)),
+        "handbrake_input": float(vehicle.get_telemetry().get("handbrake", 0.0)),
         "yaw_rate_rad_s": yaw_rate,
         "braking_speed_kmh": braked_speed,
         "position_finite": _is_finite_vector(vehicle.global_position),
