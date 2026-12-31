@@ -207,6 +207,20 @@ func _run_rx7_drift_scenario_test() -> Dictionary:
     for _frame in range(240):
         await physics_frame
     var straight_speed_kmh := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
+    var maximum_tap_slip_deg := 0.0
+    for _pulse in range(3):
+        vehicle.set_controls(1.0, 0.0, 1.0, 0.0)
+        for _frame in range(2):
+            await physics_frame
+            maximum_tap_slip_deg = maxf(maximum_tap_slip_deg, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
+        vehicle.set_controls(1.0, 0.0, -1.0, 0.0)
+        for _frame in range(2):
+            await physics_frame
+            maximum_tap_slip_deg = maxf(maximum_tap_slip_deg, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
+        vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
+        for _frame in range(12):
+            await physics_frame
+            maximum_tap_slip_deg = maxf(maximum_tap_slip_deg, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
     vehicle.set_controls(1.0, 0.0, 0.25, 0.0)
     var maximum_grip_slip_deg := 0.0
     for _frame in range(120):
@@ -225,12 +239,23 @@ func _run_rx7_drift_scenario_test() -> Dictionary:
     for _frame in range(120):
         await physics_frame
     var exit_slip_deg := absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)))
-    if not is_finite(straight_speed_kmh) or not is_finite(maximum_grip_slip_deg) or not is_finite(maximum_drift_slip_deg) or not is_finite(exit_slip_deg):
+    if not is_finite(straight_speed_kmh) or not is_finite(maximum_tap_slip_deg) or not is_finite(maximum_grip_slip_deg) or not is_finite(maximum_drift_slip_deg) or not is_finite(exit_slip_deg):
         errors.append("A grip/drift scenario produced a non-finite result.")
+    if straight_speed_kmh < 25.0:
+        errors.append("RX-7 did not reach a sufficient speed before the handling scenarios.")
+    if maximum_tap_slip_deg > 5.0:
+        errors.append("Short steering taps caused excessive body slip on the straight.")
+    if maximum_grip_slip_deg > 8.0:
+        errors.append("The full-throttle grip corner produced excessive body slip.")
+    if maximum_drift_slip_deg < maximum_grip_slip_deg + 3.0:
+        errors.append("Handbrake did not create a clear transition from grip to drift.")
+    if exit_slip_deg >= drift_slip_deg:
+        errors.append("Throttle release and countersteer did not reduce the drift angle.")
     var report := {
         "valid": errors.is_empty(),
         "errors": errors,
         "straight_speed_kmh": straight_speed_kmh,
+        "maximum_tap_slip_deg": maximum_tap_slip_deg,
         "maximum_grip_slip_deg": maximum_grip_slip_deg,
         "maximum_drift_slip_deg": maximum_drift_slip_deg,
         "drift_slip_after_release_deg": drift_slip_deg,
