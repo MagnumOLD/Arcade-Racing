@@ -213,7 +213,7 @@ func _run_rx7_drift_scenario_test() -> Dictionary:
         await physics_frame
         maximum_grip_slip_deg = maxf(maximum_grip_slip_deg, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
     vehicle.set_controls(1.0, 0.0, 0.25, 1.0)
-    for _frame in range(9):
+    for _frame in range(15):
         await physics_frame
     vehicle.set_controls(1.0, 0.0, 0.25, 0.0)
     var maximum_drift_slip_deg := 0.0
