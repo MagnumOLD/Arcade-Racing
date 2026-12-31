@@ -227,19 +227,27 @@ func _run_rx7_drift_scenario_test() -> Dictionary:
         await physics_frame
         maximum_grip_slip_deg = maxf(maximum_grip_slip_deg, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
     vehicle.set_controls(1.0, 0.0, 0.25, 1.0)
-    for _frame in range(15):
+    for _frame in range(9):
         await physics_frame
     vehicle.set_controls(1.0, 0.0, 0.25, 0.0)
     var maximum_drift_slip_deg := 0.0
     for _frame in range(90):
         await physics_frame
         maximum_drift_slip_deg = maxf(maximum_drift_slip_deg, absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))))
-    var drift_slip_deg := absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)))
-    vehicle.set_controls(0.0, 0.0, -0.25, 0.0)
+    var drift_slip_signed_deg := float(vehicle.get_telemetry().get("slip_angle_deg", 0.0))
+    var drift_slip_deg := absf(drift_slip_signed_deg)
+    var countersteer_input := -signf(drift_slip_signed_deg)
+    if is_zero_approx(countersteer_input):
+        countersteer_input = -1.0
+    vehicle.set_controls(1.0, 0.0, countersteer_input, 0.0)
+    for _frame in range(2):
+        await physics_frame
+    var countersteer_tap_slip_deg := absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)))
+    vehicle.set_controls(0.0, 0.0, countersteer_input * 0.25, 0.0)
     for _frame in range(120):
         await physics_frame
     var exit_slip_deg := absf(float(vehicle.get_telemetry().get("slip_angle_deg", 0.0)))
-    if not is_finite(straight_speed_kmh) or not is_finite(maximum_tap_slip_deg) or not is_finite(maximum_grip_slip_deg) or not is_finite(maximum_drift_slip_deg) or not is_finite(exit_slip_deg):
+    if not is_finite(straight_speed_kmh) or not is_finite(maximum_tap_slip_deg) or not is_finite(maximum_grip_slip_deg) or not is_finite(maximum_drift_slip_deg) or not is_finite(countersteer_tap_slip_deg) or not is_finite(exit_slip_deg):
         errors.append("A grip/drift scenario produced a non-finite result.")
     if straight_speed_kmh < 25.0:
         errors.append("RX-7 did not reach a sufficient speed before the handling scenarios.")
@@ -259,6 +267,7 @@ func _run_rx7_drift_scenario_test() -> Dictionary:
         "maximum_grip_slip_deg": maximum_grip_slip_deg,
         "maximum_drift_slip_deg": maximum_drift_slip_deg,
         "drift_slip_after_release_deg": drift_slip_deg,
+        "countersteer_tap_slip_deg": countersteer_tap_slip_deg,
         "exit_slip_after_throttle_release_deg": exit_slip_deg,
     }
     vehicle.queue_free()
