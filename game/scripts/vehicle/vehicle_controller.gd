@@ -164,6 +164,9 @@ func _build_runtime_tuning(source: VehicleConfig) -> Dictionary:
         "tire_high_slip_lateral_grip_ratio": source.tire_high_slip_lateral_grip_ratio,
         "tire_peak_slip_angle_rad": source.tire_peak_slip_angle_rad,
         "tire_slide_angle_rad": source.tire_slide_angle_rad,
+        "tire_peak_slip_ratio": source.tire_peak_slip_ratio,
+        "tire_slide_slip_ratio": source.tire_slide_slip_ratio,
+        "tire_load_sensitivity": source.tire_load_sensitivity,
         "front_tire_grip_multiplier": source.front_tire_grip_multiplier,
         "rear_tire_grip_multiplier": source.rear_tire_grip_multiplier,
         "handbrake_grip_multiplier": source.handbrake_grip_multiplier,
@@ -234,6 +237,9 @@ func apply_runtime_tuning(values: Dictionary) -> void:
             "tire_high_slip_lateral_grip_ratio": config.tire_high_slip_lateral_grip_ratio = clampf(value, 0.3, 1.0)
             "tire_peak_slip_angle_rad": config.tire_peak_slip_angle_rad = clampf(value, 0.03, 0.35)
             "tire_slide_angle_rad": config.tire_slide_angle_rad = clampf(value, config.tire_peak_slip_angle_rad + 0.05, 1.2)
+            "tire_peak_slip_ratio": config.tire_peak_slip_ratio = clampf(value, 0.01, 0.5)
+            "tire_slide_slip_ratio": config.tire_slide_slip_ratio = clampf(value, config.tire_peak_slip_ratio + 0.01, 2.0)
+            "tire_load_sensitivity": config.tire_load_sensitivity = clampf(value, 0.0, 0.3)
             "front_tire_grip_multiplier": config.front_tire_grip_multiplier = clampf(value, 0.5, 1.8)
             "rear_tire_grip_multiplier": config.rear_tire_grip_multiplier = clampf(value, 0.5, 1.8)
             "handbrake_grip_multiplier": config.handbrake_grip_multiplier = clampf(value, 0.1, 1.0)
