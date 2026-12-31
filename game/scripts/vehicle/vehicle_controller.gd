@@ -113,7 +113,11 @@ func _physics_process(delta: float) -> void:
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     if config == null or _wheel_states.size() != 4:
         return
-    telemetry = _arcade_physics.step(state, physics_body, config, _controls, _wheel_states, _direction.current_angle_rad)
+    var steering_angle := _steering.current_angle_rad if _uses_new_physics else _legacy_steering.current_angle_rad
+    if _uses_new_physics:
+        telemetry = _vehicle_physics.step(state, physics_body, config, _controls, _wheel_states, steering_angle)
+    else:
+        telemetry = _legacy_physics.step(state, physics_body, config, _controls, _wheel_states, steering_angle)
     speed_mps = float(telemetry.get("speed_mps", 0.0))
     body_slip_angle = deg_to_rad(float(telemetry.get("slip_angle_deg", 0.0)))
     yaw_rate = float(telemetry.get("yaw_rate", 0.0))
