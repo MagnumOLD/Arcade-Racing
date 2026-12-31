@@ -399,15 +399,15 @@ func _run_runtime_reset_test() -> Dictionary:
     if vehicle == null:
         return {"valid": false, "errors": ["Could not create RX-7 for runtime reset test."]}
     var defaults := vehicle.get_default_runtime_tuning()
-    vehicle.apply_runtime_tuning({"arcade_lateral_resistance": 4.2, "arcade_drift_onset_deg": 12.0})
+    vehicle.apply_runtime_tuning({"tire_static_friction": 1.45, "tire_peak_slip_angle_rad": 0.16})
     var changed := vehicle.get_runtime_tuning()
-    if is_equal_approx(float(changed["arcade_lateral_resistance"]), float(defaults["arcade_lateral_resistance"])):
-        errors.append("Runtime tuning did not apply the new body-motion parameter.")
+    if is_equal_approx(float(changed["tire_static_friction"]), float(defaults["tire_static_friction"])):
+        errors.append("Runtime tuning did not apply the new tire friction parameter.")
     vehicle.reset_runtime_tuning()
     var reset := vehicle.get_runtime_tuning()
-    if not is_equal_approx(float(reset["arcade_lateral_resistance"]), float(defaults["arcade_lateral_resistance"])):
-        errors.append("Runtime reset did not restore the default lateral resistance.")
-    if not is_equal_approx(float(reset["arcade_drift_onset_deg"]), float(defaults["arcade_drift_onset_deg"])):
-        errors.append("Runtime reset did not restore the drift onset angle.")
+    if not is_equal_approx(float(reset["tire_static_friction"]), float(defaults["tire_static_friction"])):
+        errors.append("Runtime reset did not restore the default tire friction.")
+    if not is_equal_approx(float(reset["tire_peak_slip_angle_rad"]), float(defaults["tire_peak_slip_angle_rad"])):
+        errors.append("Runtime reset did not restore the default tire slip angle.")
     vehicle.free()
-    return {"valid": errors.is_empty(), "errors": errors, "lateral_resistance_after_reset": float(reset["arcade_lateral_resistance"]), "default_lateral_resistance": float(defaults["arcade_lateral_resistance"])}
+    return {"valid": errors.is_empty(), "errors": errors, "tire_friction_after_reset": float(reset["tire_static_friction"]), "default_tire_friction": float(defaults["tire_static_friction"])}
