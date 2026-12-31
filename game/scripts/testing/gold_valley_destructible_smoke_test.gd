@@ -215,7 +215,8 @@ func _test_vehicle_physical_collision(
     var chassis := vehicle.get_node_or_null("ChassisCollision") as CollisionShape3D
     var chassis_offset := chassis.position if chassis != null else Vector3.ZERO
     var basis := Basis.looking_at(-direction, Vector3.UP)
-    var start := target_center + direction * 1.5 - basis * chassis_offset
+    var impact_start_distance := maxf(vehicle.config.collision_size.z * 0.5 + 0.5, 1.5)
+    var start := target_center + direction * impact_start_distance - basis * chassis_offset
 
     vehicle.freeze = true
     vehicle.global_transform = Transform3D(basis, start)
