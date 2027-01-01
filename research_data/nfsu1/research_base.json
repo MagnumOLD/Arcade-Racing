@@ -278,7 +278,8 @@
         "0x006F0988"
       ],
       "last_table_pointer_va": "0x006F099C",
-      "raw_export": "research_data/nfsu1/lateral_curve_tables_raw.csv"
+      "raw_export": "research_data/nfsu1/lateral_curve_tables_raw.csv",
+      "first_curve_initial_state": "zero-filled by PE loader; static runtime writer not found; possible runtime overwrite remains unverified"
     },
     "steering_tables": {
       "vas": [
@@ -304,7 +305,7 @@
     }
   ],
   "open_questions": [
-    "BSS curve values at 0x734AA8",
+    "whether runtime code overwrites the zero-filled BSS curve data at 0x734AA8",
     "BSS steering tables at 0x706678 and 0x7066C8",
     "full longitudinal tire-force branches and units",
     "suspension force model and CarPhysicsInfo consumers",
