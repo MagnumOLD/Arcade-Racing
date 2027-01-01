@@ -38,6 +38,8 @@
 - [Исторические hash aliases текстур каньона (все разрешены)](resources/canyon_texture_aliases.txt)
 - [Manifest геометрии каньона](resources/canyon_mesh_manifest.csv)
 - [Модель физики NFS Underground 1](nfsu1_physics/physics_model.md)
+- [Манифест исходных файлов, контрольные суммы и проверка версии Speed.exe](nfsu1_physics/source_manifest.md)
+- [Повторяемое извлечение исходной базы CarTypeInfo](../tools/nfsu1_research/extract_source_baseline.py)
 - [Обязательный рабочий процесс исследования NFSU1](nfsu1_physics/research_workflow.md)
 - [Архитектура переноса физики в Godot](godot_physics/port_architecture.md)
 - [Спецификации автомобилей](vehicle_specs/vehicle_specs.md)
