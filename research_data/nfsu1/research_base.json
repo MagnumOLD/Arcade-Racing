@@ -25,9 +25,9 @@
     },
     {
       "va": "0x586C90",
-      "role": "braking/rotation lock check for wheel",
-      "status": "confirmed_behavior",
-      "notes": "Combines wheel brake inputs +0x170/+0x174 with tire parameters and wheel angular speed; sets wheel+0x10C and can zero wheel+0x28 when lock condition is met."
+      "role": "wheel brake/lock threshold and modulation helper",
+      "status": "confirmed_inputs_and_state_outputs_semantics_partial",
+      "notes": "Reads tire block fields +0x04,+0x08,+0x10, wheel brake inputs +0x170/+0x174, wheel angular speed +0x28 and lock flag +0x10C. Combines the two brake inputs with tire coefficients (global weights 4 and 10, then factor 1.2) and a caller-supplied torque/friction contribution; compares against angular-speed-related threshold, can set +0x10C and zero +0x28. Returns a modulation coefficient: early path 1.0, otherwise 0.85 + 0.15*clamp((state[+0x390]-13.4108181)*0.11185,0,1). Caller at 0x587037 is the sliding-force branch of 0x586DA0. Exact units and brake input naming remain unknown."
     },
     {
       "va": "0x6740E8",
@@ -37,9 +37,9 @@
     },
     {
       "va": "0x586DA0",
-      "role": "wheel relative-motion and force calculation",
-      "status": "confirmed",
-      "notes": "Per-wheel tire calculation. Builds contact velocity, converts atan2-like 16-bit angle from 0x564BA0 to radians using 2*pi/65536 (0x6CCC68), wraps to [-pi,pi], and passes absolute slip angle to 0x5871B0 for lateral force. Relative longitudinal slip velocity is Tire[+0x10]*wheel angular speed (+0x28) minus contact longitudinal speed; same scalar is stored at +0x160 and +0x164. Computes wheel force components +0x118/+0x11C and calls 0x586C90 for lock handling. Combined force limit is later enforced by 0x5872A0."
+      "role": "per-wheel tire force and slip-branch calculation",
+      "status": "confirmed_branch_structure_formula_partial",
+      "notes": "Computes slip angle through 0x564BA0 and wraps to [-pi,pi]; longitudinal relative slip velocity s=Tire[+0x10]*wheel[+0x28]-contact_speed, stored identically at wheel+0x160/+0x164. If abs(s)>0.5, or abs(slip_angle)>Tire[0], or wheel+0x10C is locked, enters sliding branch and sets +0x154=1; this branch builds force components from slip velocity/local contact velocity and friction limit, calls 0x586C90, and is finally constrained by 0x5872A0. Otherwise enters low-slip/rolling branch (+0x154=0): Fx=wheel[+0x108]/Tire[+0x10], Fy from 0x5871B0 lateral curve with angle sign. Exact full sliding-branch vector algebra still needs a dedicated derivation."
     },
     {
       "va": "0x5871B0",
@@ -701,6 +701,27 @@
       "function": "0x479700",
       "expression": "if abs(angle_465310_deg)>5: q=clamp(1.5*result(0x429D80), -3, max); max=(owner[0x48]+0x84 != 0 ? 7 : 4); F_axis=-q*body_basis",
       "notes": "Applied to force accumulator along body basis. Physical label remains unknown."
+    },
+    {
+      "id": "tire_low_slip_branch",
+      "status": "confirmed_branch_formula",
+      "function": "0x586DA0",
+      "expression": "if abs(s)<=0.5 and abs(theta)<=Tire[0] and wheel[0x10C]==0: Fx=wheel[0x108]/Tire[0x10]; Fy=sign(theta)*Curve(theta,Tire[0],Tire[1],Tire[2]); wheel[0x154]=0",
+      "notes": "The low-slip branch computes longitudinal force from accumulated wheel torque divided by tire radius and lateral force from 0x5871B0. The sliding branch is selected when any threshold fails."
+    },
+    {
+      "id": "tire_sliding_branch_gate",
+      "status": "confirmed_gate_partial_force_formula",
+      "function": "0x586DA0",
+      "expression": "sliding = abs(wheel[0x160])>0.5 || abs(theta)>Tire[0] || wheel[0x10C]!=0; wheel[0x154]=sliding",
+      "notes": "Sliding branch constructs force components from relative slip velocity and local contact velocity, calls 0x586C90 for wheel lock/brake modulation, and is subsequently limited by 0x5872A0. Full vector formula remains open."
+    },
+    {
+      "id": "wheel_brake_modulation",
+      "status": "confirmed_formula_partial",
+      "function": "0x586C90",
+      "expression": "k=0.85+0.15*clamp((state[0x390]-13.4108181)*0.11185,0,1); early branch returns 1.0",
+      "notes": "Also evaluates brake inputs +0x170/+0x174 weighted by tire fields +0x04/+0x08 and angular speed +0x28; may set lock flag +0x10C and zero wheel angular speed. The caller-supplied contribution and physical units remain unresolved."
     }
   ],
   "open_questions": [
@@ -726,7 +747,8 @@
     "determine the physical meaning and units of CarPhysicsInfo+0x1BC, used as the drivetrain output divisor",
     "locate any runtime writer for lateral curve[0] at BSS 0x734AA8 or prove it remains a zero baseline in the shipped game",
     "establish virtual scheduling order between 0x477910 and 0x478830 and identify the rigid-body velocity/position integrator",
-    "establish whether 0x47A0A0 is a collision/impact response, stability aid or another event-state subsystem"
+    "establish whether 0x47A0A0 is a collision/impact response, stability aid or another event-state subsystem",
+    "derive exact x87 stack algebra for the sliding force vector in 0x586DA0 and the caller/return-value interaction with 0x586C90"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",

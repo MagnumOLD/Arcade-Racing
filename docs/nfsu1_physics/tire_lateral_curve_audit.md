@@ -72,3 +72,39 @@ Fy_magnitude = y * Tire[2] * 2.5
 - полная формула продольной силы и slip ratio;
 - связь угловой динамики колеса, тормоза и накопителя момента `wheel+0x108`;
 - комбинированная модель при одновременном продольном и боковом скольжении.
+
+
+## Дополнение: low-slip и sliding ветви 0x586DA0
+
+Функция имеет две разные ветви формирования сил.
+
+**Low-slip / rolling branch** выбирается, когда одновременно:
+- `abs(wheel+0x160) <= 0.5`;
+- `abs(slip_angle) <= Tire[0]`;
+- `wheel+0x10C == 0` (колесо не заблокировано).
+
+В этой ветви `wheel+0x154=0):
+- продольная сила: `Fx = wheel+0x108 / Tire[0x10]`;
+- боковая сила: результат `0x5871B0), с восстановлением знака угла, записывается в `wheel+0x11C`.
+
+**Sliding branch** выбирается, если хотя бы одно условие не выполняется:
+- `abs(wheel+0x160) > 0.5`, или
+- `abs(slip_angle) > Tire[0]`, или
+- `wheel+0x10C != 0).
+
+В этой ветви `wheel+0x154=1). Силовые компоненты строятся из относительной скорости скольжения, локальной скорости контакта и load/friction scalar. Затем `0x5872A0) ограничивает combined force vector. Полная x87 алгебра sliding branch ещё не закрыта; нельзя заменять её произвольным вектором Кулона.
+
+## Brake/lock helper 0x586C90
+
+Единственный прямой caller — `0x587037) внутри sliding branch `0x586DA0). Helper читает:
+- tire parameters `+0x04,+0x08,+0x10`;
+- brake inputs `wheel+0x170,+0x174`;
+- angular speed `wheel+0x28`;
+- lock flag `wheel+0x10C`;
+- caller-supplied scalar contribution.
+
+Два brake input умножаются на соответствующие tire coefficients и global weights 4 и 10, сумма масштабируется 1.2. Дополнительно учитываются tire radius и переданный scalar. По результату helper может установить lock flag и обнулить angular speed. Он возвращает коэффициент 1.0 в early branch либо:
+
+`k = 0.85 + 0.15 * clamp((state[0x390] - 13.4108181) * 0.11185, 0, 1)`.
+
+Физическая интерпретация modulation и единицы brake inputs пока не доказаны. Не называть +0x170/+0x174 отдельно foot brake/handbrake без дополнительных xrefs.
