@@ -1,5 +1,7 @@
 # Реверс-инжиниринг физики — фактически полученный Speed.exe
 
+Единая база подтверждённых наблюдений, функций, структур, таблиц и формул: [`research_base.json`](../../research_data/nfsu1/research_base.json). Сырые таблицы шинных кривых: [`lateral_curve_tables_raw.csv`](../../research_data/nfsu1/lateral_curve_tables_raw.csv).
+
 ## Идентичность исследуемой сборки
 
 Все адреса в этом документе относятся только к `Speed.exe` с SHA-256:
