@@ -286,7 +286,7 @@
         "0x00706678",
         "0x007066C8"
       ],
-      "status": "BSS/runtime; initialization and contents unresolved"
+      "status": "BSS/runtime; both are passed to 0x583930 as UniformTable descriptors; initialization and contents unresolved; no direct absolute writer xref found"
     }
   },
   "formulas": [
