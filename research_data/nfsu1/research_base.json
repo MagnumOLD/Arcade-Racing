@@ -111,7 +111,7 @@
       "va": "0x4789E0",
       "role": "main candidate vehicle update step",
       "status": "confirmed_call_sequence",
-      "notes": "Calls 0x46E6C0 once, 0x586DA0 four times, 0x46E7B0 five times in a separate loop, 0x5872A0 four times, then 0x46E890."
+      "notes": "Calls 0x46E6C0 once, 0x586DA0 four times, then performs a five-iteration force/moment-like accumulation pass with wheel force and lever-arm fields; calls 0x46E7B0 five times, 0x5872A0 four times, then 0x46E890. Also applies a longitudinal correction using wheel torque accumulator, tire+0x10 and wheel+0x2C when not slipping/locked."
     },
     {
       "va": "0x46AE90",
