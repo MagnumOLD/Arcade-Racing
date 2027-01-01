@@ -1,0 +1,310 @@
+{
+  "schema_version": 1,
+  "target": {
+    "project": "MagnumOLD/Arcade-Racing",
+    "game": "Need for Speed: Underground 1 (PC)",
+    "binary": "Speed.exe",
+    "size": 3183036,
+    "sha256": "1b232d7a5bcf3d2fe8e1f816f8af185308f450280de1edaf8ce8f933f83ebbf6",
+    "companion_file": "GLOBALB.BUN",
+    "companion_size": 2361176,
+    "companion_sha256": "025b3a00ca66d5a18816f31920e4116a1233fc1d48ee1c8dc7ccfffb59e77d0c"
+  },
+  "evidence_policy": {
+    "confirmed": "directly supported by instructions/data in this exact Speed.exe",
+    "inferred": "supported by callers/data flow but physical meaning is not fully proven",
+    "unknown": "not established; do not use as implementation fact",
+    "analysis_mode": "static disassembly and raw binary inspection; no runtime game experiment claimed"
+  },
+  "functions": [
+    {
+      "va": "0x583930",
+      "role": "uniform-table lookup and linear interpolation",
+      "status": "confirmed",
+      "notes": "Reads count +0x00, x0 +0x04, inverse step +0x0C, values pointer +0x10; clamps to endpoints."
+    },
+    {
+      "va": "0x586DA0",
+      "role": "wheel relative-motion and force calculation",
+      "status": "confirmed",
+      "notes": "Uses wheel state, tire parameters, material properties and calls 0x5871B0 for a table-derived component; complete longitudinal branch formula remains open."
+    },
+    {
+      "va": "0x5871B0",
+      "role": "selects and samples tire curve family",
+      "status": "confirmed",
+      "notes": "Mode flag 0x6F09A0 selects legacy table 0x704938 or seven-table family; for indices 0..5 samples adjacent tables and blends; index 6 uses final table."
+    },
+    {
+      "va": "0x5872A0",
+      "role": "limits combined wheel force and writes normalized utilization",
+      "status": "confirmed",
+      "notes": "Computes sqrt(Fx^2+Fy^2), compares with material/tire/wheel limit and scales both force components together."
+    },
+    {
+      "va": "0x586D20",
+      "role": "conditional scalar multiplier",
+      "status": "confirmed_formula_unknown_input",
+      "notes": "Returns 0.85..1.0 from a linked state value; physical meaning of that value is not established."
+    },
+    {
+      "va": "0x46D440",
+      "role": "tabulated scalar calculation used by drivetrain update",
+      "status": "confirmed_behavior_inferred_semantics",
+      "notes": "Samples three uniform tables and applies several mode/flag-dependent multipliers; exact engine input semantics not mapped."
+    },
+    {
+      "va": "0x46DF10",
+      "role": "classifies input into state values 0..3",
+      "status": "confirmed",
+      "notes": "Writes state +0x44 and updates +0x60/+0x14 using threshold comparisons."
+    },
+    {
+      "va": "0x46DFB0",
+      "role": "drivetrain state-machine update",
+      "status": "confirmed_behavior_inferred_semantics",
+      "notes": "Reads current/target indices +0x3C/+0x38, state +0x44/+0x60 and indexed coefficient table at config+0x20."
+    },
+    {
+      "va": "0x46E470",
+      "role": "distributes scalar torque-like input across two wheel pairs",
+      "status": "confirmed_behavior_inferred_semantics",
+      "notes": "Uses wheel contact, lock and angular speed; adds to wheel+0x108. Exact differential classification not established."
+    },
+    {
+      "va": "0x46E6C0",
+      "role": "drivetrain update invoked at start of vehicle step",
+      "status": "confirmed_behavior_inferred_semantics",
+      "notes": "Calls 0x46D440 and 0x46E470 in relevant states."
+    },
+    {
+      "va": "0x46E7B0",
+      "role": "additional drivetrain-state-dependent update",
+      "status": "confirmed_behavior_inferred_semantics",
+      "notes": "Calls 0x46D440, 0x46DE40 and 0x46E470 in state 3."
+    },
+    {
+      "va": "0x46E890",
+      "role": "final drivetrain/accumulator update",
+      "status": "confirmed_behavior_inferred_semantics",
+      "notes": "Updates linked scalar accumulator and calls table lookup 0x455340 in a conditional branch."
+    },
+    {
+      "va": "0x478890",
+      "role": "four-wheel pre/post processing around main vehicle update",
+      "status": "confirmed_behavior_inferred_semantics",
+      "notes": "Calls 0x586980 for each wheel, then 0x4789E0; performs further post-processing."
+    },
+    {
+      "va": "0x4789E0",
+      "role": "main candidate vehicle update step",
+      "status": "confirmed_call_sequence",
+      "notes": "Calls 0x46E6C0, 0x586DA0 four times, 0x46E7B0 four times, 0x5872A0 four times, then 0x46E890."
+    },
+    {
+      "va": "0x46AE90",
+      "role": "generic component-contribution accumulator",
+      "status": "confirmed",
+      "notes": "Traverses linked component objects and accumulates four-component contributions scaled by supplied time factor."
+    },
+    {
+      "va": "0x45FF50",
+      "role": "steering/control processing candidate",
+      "status": "inferred",
+      "notes": "Reads speed and input state, samples BSS tables 0x706678 and 0x7066C8; their initialization is unresolved."
+    }
+  ],
+  "structures": {
+    "wheel_object": {
+      "size": null,
+      "fields": [
+        {
+          "offset": "0x018",
+          "observed": "pointer to tire parameter block",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x028",
+          "observed": "wheel angular speed",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x108",
+          "observed": "accumulated torque",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x10C",
+          "observed": "lock/state flag",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x118",
+          "observed": "force component X/longitudinal candidate",
+          "status": "inferred"
+        },
+        {
+          "offset": "0x11C",
+          "observed": "force component Y/lateral candidate",
+          "status": "inferred"
+        },
+        {
+          "offset": "0x150",
+          "observed": "surface material index",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x154",
+          "observed": "slip-branch flag",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x155",
+          "observed": "contact flag",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x158",
+          "observed": "scalar used in friction limit",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x160",
+          "observed": "relative wheel velocity value",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x164",
+          "observed": "same relative wheel velocity value written by 0x586DA0",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x168",
+          "observed": "normalized force-limit utilization",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x170",
+          "observed": "brake input used in lock check",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x174",
+          "observed": "brake/handbrake input used in lock check",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x178",
+          "observed": "friction-limit multiplier",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x17C",
+          "observed": "friction-limit multiplier",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x180",
+          "observed": "friction-limit multiplier",
+          "status": "confirmed_usage"
+        }
+      ]
+    },
+    "car_type_info": {
+      "record_count": 35,
+      "record_stride": "0xC90",
+      "physics_info_offset": "0x110",
+      "physics_info_size": "0x2B0",
+      "source": "GLOBALB.BUN",
+      "raw_fields_semantics": "offset-only until consumer mapping"
+    }
+  },
+  "tables": {
+    "uniform_table": {
+      "header_size": "0x14",
+      "fields": {
+        "count": "0x00",
+        "x0": "0x04",
+        "unused_or_other_header_value": "0x08",
+        "inverse_step": "0x0C",
+        "values_pointer": "0x10"
+      },
+      "consumer": "0x583930"
+    },
+    "surface_materials": {
+      "va": "0x006EF42C",
+      "record_stride": "0x94",
+      "record_count": 29,
+      "fields_confirmed_used": [
+        "+0x00",
+        "+0x04"
+      ],
+      "raw_export": "research_data/nfsu1/surface_materials_raw.csv"
+    },
+    "tire_curve_family": {
+      "mode_flag_va": "0x006F09A0",
+      "mode_flag_value": 1,
+      "legacy_table_va": "0x00704938",
+      "family_table_vas": [
+        "0x0070494C",
+        "0x00704960",
+        "0x00704974",
+        "0x00704988",
+        "0x0070499C",
+        "0x007049B0",
+        "0x007049C4"
+      ],
+      "table_count": 7,
+      "points_per_table": 6,
+      "x0": 0,
+      "xmax": 10,
+      "inverse_step": 0.5,
+      "dynamic_values_va": "0x00734AA8",
+      "dynamic_values_status": "BSS/runtime; values not present in file",
+      "pointer_arrays": [
+        "0x006F0984",
+        "0x006F0988"
+      ],
+      "last_table_pointer_va": "0x006F099C",
+      "raw_export": "research_data/nfsu1/lateral_curve_tables_raw.csv"
+    },
+    "steering_tables": {
+      "vas": [
+        "0x00706678",
+        "0x007066C8"
+      ],
+      "status": "BSS/runtime; initialization and contents unresolved"
+    }
+  },
+  "formulas": [
+    {
+      "id": "wheel_force_circle",
+      "status": "confirmed",
+      "function": "0x5872A0",
+      "expression": "F = sqrt(Fx^2 + Fy^2); if F > L then Fx' = Fx*(L/F), Fy' = Fy*(L/F)",
+      "limit": "L = material[+0x00] * tire[+0x0C] * wheel[+0x180] * wheel[+0x17C] * wheel[+0x178] * wheel[+0x158] * global[0x6F08CC]"
+    },
+    {
+      "id": "uniform_table_interpolation",
+      "status": "confirmed",
+      "function": "0x583930",
+      "expression": "index = clamp(floor((x-x0)*inverse_step), 0, count-1); interpolate adjacent values where index is in range"
+    }
+  ],
+  "open_questions": [
+    "BSS curve values at 0x734AA8",
+    "BSS steering tables at 0x706678 and 0x7066C8",
+    "full longitudinal tire-force branches and units",
+    "suspension force model and CarPhysicsInfo consumers",
+    "engine torque/boost/NOS semantics",
+    "clutch and shift transition semantics",
+    "differential type and drive-split field mapping",
+    "mass, inertia and aerodynamic model",
+    "auto-auto and auto-world collision solver",
+    "full substep timing and rigid-body integration"
+  ],
+  "restrictions": [
+    "No Arcade-Racing game implementation changes are included in this research baseline.",
+    "Do not import external NFSU RE Atlas addresses without binary-identity and machine-code correspondence checks."
+  ]
+}
