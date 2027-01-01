@@ -124,6 +124,30 @@
       "role": "steering/control processing candidate",
       "status": "inferred",
       "notes": "Reads speed and input state, samples BSS tables 0x706678 and 0x7066C8; their initialization is unresolved."
+    },
+    {
+      "va": "0x5839B0",
+      "role": "piecewise-linear interpolation over explicit (x,y) pairs",
+      "status": "confirmed",
+      "notes": "Reads a pointer to point pairs and a count; clamps to endpoint y values and interpolates inside the range."
+    },
+    {
+      "va": "0x584880",
+      "role": "adds a 3D vector into force accumulator",
+      "status": "confirmed",
+      "notes": "Adds input vector components to object+0x120, +0x124 and +0x128."
+    },
+    {
+      "va": "0x479660",
+      "role": "speed-dependent force opposing body velocity",
+      "status": "confirmed_behavior_inferred_semantics",
+      "notes": "Computes |v| from object+0xC0..+0xC8, samples table 0x706374, multiplies by object+0x144 and -v, adds to +0x120..+0x128; likely aerodynamic drag."
+    },
+    {
+      "va": "0x479700",
+      "role": "clamped body-basis force term",
+      "status": "confirmed_behavior_unknown_semantics",
+      "notes": "Uses angle/state scalar from 0x465310, clamps it to -3..4 or -3..7, multiplies body basis +0xA0..+0xA8 and adds to force accumulator."
     }
   ],
   "structures": {
@@ -287,6 +311,28 @@
         "0x007066C8"
       ],
       "status": "BSS/runtime; both are passed to 0x583930 as UniformTable descriptors; initialization and contents unresolved; no direct absolute writer xref found"
+    },
+    "body_velocity_force_curve": {
+      "descriptor_va": "0x00706374",
+      "points_va": "0x0070635C",
+      "count": 3,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0.4,
+          0
+        ],
+        [
+          2,
+          20
+        ]
+      ],
+      "consumer": "0x479660",
+      "interpolator": "0x5839B0",
+      "semantics": "speed-dependent scalar multiplying -velocity; aerodynamic drag is an inference"
     }
   },
   "formulas": [
