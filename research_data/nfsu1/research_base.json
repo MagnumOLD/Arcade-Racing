@@ -199,15 +199,15 @@
     },
     {
       "va": "0x47D510",
-      "role": "copies/interpolates a large state block and derives vector deltas",
-      "status": "confirmed_behavior_semantics_unknown",
-      "notes": "Copies 0xD0 bytes from object base to +0xD0, stores a scalar at +0x274, and derives multiple delta vectors between paired vector groups. Direct callers include 0x40A5C7 and 0x40B3AB. It is not by itself proof of a collision impulse solver."
+      "role": "contact-state snapshot and relative-motion channel builder",
+      "status": "confirmed_dataflow_formula_partial",
+      "notes": "Copies 0xD0 bytes of the source state into the snapshot region at object+0xD0, stores dt at +0x274, then transforms multiple current/previous point groups and computes their differences multiplied by 1/dt. Writes relative-motion channels across +0x1E0..+0x24C. Called from many geometry/contact paths, including 0x48C6A4, 0x48C737, 0x48DB93 and 0x48E6C4. This is a contact/relative-velocity snapshot builder, not a confirmed impulse solver."
     },
     {
       "va": "0x483B00",
-      "role": "body interaction/impact response candidate",
-      "status": "confirmed_callers_semantics_partial",
-      "notes": "Called from 0x48C670, 0x48DB5E and 0x48E698. Reads a linked body's vector/state around +0x1E0..+0x1E8, performs magnitude/lookup and transform operations, then calls 0x47DCE0 and 0x47DDE0. The physical response may be collision-related, but impulse, restitution and friction semantics are not yet established."
+      "role": "contact geometry and transform preparation routine",
+      "status": "partial_contact_pipeline",
+      "notes": "Validates contact candidate data, computes angle/scalar terms, calls 0x47DCE0 and 0x47DDE0 to prepare contact-frame transforms, and participates in the 0x484050/0x47D510 contact pipeline. It is not yet a proven impulse solver."
     },
     {
       "va": "0x483DA0",
@@ -223,15 +223,15 @@
     },
     {
       "va": "0x47DCE0",
-      "role": "body-state transform helper called by 0x483B00",
-      "status": "confirmed_call_relationship_semantics_unknown",
-      "notes": "Called from 0x483B00; exact coordinate and physical semantics remain open."
+      "role": "contact frame/basis data copier",
+      "status": "confirmed_dataflow_semantics_partial",
+      "notes": "Copies four-component basis/transform data from input at EAX into output object at ECX, populating fields +0x70..+0xAC. Called from 0x483B00. No direct force or impulse accumulator writes observed."
     },
     {
       "va": "0x47DDE0",
-      "role": "body-state transform helper called by 0x483B00",
-      "status": "confirmed_call_relationship_semantics_unknown",
-      "notes": "Called from 0x483B00; exact coordinate and physical semantics remain open."
+      "role": "contact frame transform builder",
+      "status": "confirmed_call_relationship_semantics_partial",
+      "notes": "Consumes basis data +0x70..+0xAC and a scalar, calls 0x47DC20 repeatedly, then 0x47DC90, 0x40BAC0/0x40BB70 and 0x5ABF5C to build transformed geometry/matrix data. Called from 0x483B00. No direct force/impulse application observed."
     },
     {
       "va": "0x477910",
@@ -304,6 +304,24 @@
       "role": "drivetrain shift/torque state helper",
       "status": "confirmed_call_relationship_semantics_partial",
       "notes": "Calls 0x46DAD0, uses the returned wheel-derived drivetrain scalar with state/config thresholds, checks contact/slip flags on selected wheel pairs, and updates wheel angular speeds/torque state in branches. Exact shift thresholds and units remain open."
+    },
+    {
+      "va": "0x48C670",
+      "role": "contact event/geometry entry point",
+      "status": "partial_call_chain",
+      "notes": "Calls 0x483B00, follows with contact-point correction through 0x484050 and snapshot construction through 0x47D510. Exact collision response stage remains unresolved."
+    },
+    {
+      "va": "0x48DB5E",
+      "role": "contact event/geometry entry point",
+      "status": "partial_call_chain",
+      "notes": "Calls 0x483B00 and 0x47D510 in a related contact path; exact response stage remains unresolved."
+    },
+    {
+      "va": "0x48E698",
+      "role": "contact event/geometry entry point",
+      "status": "partial_call_chain",
+      "notes": "Calls 0x483B00 and 0x47D510 in a related contact path; exact response stage remains unresolved."
     }
   ],
   "structures": {
@@ -678,6 +696,22 @@
         "pair_b_only": 6
       },
       "interpretation": "The three groups strongly correspond to FWD/AWD/RWD layouts, but physical mapping of pair A/B to front/rear remains unverified. Pair A/B conversion coefficients are equal in all 35 raw records."
+    },
+    "collision_contact_pipeline": {
+      "entry_points": [
+        "0x48C670",
+        "0x48DB5E",
+        "0x48E698"
+      ],
+      "geometry_stage": "0x483B00",
+      "frame_helpers": [
+        "0x47DCE0",
+        "0x47DDE0"
+      ],
+      "contact_correction": "0x484050 -> 0x483DA0/0x483F90",
+      "snapshot": "0x47D510",
+      "snapshot_fields": "relative-motion channels +0x1E0..+0x24C; dt +0x274",
+      "impulse_solver": "not yet identified"
     }
   },
   "formulas": [
@@ -812,7 +846,8 @@
     "establish whether 0x47A0A0 is a collision/impact response, stability aid or another event-state subsystem",
     "derive exact x87 stack algebra for the sliding force vector in 0x586DA0 and the caller/return-value interaction with 0x586C90",
     "confirm physical orientation of pair A and pair B and whether +0x1B8/+0x1BC are final-drive ratios or equivalent drivetrain speed coefficients",
-    "map shift-state thresholds and determine units of 0x46DAD0 wheel-derived drivetrain scalar"
+    "map shift-state thresholds and determine units of 0x46DAD0 wheel-derived drivetrain scalar",
+    "identify the downstream consumer of 0x47D510 relative-motion channels and the actual normal/tangential impulse application routine"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",

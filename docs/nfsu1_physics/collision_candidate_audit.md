@@ -8,10 +8,10 @@
 | Функция | Наблюдаемое поведение | Статус |
 |---|---|---|
 | `0x483DA0` | Обходит связанные записи геометрии/контакта, проверяет material/flag data и геометрические условия, накапливает взвешенный вектор | Кандидат сбора контактов; семантика частично подтверждена |
-| `0x483B00` | Работает с векторами/состоянием связанного body около `+0x1E0..+0x1E8`, использует magnitude/lookup и преобразования, затем вызывает `0x47DCE0` и `0x47DDE0` | Кандидат body-response/impact path; импульс и коэффициенты не восстановлены |
+| `0x483B00` | Валидирует contact candidate, вычисляет angle/scalar terms и вызывает `0x47DCE0`/`0x47DDE0` для подготовки basis/transform data | Contact geometry/transform preparation; прямого применения импульса не найдено |
 | `0x483D20` | Вызывается несколькими body/geometry routines | Роль пока не установлена |
-| `0x47DCE0`, `0x47DDE0` | Два transform/state helper, вызываемые из `0x483B00` | Семантика координат и физического результата открыта |
-| `0x47D510` | Копирует блок `0xD0` байт и вычисляет набор разностей между векторными группами; прямые callers `0x40A5C7`, `0x40B3AB` | Не считать solver-ом без дополнительной связи |
+| `0x47DCE0` | Копирует basis/transform vectors из входа в output `+0x70..+0xAC` | Contact frame/basis copier; force writes не обнаружены |\n| `0x47DDE0` | Строит transform/matrix data из basis `+0x70..+0xAC` через `47DC20`, `47DC90`, `40BAC0/40BB70`, `5ABF5C` | Contact transform builder; не подтверждён как impulse solver |
+| `0x47D510` | Копирует snapshot `0xD0` байт, сохраняет dt в `+0x274`, строит relative-motion channels `+0x1E0..+0x24C` как разности current/previous point groups, умноженные на `1/dt`; множество callers, включая `0x48C6A4`, `0x48DB93`, `0x48E6C4` | Contact/relative-velocity snapshot builder, не impulse solver |
 
 ## Проверенные связи вызовов
 
@@ -52,12 +52,26 @@
 5. Передаёт результат в `0x483F90` для transform/vector conversion.
 
 Новые подтверждённые связи:
-- `0x48C670 → 0x483B00 → 0x484050 → 0x47D510`;
-- `0x48DB5E → 0x483B00 → 0x484050 → 0x47D510`;
-- `0x48E698 → 0x483B00 → 0x484050 → 0x47D510`;
+- `0x48C670 → 0x483B00 → 0x47DCE0/0x47DDE0`; далее `0x484050 → 0x483DA0/0x483F90` и `0x47D510` snapshot;
+- `0x48DB5E → 0x483B00 → 0x47D510`;
+- `0x48E698 → 0x483B00 → 0x47D510`;
 - `0x484050 → 0x483DA0`;
 - `0x484050 → 0x483F90`.
 
 `0x483DA0` использует count в `object+0x2A0` и pointer list от `object+0x20`; у candidate record проверяются material ID `+0x0B`, flags `+0x0A`, geometry predicate `0x4402E0` и векторные веса `+0x70/+0x74/+0x78`. Пропущенные/неподходящие записи не добавляются; прошедшие записи дают вклад в средний correction vector. Точная формула scalar каждого вклада, нормаль и penetration не восстановлены.
 
 Эта цепочка подтверждает отдельную body/impact/contact-geometry подсистему. Она пока не доказывает, что это тот же solver, который формирует контакт колеса в `0x4789E0`, и не закрывает normal impulse, restitution или friction.
+
+
+## Дополнение: роль 0x47D510 и transform helpers
+
+`0x47D510` вызывается не только из `0x40A5C7/0x40B3AB`, но и из нескольких contact/geometry paths, включая `0x48C6A4`, `0x48C737`, `0x48DB93`, `0x48E6C4`. Он копирует snapshot region размером `0xD0), записывает dt в `+0x274), затем формирует relative-motion channels в `+0x1E0..+0x24C) из current/previous point groups, умножая разности на `1/dt). Это контактный state/velocity snapshot, не подтверждённое применение импульса.
+
+`0x47DCE0` копирует четыре-компонентные basis/transform groups в output `+0x70..+0xAC). `0x47DDE0` использует эти группы и scalar для построения преобразованных геометрических данных через `0x47DC20`, `0x47DC90`, `0x40BAC0`, `0x40BB70`, `0x5ABF5C`. Прямой записи в body force/impulse accumulators в этих двух функциях не обнаружено.
+
+Следовательно, текущая доказанная цепочка разделяет:
+1. contact candidate validation/transform preparation (`0x483B00));
+2. contact point correction (`0x484050), `0x483DA0), `0x483F90));
+3. relative-motion snapshot (`0x47D510)).
+
+Downstream consumer snapshot и фактический impulse solver пока не найдены. Называть `0x483B00`, `0x47DCE0`, `0x47DDE0` полным collision response нельзя.
