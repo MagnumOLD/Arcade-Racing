@@ -148,6 +148,12 @@
       "role": "clamped body-basis force term",
       "status": "confirmed_behavior_unknown_semantics",
       "notes": "Uses angle/state scalar from 0x465310, clamps it to -3..4 or -3..7, multiplies body basis +0xA0..+0xA8 and adds to force accumulator."
+    },
+    {
+      "va": "0x432610",
+      "role": "copies a 0x2B0-byte physics parameter block between runtime objects",
+      "status": "confirmed_copy_layout_inferred_source_link",
+      "notes": "Preserves offsets for groups including +0xD0, +0xF0, +0x170, +0x190, +0x1B0, +0x260 and +0x270; +0x120 subrange is handled by helper 0x401CB0. Exact mapping to each GLOBALB.BUN record still needs caller tracing."
     }
   ],
   "structures": {
@@ -252,7 +258,9 @@
       "physics_info_offset": "0x110",
       "physics_info_size": "0x2B0",
       "source": "GLOBALB.BUN",
-      "raw_fields_semantics": "offset-only until consumer mapping"
+      "raw_fields_semantics": "offset-only until consumer mapping",
+      "runtime_copy_routine": "0x432610",
+      "runtime_copy_size": "0x2B0"
     }
   },
   "tables": {
