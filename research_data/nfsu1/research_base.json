@@ -184,6 +184,60 @@
       "role": "stores wheel scalar and computes linked-frame position difference",
       "status": "confirmed",
       "notes": "Stores its scalar argument at wheel_object+0x88. Reads a 3-vector from *(wheel+0xA0)+0x14 and another from *(wheel+0xA4)+0x1D0, subtracts them component-wise, and stores the result at wheel+0x90,+0x94,+0x98. It does not itself add a force or call a force accumulator."
+    },
+    {
+      "va": "0x586980",
+      "role": "per-wheel contact geometry scalar feeding vehicle force aggregation",
+      "status": "confirmed_call_path_semantics_partial",
+      "notes": "Called once per wheel by 0x478890. Caller passes contact-state byte from component+0x80, object pointer from component+0xA0 and scalar component+0x24 plus a conditional term. The routine writes contact flag wheel+0x155, transformed contact vector wheel+0x130..+0x138, computes and stores wheel+0x158 (or zero when contact is absent), and returns the scalar; caller stores the return at component+0xB0. The value reaches the 0x4789E0 vehicle update. Exact physical interpretation and reduced algebraic form of the geometry term remain open; do not yet label it a calibrated normal force."
+    },
+    {
+      "va": "0x586AE0",
+      "role": "ground/contact query helper used by a suspension-like component update",
+      "status": "confirmed_local_use_dispatch_unknown",
+      "notes": "Called from 0x588000. Uses 0x576B30 with geometry/transform inputs, obtains a scalar and stores contact-related state including wheel+0x15C. No direct callsite from the confirmed 0x478890/0x4789E0 path was found; whether 0x588000 is dispatched at runtime remains unresolved."
+    },
+    {
+      "va": "0x588000",
+      "role": "suspension contact, compression and spring/damper candidate",
+      "status": "candidate_dispatch_unconfirmed",
+      "notes": "The routine queries ground contact through 0x586AE0, updates compression-like state at +0x1C and rate-like state at +0x20, branches on contact state +0x80, and calculates an output written to +0x24 using a parameter block at +0x14 (coefficients at +0x00,+0x04,+0x08,+0x0C,+0x10), prior state +0x88 and a global term. The expression is spring/damper-like, but no direct .text xref or aligned static pointer to 0x588000 was found in Speed.exe; do not mark as active until dispatch/caller evidence is found."
+    },
+    {
+      "va": "0x47D510",
+      "role": "copies/interpolates a large state block and derives vector deltas",
+      "status": "confirmed_behavior_semantics_unknown",
+      "notes": "Copies 0xD0 bytes from object base to +0xD0, stores a scalar at +0x274, and derives multiple delta vectors between paired vector groups. Direct callers include 0x40A5C7 and 0x40B3AB. It is not by itself proof of a collision impulse solver."
+    },
+    {
+      "va": "0x483B00",
+      "role": "body interaction/impact response candidate",
+      "status": "confirmed_callers_semantics_partial",
+      "notes": "Called from 0x48C670, 0x48DB5E and 0x48E698. Reads a linked body's vector/state around +0x1E0..+0x1E8, performs magnitude/lookup and transform operations, then calls 0x47DCE0 and 0x47DDE0. The physical response may be collision-related, but impulse, restitution and friction semantics are not yet established."
+    },
+    {
+      "va": "0x483DA0",
+      "role": "iterates candidate contact/geometry records and accumulates a weighted vector",
+      "status": "confirmed_behavior_semantics_partial",
+      "notes": "Called from 0x4841D7 and 0x48AE2A. Iterates records associated with an object list, checks per-record material/flag data and geometric conditions, and accumulates vector contributions. Candidate collision/contact collection; penetration depth, normal convention and solver role remain unresolved."
+    },
+    {
+      "va": "0x483D20",
+      "role": "vector/transform helper used by body interaction routines",
+      "status": "confirmed_callers_semantics_unknown",
+      "notes": "Called from 0x485562, 0x48688D, 0x486EC0, 0x487C66 and 0x489711. Its callers place it in a cluster of geometry/body interaction operations, but its exact physical role is not yet established."
+    },
+    {
+      "va": "0x47DCE0",
+      "role": "body-state transform helper called by 0x483B00",
+      "status": "confirmed_call_relationship_semantics_unknown",
+      "notes": "Called from 0x483B00; exact coordinate and physical semantics remain open."
+    },
+    {
+      "va": "0x47DDE0",
+      "role": "body-state transform helper called by 0x483B00",
+      "status": "confirmed_call_relationship_semantics_unknown",
+      "notes": "Called from 0x483B00; exact coordinate and physical semantics remain open."
     }
   ],
   "structures": {
@@ -278,6 +332,16 @@
         {
           "offset": "0x180",
           "observed": "friction-limit multiplier",
+          "status": "confirmed_usage"
+        },
+        {
+          "offset": "0x0B0",
+          "observed": "per-wheel scalar returned by 0x586980 and consumed by 0x4789E0; physical meaning unresolved",
+          "status": "confirmed_dataflow_semantics_partial"
+        },
+        {
+          "offset": "0x130..0x138",
+          "observed": "3D contact-related vector written by 0x586980 when contact is present",
           "status": "confirmed_usage"
         }
       ]
@@ -404,6 +468,13 @@
       "status": "confirmed",
       "function": "0x583930",
       "expression": "index = clamp(floor((x-x0)*inverse_step), 0, count-1); interpolate adjacent values where index is in range"
+    },
+    {
+      "id": "per_wheel_contact_scalar",
+      "status": "confirmed_dataflow_formula_partial",
+      "function": "0x586980",
+      "expression": "if contact: wheel[0x158] = G(geometry vectors, globals) * input_scalar; else wheel[0x158] = 0; return wheel[0x158]; caller stores result in component[0xB0]",
+      "notes": "G contains cross-product-like vector algebra and clamping; its compact symbolic form and physical units are not yet proven. The returned scalar is passed into 0x4789E0."
     }
   ],
   "open_questions": [
@@ -418,8 +489,12 @@
     "auto-auto and auto-world collision solver",
     "full substep timing and rigid-body integration",
     "whether 0x477770/0x588520 is a suspension constraint: only lifecycle-like direct callsites are present; no direct call from 0x4789E0 vehicle-step path",
-    "identify the actual per-step suspension force routine and map its inputs to CarPhysicsInfo+0x170/+0x190",
-    "determine semantics of four-wheel geometry state written by 0x477570/0x587F90; do not conflate wheel-object offsets +0x170/+0x174 with CarPhysicsInfo offsets +0x170/+0x190"
+    "determine semantics of four-wheel geometry state written by 0x477570/0x587F90; do not conflate wheel-object offsets +0x170/+0x174 with CarPhysicsInfo offsets +0x170/+0x190",
+    "derive the exact geometry expression and units inside 0x586980; determine whether its scalar is normal load, support force or a related contact coefficient",
+    "identify the runtime dispatch/caller for 0x588000; validate whether its compression and spring/damper-like calculation is active in the vehicle step",
+    "trace the origin of the parameter block at 0x588000+0x14 and map it to CarPhysicsInfo fields +0x170/+0x190",
+    "restore collision semantics for 0x483B00/0x483DA0 and distinguish detection, contact collection, response and effects",
+    "identify the role and data layout consumed by 0x483D20 and the body transform helpers 0x47DCE0/0x47DDE0"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",
@@ -440,5 +515,15 @@
       "virtual_end": "0x00798000",
       "bss_size": "0x909C3"
     }
+  },
+  "disassembly_regeneration": {
+    "file": "/tmp/Speed.disasm.txt (local regenerated analysis artifact; not committed)",
+    "source_archive": "Speed.exe_pass_123.zip, extracted with password 123",
+    "binary_sha256": "1b232d7a5bcf3d2fe8e1f816f8af185308f450280de1edaf8ce8f933f83ebbf6",
+    "tool": "GNU objdump 2.44",
+    "command_line": "objdump -d -Mintel --section=.text Speed.exe",
+    "generated_size": 46628837,
+    "generated_sha256": "667caa5afcd7d430bc59220275c3f0f95999872fa36a1be595090a919f24f4f8",
+    "note": "The previously registered disassembly is absent from the current runtime. Regenerated dump size differs by 20 bytes from the registered dump; do not replace the registered hash or claim byte-for-byte dump identity. The executable itself matches the registered SHA-256."
   }
 }
