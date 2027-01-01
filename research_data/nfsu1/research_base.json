@@ -286,6 +286,24 @@
       "role": "conditional post-step state/event helper",
       "status": "partial_unknown_semantics",
       "notes": "Called by 0x478830 after 0x4789E0 and wheel post-contact correction. Gates on global flags, component state+0x3CC==4 and vector magnitude; uses 0x587850, 0x5AB66F, 0x5672E0, a lookup table at 0x7063A4 and RNG state at 0x6F23B4. Updates state fields +0x3B8,+0x3C8,+0x3D0 and related values. Treat as conditional event/state logic, not as the rigid-body integrator until its semantics are established."
+    },
+    {
+      "va": "0x46DAD0",
+      "role": "wheel-pair to drivetrain scalar using final-drive-like and gear-ratio fields",
+      "status": "confirmed_dataflow_formula_semantics_partial",
+      "notes": "Reads CarPhysicsInfo pointer from engine component+0x18. Pair A wheel angular speeds are at component+0x24/+0x28; pair B at +0x2C/+0x30. If selector CarPhysicsInfo+0x1C0 <=0.999, includes pair A average times CarPhysicsInfo+0x1B8. If selector >=0.001, includes pair B average times CarPhysicsInfo+0x1BC. If pair B is included, the combined sum is multiplied by 0.5. It then multiplies by gear_ratios[engine+0x3C], located at CarPhysicsInfo+0x1D0+4*gear. Called from 0x46DD00 and 0x46DFB0. Output is a wheel-derived drivetrain scalar used by shift/state logic; calling it engine RPM remains an inference until units are confirmed."
+    },
+    {
+      "va": "0x46DC80",
+      "role": "average driven-pair slip/relative-speed scalar",
+      "status": "confirmed_pair_selection_formula_semantics_partial",
+      "notes": "Uses CarPhysicsInfo+0x1C0 with the same thresholds as 0x46DAD0. Reads wheel+0x164 from pair B (+0x2C/+0x30) when selector>=0.001 and pair A (+0x24/+0x28) when selector<=0.999; returns the arithmetic average over the included wheel entries. This supplies a driven-wheel relative-speed/slip scalar; exact consumer semantics remain partial."
+    },
+    {
+      "va": "0x46DD00",
+      "role": "drivetrain shift/torque state helper",
+      "status": "confirmed_call_relationship_semantics_partial",
+      "notes": "Calls 0x46DAD0, uses the returned wheel-derived drivetrain scalar with state/config thresholds, checks contact/slip flags on selected wheel pairs, and updates wheel angular speeds/torque state in branches. Exact shift thresholds and units remain open."
     }
   ],
   "structures": {
@@ -442,6 +460,16 @@
           "offset": "0x1C0",
           "observed": "fifth float of +0x1B0 block; selects one of three 0x6C-byte drivetrain variant tables using 0.2/0.8 thresholds",
           "status": "confirmed_selector"
+        },
+        {
+          "offset": "0x1B8",
+          "observed": "pair A speed-conversion coefficient; multiplied by average pair A wheel angular speed in 0x46DAD0",
+          "status": "confirmed_consumer_strong_final_drive_candidate"
+        },
+        {
+          "offset": "0x1D0..0x1EC",
+          "observed": "eight gear-ratio-like floats indexed by engine component+0x3C in 0x46DAD0",
+          "status": "confirmed_gear_ratio_array"
         }
       ],
       "notes": "The copy routine preserves these offsets, but no consumer chain currently maps either group to a verified spring, damper, bump-stop or suspension equation."
@@ -630,6 +658,26 @@
         "0x477910"
       ],
       "schedule_order": "not yet established"
+    },
+    "car_drivetrain_ratio_map": {
+      "file": "research_data/nfsu1/car_drivetrain_variant_map.csv",
+      "row_count": 35,
+      "fields": {
+        "pair_a_conversion": "CarPhysicsInfo+0x1B8",
+        "pair_b_conversion": "CarPhysicsInfo+0x1BC",
+        "layout_selector": "CarPhysicsInfo+0x1C0",
+        "gear_ratios": "CarPhysicsInfo+0x1D0..+0x1EC (8 floats)"
+      },
+      "pair_selection_thresholds": {
+        "pair_a_included": "selector <= 0.999",
+        "pair_b_included": "selector >= 0.001"
+      },
+      "selector_groups": {
+        "pair_a_only": 11,
+        "both_pairs": 18,
+        "pair_b_only": 6
+      },
+      "interpretation": "The three groups strongly correspond to FWD/AWD/RWD layouts, but physical mapping of pair A/B to front/rear remains unverified. Pair A/B conversion coefficients are equal in all 35 raw records."
     }
   },
   "formulas": [
@@ -722,6 +770,20 @@
       "function": "0x586C90",
       "expression": "k=0.85+0.15*clamp((state[0x390]-13.4108181)*0.11185,0,1); early branch returns 1.0",
       "notes": "Also evaluates brake inputs +0x170/+0x174 weighted by tire fields +0x04/+0x08 and angular speed +0x28; may set lock flag +0x10C and zero wheel angular speed. The caller-supplied contribution and physical units remain unresolved."
+    },
+    {
+      "id": "wheel_speed_to_drivetrain_scalar",
+      "status": "confirmed_dataflow_formula_units_unknown",
+      "function": "0x46DAD0",
+      "expression": "A = selector<=0.999 ? avg(omega[pairA0],omega[pairA1])*CarPhysicsInfo[0x1B8] : 0; B = selector>=0.001 ? avg(omega[pairB0],omega[pairB1])*CarPhysicsInfo[0x1BC] : 0; q = (selector>=0.001 ? (A+B)*0.5 : A); result=q*gear_ratio[engine[0x3C]] where gear_ratio[i]=CarPhysicsInfo[0x1D0+4*i]",
+      "notes": "The returned scalar is used by 0x46DD00 and 0x46DFB0. Units and exact physical label remain unknown."
+    },
+    {
+      "id": "driven_pair_slip_average",
+      "status": "confirmed_dataflow_formula",
+      "function": "0x46DC80",
+      "expression": "include pairB if selector>=0.001; include pairA if selector<=0.999; return arithmetic mean of wheel[0x164] values across included wheels",
+      "notes": "Uses same pair selector as 0x46DAD0; exact interpretation of wheel+0x164 remains slip/relative-speed candidate."
     }
   ],
   "open_questions": [
@@ -748,7 +810,9 @@
     "locate any runtime writer for lateral curve[0] at BSS 0x734AA8 or prove it remains a zero baseline in the shipped game",
     "establish virtual scheduling order between 0x477910 and 0x478830 and identify the rigid-body velocity/position integrator",
     "establish whether 0x47A0A0 is a collision/impact response, stability aid or another event-state subsystem",
-    "derive exact x87 stack algebra for the sliding force vector in 0x586DA0 and the caller/return-value interaction with 0x586C90"
+    "derive exact x87 stack algebra for the sliding force vector in 0x586DA0 and the caller/return-value interaction with 0x586C90",
+    "confirm physical orientation of pair A and pair B and whether +0x1B8/+0x1BC are final-drive ratios or equivalent drivetrain speed coefficients",
+    "map shift-state thresholds and determine units of 0x46DAD0 wheel-derived drivetrain scalar"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",

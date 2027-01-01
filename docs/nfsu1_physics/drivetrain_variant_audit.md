@@ -44,3 +44,25 @@ RX7: запись №8, `CarPhysicsInfo+0x1C0 = 1.0`, значит variant 2, т
 ## Интерпретация
 
 Названия «engine», «gearbox» или «differential» для отдельных полей пока не назначаются. Связь с drivetrain подтверждается тем, что selected pointer поступает в компонент с vtable, содержащей `0x46D3D0`, который вызывает torque-like `0x46D440`; но 27 значений пока остаются raw profile parameters. Передаточные числа, момент, boost/NOS и shift timing ещё нужно привязать к конкретным чтениям.
+
+
+## Axle-pair selection and gear-ratio array
+
+Функция `0x46DAD0` читает pointer на CarPhysicsInfo из drivetrain component `+0x18`. Она:
+- усредняет angular speed двух wheel objects pair A (`component+0x24/+0x28)) и умножает на `CarPhysicsInfo+0x1B8), если selector `+0x1C0 <= 0.999`;
+- усредняет pair B (`component+0x2C/+0x30)) и умножает на `CarPhysicsInfo+0x1BC), если selector `+0x1C0 >= 0.001`;
+- если pair B включён, масштабирует сумму на 0.5;
+- умножает результат на gear ratio `CarPhysicsInfo+0x1D0 + gearIndex*4`, где gearIndex берётся из component `+0x3C`.
+
+```
+A = selector <= 0.999 ? avg(omega[A0], omega[A1]) * CarPhysicsInfo[0x1B8] : 0
+B = selector >= 0.001 ? avg(omega[B0], omega[B1]) * CarPhysicsInfo[0x1BC] : 0
+q = selector >= 0.001 ? (A+B)*0.5 : A
+result = q * CarPhysicsInfo[0x1D0 + 4*gearIndex]
+```
+
+`0x46DC80` использует тот же selector и те же pair A/B, но усредняет wheel `+0x164` (slip/relative-speed field). Это подтверждает, что selector управляет выбором ведущих колёсных пар. Три диапазона и профиля сильно соответствуют переднему/полному/заднему приводу, однако соответствие pair A/B конкретно передней/задней оси пока не подтверждено.
+
+`CarPhysicsInfo+0x1B8` и `+0x1BC` равны во всех 35 записях; оба используются как коэффициенты преобразования wheel angular speed. Их роль как final-drive ratio — сильная гипотеза, не окончательно доказанная.
+
+Восемь gear ratios находятся по `+0x1D0..+0x1EC`. Для RX7: `[-3.48, 0, 3.48, 2.02, 1.39, 1.10, 0.85, 0]`. По знакам и последовательности индексы с высокой вероятностью соответствуют reverse, neutral, 1st, 2nd, 3rd, 4th, 5th, 6th. Вся таблица выгружена в обновлённый `car_drivetrain_variant_map.csv`.

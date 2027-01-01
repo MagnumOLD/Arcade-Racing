@@ -110,6 +110,25 @@
 
 Файлы:
 - `research_data/nfsu1/drivetrain_variant_tables_raw.csv` — 3 таблицы по 27 float; 1,786 bytes; SHA-256 `8766d7e06f68fdc695ed65e4377c6ce09854cbe46837f6b324ef08b9107c63d0`.
-- `research_data/nfsu1/car_drivetrain_variant_map.csv` — 35 машин и выбранный вариант; 1,698 bytes; SHA-256 `a692d7829dde1b2085f0c97fed408f1e6a6d0922c03ea7348cbb2f4395cdbf5f`.
+- `research_data/nfsu1/car_drivetrain_variant_map.csv` — 35 машин и выбранный вариант; 5,448 bytes; SHA-256 `7f79782fe0bbb032b01a78edeac96b71db12ab4c151f2dd0cc3d205f82ba4a52`.
 
 Распределение: вариант 0 — 11 машин; вариант 1 — 18; вариант 2 — 6. RX7 имеет selector 1.0 и выбирает вариант 2 (`0x6F11D0`).
+
+
+## Drivetrain axle selection and gear ratios (2027-01-02)
+
+Функция `0x46DAD0` читает pointer на CarPhysicsInfo из drivetrain component `+0x18`. Она использует:
+- pair A wheel angular speeds из component `+0x24/+0x28`;
+- pair B wheel angular speeds из component `+0x2C/+0x30`;
+- conversion coefficients `CarPhysicsInfo+0x1B8` и `+0x1BC`;
+- selector `CarPhysicsInfo+0x1C0`;
+- текущий gear index `component+0x3C`;
+- gear-ratio array `CarPhysicsInfo+0x1D0..+0x1EC` (8 float).
+
+Pair A включается при selector `<=0.999`; pair B — при selector `>=0.001`. При включённом pair B сумма вкладов масштабируется на 0.5. После этого результат умножается на gear ratio по текущему gear index. Тот же selector выбирает одну из трёх variant tables в `0x477910`. Значения selector дают группы pair-A-only (11), both-pairs (18), pair-B-only (6); это сильно похоже на FWD/AWD/RWD layouts, но ориентация pair A/B физически ещё не подтверждена.
+
+`CarPhysicsInfo+0x1B8` и `+0x1BC` равны друг другу во всех 35 исходных записях. Они используются как speed-conversion coefficients и выглядят как final-drive ratio, но физическое название пока помечено как кандидат.
+
+Обновлён `car_drivetrain_variant_map.csv`: теперь содержит оба коэффициента, selector, выбранный pair mode, профиль и все восемь gear ratios для каждой машины. Размер 5,448 bytes; SHA-256 `7f79782fe0bbb032b01a78edeac96b71db12ab4c151f2dd0cc3d205f82ba4a52`.
+
+RX7 (index 8): pair B only; коэффициенты pair A/B = 4.1; gear array по индексам 0..7: `-3.48;0;3.48;2.02;1.39;1.10;0.85;0`. Индексы соответствуют reverse, neutral, 1st..6th по сильной структурной интерпретации; точная state mapping требует проверки `0x46DFB0`.

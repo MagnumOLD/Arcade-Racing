@@ -189,8 +189,10 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
     variant_map_path = output_csv.parent / "car_drivetrain_variant_map.csv"
     variant_map_columns = [
         "index", "car_name", "record_file_offset", "physics_file_offset",
-        "selector_phys_1c0_f32", "selected_variant_index", "selected_table_va",
-    ]
+        "pair_a_final_drive_candidate_f32", "pair_b_final_drive_candidate_f32",
+        "selector_phys_1c0_f32", "selected_pair_mode", "selected_variant_index",
+        "selected_table_va",
+    ] + [f"gear_ratio_{i}_f32" for i in range(8)]
     with variant_map_path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=variant_map_columns)
         writer.writeheader()
@@ -198,17 +200,26 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
             record = RECORD_START + index * RECORD_STRIDE
             physics = record + PHYSICS_OFFSET
             name = data[record:record + 16].split(b"\\0", 1)[0].decode("ascii")
+            pair_a_ratio = floats(data, physics + 0x1B8, 1)[0]
+            pair_b_ratio = floats(data, physics + 0x1BC, 1)[0]
             selector = floats(data, physics + 0x1C0, 1)[0]
+            gear_ratios = floats(data, physics + 0x1D0, 8)
             variant = 0 if selector < 0.2 else (1 if selector <= 0.8 else 2)
-            writer.writerow({
+            pair_mode = "PAIR_A_ONLY" if selector < 0.001 else ("PAIR_B_ONLY" if selector > 0.999 else "BOTH_PAIRS")
+            row = {
                 "index": index,
                 "car_name": name,
                 "record_file_offset": f"0x{record:06X}",
                 "physics_file_offset": f"0x{physics:06X}",
+                "pair_a_final_drive_candidate_f32": format(pair_a_ratio, ".9g"),
+                "pair_b_final_drive_candidate_f32": format(pair_b_ratio, ".9g"),
                 "selector_phys_1c0_f32": format(selector, ".9g"),
+                "selected_pair_mode": pair_mode,
                 "selected_variant_index": variant,
                 "selected_table_va": f"0x{0x006F10F8 + variant * 0x6C:08X}",
-            })
+            }
+            row.update({f"gear_ratio_{i}_f32": format(value, ".9g") for i, value in enumerate(gear_ratios)})
+            writer.writerow(row)
 
     return {
         "file": path.name,
@@ -216,7 +227,7 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
         "sha256": digest,
         "drivetrain_variant_map_csv": str(variant_map_path),
         "drivetrain_variant_map_csv_sha256": sha256(variant_map_path),
-        "drivetrain_variant_selector": {"field": "CarPhysicsInfo+0x1C0", "thresholds": [0.2, 0.8], "table_base_va": "0x006F10F8", "table_stride": "0x6C"},
+        "drivetrain_variant_selector": {"field": "CarPhysicsInfo+0x1C0", "thresholds": [0.2, 0.8], "pair_thresholds": [0.001, 0.999], "table_base_va": "0x006F10F8", "table_stride": "0x6C", "pair_a_ratio_offset": "0x1B8", "pair_b_ratio_offset": "0x1BC", "gear_ratio_array_offset": "0x1D0", "gear_ratio_count": 8},
         "chunk_offset": f"0x{CHUNK_OFFSET:06X}",
         "chunk_id": f"0x{chunk_id:08X}",
         "chunk_payload_size": f"0x{payload_size:X}",
@@ -384,7 +395,7 @@ def main() -> None:
     exe_info = read_pe(args.exe, exe_data) if args.exe else None
     manifest = {
         "tool": "extract_source_baseline.py",
-        "tool_version": 4,
+        "tool_version": 5,
         "exe": exe_info,
         "exe_tables": extract_exe_tables(args.exe, args.out_dir, args.allow_changed, exe_data, exe_info) if args.exe else None,
         "bun": extract_bun(args.bun, args.out_dir / "vehicle_data_raw.csv", args.allow_changed),
