@@ -10,7 +10,8 @@
 | `0x483DA0` | Обходит связанные записи геометрии/контакта, проверяет material/flag data и геометрические условия, накапливает взвешенный вектор | Кандидат сбора контактов; семантика частично подтверждена |
 | `0x483B00` | Валидирует contact candidate, вычисляет angle/scalar terms и вызывает `0x47DCE0`/`0x47DDE0` для подготовки basis/transform data | Contact geometry/transform preparation; прямого применения импульса не найдено |
 | `0x483D20` | Вызывается несколькими body/geometry routines | Роль пока не установлена |
-| `0x47DCE0` | Копирует basis/transform vectors из входа в output `+0x70..+0xAC` | Contact frame/basis copier; force writes не обнаружены |\n| `0x47DDE0` | Строит transform/matrix data из basis `+0x70..+0xAC` через `47DC20`, `47DC90`, `40BAC0/40BB70`, `5ABF5C` | Contact transform builder; не подтверждён как impulse solver |
+| `0x47DCE0` | Копирует basis/transform vectors из входа в output `+0x70..+0xAC` | Contact frame/basis copier; force writes не обнаружены |
+| `0x47DDE0` | Строит transform/matrix data из basis `+0x70..+0xAC` через `47DC20`, `47DC90`, `40BAC0/40BB70`, `5ABF5C` | Contact transform builder; не подтверждён как impulse solver |
 | `0x47D510` | Копирует snapshot `0xD0` байт, сохраняет dt в `+0x274`, строит relative-motion channels `+0x1E0..+0x24C` как разности current/previous point groups, умноженные на `1/dt`; множество callers, включая `0x48C6A4`, `0x48DB93`, `0x48E6C4` | Contact/relative-velocity snapshot builder, не impulse solver |
 
 ## Проверенные связи вызовов
