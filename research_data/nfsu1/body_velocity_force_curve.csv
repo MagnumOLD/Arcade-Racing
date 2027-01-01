@@ -1,0 +1,4 @@
+point_index,x_speed_f32,y_coefficient_f32,point_va,table_descriptor_va
+0,0,0,0x0070635C,0x00706374
+1,0.400000006,0,0x00706364,0x00706374
+2,2,20,0x0070636C,0x00706374
