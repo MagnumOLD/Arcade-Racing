@@ -117,7 +117,7 @@
       "va": "0x46AE90",
       "role": "generic component-contribution accumulator",
       "status": "confirmed",
-      "notes": "Traverses linked component objects and accumulates four-component contributions scaled by supplied time factor."
+      "notes": "Traverses linked component objects through virtual methods, obtains each component's vector contribution and accumulates its components multiplied by the supplied time factor. Called from 0x477910 with the adaptive substep dt; exact units and full caller ordering remain open."
     },
     {
       "va": "0x45FF50",
@@ -189,7 +189,7 @@
       "va": "0x586980",
       "role": "per-wheel contact geometry scalar feeding vehicle force aggregation",
       "status": "confirmed_call_path_semantics_partial",
-      "notes": "Called once per wheel by 0x478890. Caller passes contact-state byte from component+0x80, object pointer from component+0xA0 and scalar component+0x24 plus a conditional term. The routine writes contact flag wheel+0x155, transformed contact vector wheel+0x130..+0x138, computes and stores wheel+0x158 (or zero when contact is absent), and returns the scalar; caller stores the return at component+0xB0. The value reaches the 0x4789E0 vehicle update. Exact physical interpretation and reduced algebraic form of the geometry term remain open; do not yet label it a calibrated normal force."
+      "notes": "Called once per wheel by 0x478890. Caller passes contact-state byte from component+0x80, object pointer from component+0xA0 and input scalar component+0x24 plus a conditional term. The routine writes contact flag wheel+0x155 and contact point wheel+0x130..+0x138; with A=(wheel+0x80,+0x84,+0x88), B=(wheel+0x140,+0x144,+0x148), its geometry term is 4*|A×B|^2 - 3, capped above at 0.3 (no lower clamp observed in this path). It multiplies by the caller scalar, writes wheel+0x158 and returns it; with no contact it writes zero. Caller stores the return at component+0xB0. Exact units/physical interpretation remain open."
     },
     {
       "va": "0x586AE0",
@@ -201,7 +201,7 @@
       "va": "0x588000",
       "role": "suspension contact, compression and spring/damper candidate",
       "status": "candidate_dispatch_unconfirmed",
-      "notes": "The routine queries ground contact through 0x586AE0, updates compression-like state at +0x1C and rate-like state at +0x20, branches on contact state +0x80, and calculates an output written to +0x24 using a parameter block at +0x14 (coefficients at +0x00,+0x04,+0x08,+0x0C,+0x10), prior state +0x88 and a global term. The expression is spring/damper-like, but no direct .text xref or aligned static pointer to 0x588000 was found in Speed.exe; do not mark as active until dispatch/caller evidence is found."
+      "notes": "The routine queries ground contact through 0x586AE0, updates compression-like state +0x1C and rate-like state +0x20 using global dt 0x6F0870, branches on contact +0x80, and calculates +0x24 from a parameter block at +0x14 (spring-like term from +0x00/+0x04, sign-dependent damping coefficients +0x08/+0x0C, extra coefficient +0x10), prior state +0x88 and a BSS global term. This is a strong spring/damper candidate and +0x24 matches the field consumed by 0x478890, but no direct .text xref or aligned static pointer to 0x588000 was found; active dispatch and parameter mapping to CarPhysicsInfo remain unconfirmed."
     },
     {
       "va": "0x47D510",
@@ -238,6 +238,12 @@
       "role": "body-state transform helper called by 0x483B00",
       "status": "confirmed_call_relationship_semantics_unknown",
       "notes": "Called from 0x483B00; exact coordinate and physical semantics remain open."
+    },
+    {
+      "va": "0x477910",
+      "role": "vehicle update orchestration with adaptive substep calculation",
+      "status": "confirmed_substep_formula_call_path_partial",
+      "notes": "Receives frame delta at [ebp+0x08]. Computes N=floor(dt/0x6FFF24)+1 using 0x6740E8, then dt_sub=dt/N; 0x6FFF24 is 0.0044 seconds in the exact binary. Stores dt_sub at global 0x6F0870 and calls 0x46AE90 with dt_sub for component contribution accumulation. Calls 0x477570 before the substep loop. Full order of rigid-body integration and direct/dynamic linkage to 0x478890 remain open."
     }
   ],
   "structures": {
@@ -453,6 +459,15 @@
       "interpolator": "0x5839B0",
       "semantics": "speed-dependent scalar multiplying -velocity; aerodynamic drag is an inference",
       "raw_export": "research_data/nfsu1/body_velocity_force_curve.csv"
+    },
+    "physics_timing": {
+      "frame_delta_argument": "0x477910 [ebp+0x08]",
+      "max_substep_seconds": 0.0044,
+      "max_substep_global_va": "0x006FFF24",
+      "substep_dt_global_va": "0x006F0870",
+      "substep_formula": "floor(frame_dt / max_substep) + 1; frame_dt / count",
+      "accumulator_consumer": "0x46AE90",
+      "rate_calculation_candidate": "0x588000 uses global 0x6F0870 and threshold 0x6CCD98=0.0001"
     }
   },
   "formulas": [
@@ -475,6 +490,13 @@
       "function": "0x586980",
       "expression": "if contact: wheel[0x158] = G(geometry vectors, globals) * input_scalar; else wheel[0x158] = 0; return wheel[0x158]; caller stores result in component[0xB0]",
       "notes": "G contains cross-product-like vector algebra and clamping; its compact symbolic form and physical units are not yet proven. The returned scalar is passed into 0x4789E0."
+    },
+    {
+      "id": "adaptive_substep_timing",
+      "status": "confirmed",
+      "function": "0x477910",
+      "expression": "N = floor(frame_dt / 0.0044) + 1; substep_dt = frame_dt / N",
+      "notes": "0x6FFF24 = 0.0044f. The routine stores substep_dt at global 0x6F0870 and passes it to 0x46AE90. Thus substep_dt is at most 4.4 ms and is strictly below the threshold when frame_dt is an exact multiple."
     }
   ],
   "open_questions": [
@@ -487,14 +509,15 @@
     "differential type and drive-split field mapping",
     "mass, inertia and aerodynamic model",
     "auto-auto and auto-world collision solver",
-    "full substep timing and rigid-body integration",
     "whether 0x477770/0x588520 is a suspension constraint: only lifecycle-like direct callsites are present; no direct call from 0x4789E0 vehicle-step path",
     "determine semantics of four-wheel geometry state written by 0x477570/0x587F90; do not conflate wheel-object offsets +0x170/+0x174 with CarPhysicsInfo offsets +0x170/+0x190",
     "derive the exact geometry expression and units inside 0x586980; determine whether its scalar is normal load, support force or a related contact coefficient",
     "identify the runtime dispatch/caller for 0x588000; validate whether its compression and spring/damper-like calculation is active in the vehicle step",
     "trace the origin of the parameter block at 0x588000+0x14 and map it to CarPhysicsInfo fields +0x170/+0x190",
     "restore collision semantics for 0x483B00/0x483DA0 and distinguish detection, contact collection, response and effects",
-    "identify the role and data layout consumed by 0x483D20 and the body transform helpers 0x47DCE0/0x47DDE0"
+    "identify the role and data layout consumed by 0x483D20 and the body transform helpers 0x47DCE0/0x47DDE0",
+    "full integration order, velocity/position integrator and direct/dynamic call relationship between 0x477910, 0x478890 and 0x4789E0",
+    "confirm whether 0x588000 is dynamically dispatched in the active vehicle substep and map its +0x14 parameter block to CarPhysicsInfo"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",
