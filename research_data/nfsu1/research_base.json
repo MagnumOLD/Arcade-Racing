@@ -340,7 +340,8 @@
       ],
       "consumer": "0x479660",
       "interpolator": "0x5839B0",
-      "semantics": "speed-dependent scalar multiplying -velocity; aerodynamic drag is an inference"
+      "semantics": "speed-dependent scalar multiplying -velocity; aerodynamic drag is an inference",
+      "raw_export": "research_data/nfsu1/body_velocity_force_curve.csv"
     }
   },
   "formulas": [
@@ -381,5 +382,13 @@
     "tool": "GNU objdump 2.44",
     "syntax": "Intel-style",
     "command_line": "not preserved; do not claim reproducibility from the dump alone"
+  },
+  "source_sections": {
+    "data_section": {
+      "va_start": "0x006D4000",
+      "raw_backed_end": "0x0070663D",
+      "virtual_end": "0x00798000",
+      "bss_size": "0x909C3"
+    }
   }
 }
