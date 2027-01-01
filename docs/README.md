@@ -40,6 +40,8 @@
 - [Модель физики NFS Underground 1](nfsu1_physics/physics_model.md)
 - [Манифест исходных файлов, контрольные суммы и проверка версии Speed.exe](nfsu1_physics/source_manifest.md)
 - [Результаты анализа фактической сборки Speed.exe: колёса, руление и распределение момента](nfsu1_physics/current_exe_analysis.md)
+- [Единая машинно-читаемая база функций, структур, таблиц и формул NFSU1](../research_data/nfsu1/research_base.json)
+- [Сырые таблицы шинных кривых из Speed.exe](../research_data/nfsu1/lateral_curve_tables_raw.csv)
 - [Повторяемое извлечение исходной базы CarTypeInfo](../tools/nfsu1_research/extract_source_baseline.py)
 - [Обязательный рабочий процесс исследования NFSU1](nfsu1_physics/research_workflow.md)
 - [Архитектура переноса физики в Godot](godot_physics/port_architecture.md)
