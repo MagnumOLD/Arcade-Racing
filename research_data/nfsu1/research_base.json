@@ -157,21 +157,33 @@
     },
     {
       "va": "0x477770",
-      "role": "iterates four point-constraint objects and accumulates returned scalar contributions",
-      "status": "confirmed_behavior_inferred_suspension_role",
-      "notes": "Checks each point+0x1C against point_config+0x14, calls 0x588520 and accumulates into four slots base+0x58+0x2F0..0x2FC."
+      "role": "four-point constraint-like routine reached from object lifecycle paths",
+      "status": "confirmed_behavior_semantics_unknown",
+      "notes": "Iterates four pointers at caller_object+0x28,+0x2C,+0x30,+0x34; compares point+0x1C with *(point+0x14)+0x14; conditionally calls 0x588520 and accumulates returned scalars through pointer at caller_object+0x58 into slots +0x2F0..+0x2FC. Full disassembly contains only two direct callsites (0x477396 and 0x47775C), both in object setup/teardown-like paths; no direct call from the 0x4789E0 vehicle step. Do not identify as active suspension."
     },
     {
       "va": "0x588520",
-      "role": "computes one-sided projected point-constraint scalar and optional vector contribution",
-      "status": "confirmed_behavior_inferred_suspension_role",
-      "notes": "Transforms point via 0x5AB66F, projects against config basis +0xC0..+0xC8 and state vectors, scales by global 0x6F0874=0.2 and config+0x144; candidate spring/damper element."
+      "role": "one-sided projected point-constraint scalar with optional vector accumulation",
+      "status": "confirmed_behavior_semantics_unknown",
+      "notes": "Transforms a point using 0x5AB66F, forms a projection relative to the frame basis/origin in the linked object, clamps the scalar against global 0x6CCA8C, scales by global 0x6F0874 (0.2) and linked-object+0x144, and optionally adds a 3D vector through 0x5848B0 when global 0x734AA0 is zero. Its only direct callsite is 0x4777BA inside 0x477770; physical meaning and relation to suspension are unproven."
     },
     {
       "va": "0x5AB66F",
       "role": "transforms point/vector between linked coordinate frames",
       "status": "confirmed_usage",
       "notes": "Called by 0x588520 with point and transform objects; exact matrix convention remains to be mapped."
+    },
+    {
+      "va": "0x477570",
+      "role": "four-wheel geometry/state preparation routine",
+      "status": "confirmed_behavior_unknown_semantics",
+      "notes": "Reads a parameter block through object+0x54, derives scalar values using linked state and globals, then calls 0x587F90 for each of four wheel pointers at object+0x28,+0x2C,+0x30,+0x34. Also transfers a 3-vector from the parameter block into body object+0x1D0..+0x1D8 and calls 0x584590. Called from 0x4779A8 inside 0x477910 and from initialization path 0x47734F. No spring/damper force is directly calculated in this routine."
+    },
+    {
+      "va": "0x587F90",
+      "role": "stores wheel scalar and computes linked-frame position difference",
+      "status": "confirmed",
+      "notes": "Stores its scalar argument at wheel_object+0x88. Reads a 3-vector from *(wheel+0xA0)+0x14 and another from *(wheel+0xA4)+0x1D0, subtracts them component-wise, and stores the result at wheel+0x90,+0x94,+0x98. It does not itself add a force or call a force accumulator."
     }
   ],
   "structures": {
@@ -279,6 +291,23 @@
       "raw_fields_semantics": "offset-only until consumer mapping",
       "runtime_copy_routine": "0x432610",
       "runtime_copy_size": "0x2B0"
+    },
+    "car_physics_info": {
+      "size": "0x2B0",
+      "source": "GLOBALB.BUN CarTypeInfo records; copied by 0x432610",
+      "fields": [
+        {
+          "offset": "0x170",
+          "observed": "raw parameter group begins here in RX-7 record",
+          "status": "confirmed_raw_data_semantics_unknown"
+        },
+        {
+          "offset": "0x190",
+          "observed": "raw parameter group begins here in RX-7 record",
+          "status": "confirmed_raw_data_semantics_unknown"
+        }
+      ],
+      "notes": "The copy routine preserves these offsets, but no consumer chain currently maps either group to a verified spring, damper, bump-stop or suspension equation."
     }
   },
   "tables": {
@@ -388,7 +417,9 @@
     "mass, inertia and aerodynamic model",
     "auto-auto and auto-world collision solver",
     "full substep timing and rigid-body integration",
-    "confirm whether the four-point constraint system 0x477770/0x588520 is the four wheel suspensions and map its parameters to CarPhysicsInfo+0x170/+0x190"
+    "whether 0x477770/0x588520 is a suspension constraint: only lifecycle-like direct callsites are present; no direct call from 0x4789E0 vehicle-step path",
+    "identify the actual per-step suspension force routine and map its inputs to CarPhysicsInfo+0x170/+0x190",
+    "determine semantics of four-wheel geometry state written by 0x477570/0x587F90; do not conflate wheel-object offsets +0x170/+0x174 with CarPhysicsInfo offsets +0x170/+0x190"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",
