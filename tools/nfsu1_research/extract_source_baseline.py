@@ -22,8 +22,21 @@ RECORD_COUNT = 35
 PHYSICS_OFFSET = 0x110
 PHYSICS_SIZE = 0x2B0
 
+EXPECTED_EXE_SIZE = 3_183_036
+EXPECTED_EXE_SHA256 = "1b232d7a5bcf3d2fe8e1f816f8af185308f450280de1edaf8ce8f933f83ebbf6"
 EXPECTED_BUN_SIZE = 2_361_176
 EXPECTED_BUN_SHA256 = "025b3a00ca66d5a18816f31920e4116a1233fc1d48ee1c8dc7ccfffb59e77d0c"
+
+DATA_VA = 0x006D4000
+DATA_RAW_OFFSET = 0x002D2400
+DATA_RAW_SIZE = 0x0003363D
+SURFACE_TABLE_VA = 0x006EF42C
+SURFACE_RECORD_STRIDE = 0x94
+SURFACE_RECORD_COUNT = 29
+CURVE_TABLE_VAS = [
+    0x00704938, 0x0070494C, 0x00704960, 0x00704974,
+    0x00704988, 0x0070499C, 0x007049B0, 0x007049C4,
+]
 
 COLUMNS = [
     "index", "car_name", "record_file_offset", "physics_file_offset",
@@ -77,7 +90,8 @@ def read_pe(path: Path) -> dict:
         characteristics_section = struct.unpack_from("<I", data, off + 36)[0]
         sections.append({
             "name": name,
-            "virtual_address": f"0x{virtual_address:08X}",
+            "virtual_address_rva": f"0x{virtual_address:08X}",
+            "virtual_address_va": f"0x{image_base + virtual_address:08X}",
             "virtual_size": virtual_size,
             "raw_pointer": f"0x{raw_pointer:08X}",
             "raw_size": raw_size,
@@ -165,6 +179,107 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
     }
 
 
+
+def data_va_to_offset(va: int) -> int | None:
+    relative = va - DATA_VA
+    if 0 <= relative < DATA_RAW_SIZE:
+        return DATA_RAW_OFFSET + relative
+    return None
+
+
+def extract_exe_tables(path: Path, output_dir: Path, allow_changed: bool) -> dict:
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    if len(data) != EXPECTED_EXE_SIZE or digest != EXPECTED_EXE_SHA256:
+        if not allow_changed:
+            raise ValueError(
+                "Speed.exe differs from the recorded build. Review its identity and PE layout, "
+                "then use --allow-changed only for a deliberate new baseline."
+            )
+
+    pe = read_pe(path)
+    data_section = next((s for s in pe["pe"]["sections"] if s["name"] == ".data"), None)
+    if data_section is None:
+        raise ValueError("PE .data section not found")
+    if (
+        int(data_section["virtual_address_va"], 16) != DATA_VA
+        or int(data_section["raw_pointer"], 16) != DATA_RAW_OFFSET
+        or data_section["raw_size"] != DATA_RAW_SIZE
+    ):
+        raise ValueError("Speed.exe .data mapping differs from the recorded build")
+
+    surface_path = output_dir / "surface_materials_raw.csv"
+    surface_columns = [
+        "index", "va", "field_00_f32", "field_04_f32", "field_08_f32",
+        "field_0c_f32", "field_10_f32", "field_14_f32", "raw_record_hex",
+    ]
+    with surface_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=surface_columns)
+        writer.writeheader()
+        for index in range(SURFACE_RECORD_COUNT):
+            va = SURFACE_TABLE_VA + index * SURFACE_RECORD_STRIDE
+            offset = data_va_to_offset(va)
+            if offset is None or offset + SURFACE_RECORD_STRIDE > len(data):
+                raise ValueError(f"Surface record {index} is not file-backed")
+            values = struct.unpack_from("<6f", data, offset)
+            row = {
+                "index": index,
+                "va": f"0x{va:08X}",
+                "raw_record_hex": data[offset:offset + SURFACE_RECORD_STRIDE].hex(),
+            }
+            for field, value in zip(surface_columns[2:8], values):
+                row[field] = format(value, ".9g")
+            writer.writerow(row)
+
+    curve_path = output_dir / "lateral_curve_tables_raw.csv"
+    with curve_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow([
+            "table_index", "table_va", "count", "x0_f32", "xmax_f32",
+            "inverse_step_f32", "data_va", "data_source", "values_raw",
+        ])
+        for index, va in enumerate(CURVE_TABLE_VAS):
+            offset = data_va_to_offset(va)
+            if offset is None:
+                raise ValueError(f"Curve table {index} header is not file-backed")
+            count, x0_bits, xmax_bits, inv_bits, data_va = struct.unpack_from("<5I", data, offset)
+            x0, xmax, inverse_step = (
+                struct.unpack("<f", struct.pack("<I", bits))[0]
+                for bits in (x0_bits, xmax_bits, inv_bits)
+            )
+            data_offset = data_va_to_offset(data_va)
+            if data_offset is None:
+                source = "BSS/runtime"
+                values = ""
+            else:
+                values_tuple = struct.unpack_from("<" + "f" * count, data, data_offset)
+                source = "file-backed"
+                values = ";".join(format(value, ".9g") for value in values_tuple)
+            writer.writerow([
+                index, f"0x{va:08X}", count, format(x0, ".9g"),
+                format(xmax, ".9g"), format(inverse_step, ".9g"),
+                f"0x{data_va:08X}", source, values,
+            ])
+
+    return {
+        "file": path.name,
+        "size": len(data),
+        "sha256": digest,
+        "surface_table": {
+            "va": f"0x{SURFACE_TABLE_VA:08X}",
+            "record_stride": f"0x{SURFACE_RECORD_STRIDE:X}",
+            "record_count": SURFACE_RECORD_COUNT,
+            "csv": str(surface_path),
+            "csv_sha256": sha256(surface_path),
+        },
+        "curve_tables": {
+            "table_vas": [f"0x{va:08X}" for va in CURVE_TABLE_VAS],
+            "csv": str(curve_path),
+            "csv_sha256": sha256(curve_path),
+            "note": "The data pointer at 0x00734AA8 is in the .data BSS tail and is not file-backed.",
+        },
+    }
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--exe", type=Path)
@@ -178,6 +293,7 @@ def main() -> None:
         "tool": "extract_source_baseline.py",
         "tool_version": 1,
         "exe": read_pe(args.exe) if args.exe else None,
+        "exe_tables": extract_exe_tables(args.exe, args.out_dir, args.allow_changed) if args.exe else None,
         "bun": extract_bun(args.bun, args.out_dir / "vehicle_data_raw.csv", args.allow_changed),
         "semantic_note": "Float groups are raw source values; field semantics require consumer verification.",
     }
