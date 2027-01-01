@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Extract a reproducible raw vehicle-physics inventory from NFSU1 GLOBALB.BUN.
+
+Uses only the Python standard library. The output preserves raw float groups;
+it does not assign undocumented semantic names to individual values.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import struct
+from pathlib import Path
+
+CHUNK_OFFSET = 0x199E00
+CHUNK_ID = 0x00034600
+CHUNK_PAYLOAD_SIZE = 0x0001B7B8
+RECORD_START = 0x199E10
+RECORD_STRIDE = 0x0C90
+RECORD_COUNT = 35
+PHYSICS_OFFSET = 0x110
+PHYSICS_SIZE = 0x2B0
+
+EXPECTED_BUN_SIZE = 2_361_176
+EXPECTED_BUN_SHA256 = "025b3a00ca66d5a18816f31920e4116a1233fc1d48ee1c8dc7ccfffb59e77d0c"
+
+COLUMNS = [
+    "index", "car_name", "record_file_offset", "physics_file_offset",
+    "physics_header_8f", "front_tire_8f", "rear_tire_8f",
+    "front_suspension_8f", "rear_suspension_8f", "gear_block_16f",
+    "rear_drive_split_raw",
+]
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def floats(data: bytes, offset: int, count: int) -> tuple[float, ...]:
+    return struct.unpack_from("<" + "f" * count, data, offset)
+
+
+def format_floats(values: tuple[float, ...]) -> str:
+    return ";".join(format(value, ".9g") for value in values)
+
+
+def read_pe(path: Path) -> dict:
+    data = path.read_bytes()
+    if data[:2] != b"MZ":
+        raise ValueError(f"{path} is not an MZ/PE executable")
+    pe_offset = struct.unpack_from("<I", data, 0x3C)[0]
+    if data[pe_offset:pe_offset + 4] != b"PE\0\0":
+        raise ValueError("Invalid PE signature")
+    coff = pe_offset + 4
+    machine, section_count, timestamp, _, _, optional_size, characteristics = struct.unpack_from(
+        "<HHIIIHH", data, coff
+    )
+    optional = coff + 20
+    magic = struct.unpack_from("<H", data, optional)[0]
+    if magic != 0x10B:
+        raise ValueError(f"Expected PE32 optional header, got 0x{magic:04X}")
+    entry_rva = struct.unpack_from("<I", data, optional + 16)[0]
+    image_base = struct.unpack_from("<I", data, optional + 28)[0]
+    size_of_code = struct.unpack_from("<I", data, optional + 4)[0]
+    size_of_image = struct.unpack_from("<I", data, optional + 56)[0]
+    sections = []
+    section_offset = optional + optional_size
+    for i in range(section_count):
+        off = section_offset + i * 40
+        name = data[off:off + 8].split(b"\0", 1)[0].decode("ascii", "replace")
+        virtual_size, virtual_address, raw_size, raw_pointer = struct.unpack_from("<IIII", data, off + 8)
+        characteristics_section = struct.unpack_from("<I", data, off + 36)[0]
+        sections.append({
+            "name": name,
+            "virtual_address": f"0x{virtual_address:08X}",
+            "virtual_size": virtual_size,
+            "raw_pointer": f"0x{raw_pointer:08X}",
+            "raw_size": raw_size,
+            "characteristics": f"0x{characteristics_section:08X}",
+        })
+    return {
+        "file": path.name,
+        "size": len(data),
+        "sha256": sha256(path),
+        "pe": {
+            "machine": f"0x{machine:04X}",
+            "section_count": section_count,
+            "timestamp_unix": timestamp,
+            "image_base": f"0x{image_base:08X}",
+            "entry_point_va": f"0x{image_base + entry_rva:08X}",
+            "size_of_code": size_of_code,
+            "size_of_image": size_of_image,
+            "characteristics": f"0x{characteristics:04X}",
+            "sections": sections,
+        },
+    }
+
+
+def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    if len(data) != EXPECTED_BUN_SIZE:
+        raise ValueError(f"Unexpected GLOBALB.BUN size: {len(data)}")
+    if digest != EXPECTED_BUN_SHA256 and not allow_changed:
+        raise ValueError(
+            "GLOBALB.BUN hash differs from the recorded source. "
+            "Use --allow-changed only after reviewing and updating the source manifest."
+        )
+
+    chunk_id, payload_size = struct.unpack_from("<II", data, CHUNK_OFFSET)
+    if chunk_id != CHUNK_ID or payload_size != CHUNK_PAYLOAD_SIZE:
+        raise ValueError(
+            f"Unexpected CarTypeInfo chunk header: id=0x{chunk_id:08X}, "
+            f"payload=0x{payload_size:X}"
+        )
+
+    rows = []
+    for index in range(RECORD_COUNT):
+        record = RECORD_START + index * RECORD_STRIDE
+        raw_name = data[record:record + 16].split(b"\0", 1)[0]
+        name = raw_name.decode("ascii")
+        physics = record + PHYSICS_OFFSET
+        if physics + PHYSICS_SIZE > len(data):
+            raise ValueError(f"Physics block outside file for {name}")
+        rows.append({
+            "index": index,
+            "car_name": name,
+            "record_file_offset": f"0x{record:06X}",
+            "physics_file_offset": f"0x{physics:06X}",
+            "physics_header_8f": format_floats(floats(data, physics, 8)),
+            "front_tire_8f": format_floats(floats(data, physics + 0xD0, 8)),
+            "rear_tire_8f": format_floats(floats(data, physics + 0xF0, 8)),
+            "front_suspension_8f": format_floats(floats(data, physics + 0x170, 8)),
+            "rear_suspension_8f": format_floats(floats(data, physics + 0x190, 8)),
+            "gear_block_16f": format_floats(floats(data, physics + 0x1B0, 16)),
+            "rear_drive_split_raw": format(struct.unpack_from("<f", data, physics + 0x1C0)[0], ".9g"),
+        })
+
+    output_csv.parent.mkdir(parents=True, exist_ok=True)
+    with output_csv.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    return {
+        "file": path.name,
+        "size": len(data),
+        "sha256": digest,
+        "chunk_offset": f"0x{CHUNK_OFFSET:06X}",
+        "chunk_id": f"0x{chunk_id:08X}",
+        "chunk_payload_size": f"0x{payload_size:X}",
+        "record_start": f"0x{RECORD_START:06X}",
+        "record_stride": f"0x{RECORD_STRIDE:X}",
+        "record_count": RECORD_COUNT,
+        "physics_info_offset_in_record": f"0x{PHYSICS_OFFSET:X}",
+        "physics_info_size": f"0x{PHYSICS_SIZE:X}",
+        "csv": str(output_csv),
+        "csv_sha256": sha256(output_csv),
+        "car_names": [row["car_name"] for row in rows],
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--exe", type=Path)
+    parser.add_argument("--bun", type=Path, required=True)
+    parser.add_argument("--out-dir", type=Path, default=Path("nfsu1-baseline"))
+    parser.add_argument("--allow-changed", action="store_true")
+    args = parser.parse_args()
+
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    manifest = {
+        "tool": "extract_source_baseline.py",
+        "tool_version": 1,
+        "exe": read_pe(args.exe) if args.exe else None,
+        "bun": extract_bun(args.bun, args.out_dir / "vehicle_data_raw.csv", args.allow_changed),
+        "semantic_note": "Float groups are raw source values; field semantics require consumer verification.",
+    }
+    output = args.out_dir / "source_manifest.json"
+    output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps(manifest, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
