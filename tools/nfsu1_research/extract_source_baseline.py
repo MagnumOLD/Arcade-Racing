@@ -238,8 +238,9 @@ def extract_exe_tables(path: Path, output_dir: Path, allow_changed: bool, data: 
     with curve_path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream)
         writer.writerow([
-            "table_index", "table_va", "count", "x0_f32", "xmax_f32",
+            "curve_index", "table_va", "count", "x0_f32", "xmax_header_f32",
             "inverse_step_f32", "data_va", "data_source", "values_raw",
+            "header_raw_hex",
         ])
         for index, va in enumerate(CURVE_TABLE_VAS):
             offset = data_va_to_offset(va)
@@ -262,6 +263,7 @@ def extract_exe_tables(path: Path, output_dir: Path, allow_changed: bool, data: 
                 index, f"0x{va:08X}", count, format(x0, ".9g"),
                 format(xmax, ".9g"), format(inverse_step, ".9g"),
                 f"0x{data_va:08X}", source, values,
+                data[offset:offset + 0x14].hex(),
             ])
 
     return {
@@ -277,9 +279,14 @@ def extract_exe_tables(path: Path, output_dir: Path, allow_changed: bool, data: 
         },
         "curve_tables": {
             "table_vas": [f"0x{va:08X}" for va in CURVE_TABLE_VAS],
+            "mode_flag_va": "0x006F09A0",
+            "mode_flag_value": struct.unpack_from("<I", data, data_va_to_offset(0x006F09A0))[0],
+            "first_curve_dynamic_data_va": "0x00734AA8",
+            "pointer_arrays": ["0x006F0984", "0x006F0988"],
+            "last_curve_pointer_va": "0x006F099C",
             "csv": str(curve_path),
             "csv_sha256": sha256(curve_path),
-            "note": "The data pointer at 0x00734AA8 is in the .data BSS tail and is not file-backed.",
+            "note": "All eight table headers are file-backed; only the first family curve data at 0x00734AA8 is in the .data BSS tail.",
         },
     }
 
