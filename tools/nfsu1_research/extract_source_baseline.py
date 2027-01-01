@@ -62,8 +62,9 @@ def format_floats(values: tuple[float, ...]) -> str:
     return ";".join(format(value, ".9g") for value in values)
 
 
-def read_pe(path: Path) -> dict:
-    data = path.read_bytes()
+def read_pe(path: Path, data: bytes | None = None) -> dict:
+    if data is None:
+        data = path.read_bytes()
     if data[:2] != b"MZ":
         raise ValueError(f"{path} is not an MZ/PE executable")
     pe_offset = struct.unpack_from("<I", data, 0x3C)[0]
@@ -100,7 +101,7 @@ def read_pe(path: Path) -> dict:
     return {
         "file": path.name,
         "size": len(data),
-        "sha256": sha256(path),
+        "sha256": hashlib.sha256(data).hexdigest(),
         "pe": {
             "machine": f"0x{machine:04X}",
             "section_count": section_count,
@@ -187,8 +188,9 @@ def data_va_to_offset(va: int) -> int | None:
     return None
 
 
-def extract_exe_tables(path: Path, output_dir: Path, allow_changed: bool) -> dict:
-    data = path.read_bytes()
+def extract_exe_tables(path: Path, output_dir: Path, allow_changed: bool, data: bytes | None = None, pe: dict | None = None) -> dict:
+    if data is None:
+        data = path.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
     if len(data) != EXPECTED_EXE_SIZE or digest != EXPECTED_EXE_SHA256:
         if not allow_changed:
@@ -197,7 +199,8 @@ def extract_exe_tables(path: Path, output_dir: Path, allow_changed: bool) -> dic
                 "then use --allow-changed only for a deliberate new baseline."
             )
 
-    pe = read_pe(path)
+    if pe is None:
+        pe = read_pe(path, data)
     data_section = next((s for s in pe["pe"]["sections"] if s["name"] == ".data"), None)
     if data_section is None:
         raise ValueError("PE .data section not found")
@@ -289,11 +292,13 @@ def main() -> None:
     args = parser.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
+    exe_data = args.exe.read_bytes() if args.exe else None
+    exe_info = read_pe(args.exe, exe_data) if args.exe else None
     manifest = {
         "tool": "extract_source_baseline.py",
-        "tool_version": 1,
-        "exe": read_pe(args.exe) if args.exe else None,
-        "exe_tables": extract_exe_tables(args.exe, args.out_dir, args.allow_changed) if args.exe else None,
+        "tool_version": 2,
+        "exe": exe_info,
+        "exe_tables": extract_exe_tables(args.exe, args.out_dir, args.allow_changed, exe_data, exe_info) if args.exe else None,
         "bun": extract_bun(args.bun, args.out_dir / "vehicle_data_raw.csv", args.allow_changed),
         "semantic_note": "Float groups are raw source values; field semantics require consumer verification.",
     }
