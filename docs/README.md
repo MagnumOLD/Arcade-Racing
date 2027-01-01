@@ -45,6 +45,7 @@
 - [Таблица скорости и коэффициента сопротивляющей силы кузова](../research_data/nfsu1/body_velocity_force_curve.csv)
 - [Повторяемое извлечение исходной базы CarTypeInfo](../tools/nfsu1_research/extract_source_baseline.py)
 - [Обязательный рабочий процесс исследования NFSU1](nfsu1_physics/research_workflow.md)
+- [Реестр прогресса и защита от повторного исследования NFSU1](nfsu1_physics/research_status.md)
 - [Архитектура переноса физики в Godot](godot_physics/port_architecture.md)
 - [Спецификации автомобилей](vehicle_specs/vehicle_specs.md)
 - [План тестирования физики](testing/physics_test_plan.md)
