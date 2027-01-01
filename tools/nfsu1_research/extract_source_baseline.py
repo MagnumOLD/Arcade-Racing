@@ -162,6 +162,30 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
         writer.writeheader()
         writer.writerows(rows)
 
+    matrix_path = output_csv.parent / "vehicle_parameter_matrices_raw.csv"
+    matrix_columns = [
+        "index", "car_name", "record_file_offset", "physics_file_offset",
+        "phys_plus_138_u32_hex", "phys_plus_150_16f", "phys_plus_190_16f",
+    ]
+    with matrix_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=matrix_columns)
+        writer.writeheader()
+        for index in range(RECORD_COUNT):
+            record = RECORD_START + index * RECORD_STRIDE
+            physics = record + PHYSICS_OFFSET
+            raw_name = data[record:record + 16].split(b"\\0", 1)[0]
+            name = raw_name.decode("ascii")
+            selector = struct.unpack_from("<I", data, physics + 0x138)[0]
+            writer.writerow({
+                "index": index,
+                "car_name": name,
+                "record_file_offset": f"0x{record:06X}",
+                "physics_file_offset": f"0x{physics:06X}",
+                "phys_plus_138_u32_hex": f"0x{selector:08X}",
+                "phys_plus_150_16f": format_floats(floats(data, physics + 0x150, 16)),
+                "phys_plus_190_16f": format_floats(floats(data, physics + 0x190, 16)),
+            })
+
     return {
         "file": path.name,
         "size": len(data),
@@ -176,6 +200,9 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
         "physics_info_size": f"0x{PHYSICS_SIZE:X}",
         "csv": str(output_csv),
         "csv_sha256": sha256(output_csv),
+        "parameter_matrices_csv": str(matrix_path),
+        "parameter_matrices_csv_sha256": sha256(matrix_path),
+        "parameter_matrices": {"selector_offset": "0x138", "matrix_a_offset": "0x150", "matrix_b_offset": "0x190", "matrix_float_count": 16},
         "car_names": [row["car_name"] for row in rows],
     }
 
@@ -303,7 +330,7 @@ def main() -> None:
     exe_info = read_pe(args.exe, exe_data) if args.exe else None
     manifest = {
         "tool": "extract_source_baseline.py",
-        "tool_version": 2,
+        "tool_version": 3,
         "exe": exe_info,
         "exe_tables": extract_exe_tables(args.exe, args.out_dir, args.allow_changed, exe_data, exe_info) if args.exe else None,
         "bun": extract_bun(args.bun, args.out_dir / "vehicle_data_raw.csv", args.allow_changed),

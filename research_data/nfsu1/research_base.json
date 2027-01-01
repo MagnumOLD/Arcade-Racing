@@ -244,6 +244,18 @@
       "role": "vehicle update orchestration with adaptive substep calculation",
       "status": "confirmed_substep_formula_call_path_partial",
       "notes": "Receives frame delta at [ebp+0x08]. Computes N=floor(dt/0x6FFF24)+1 using 0x6740E8, then dt_sub=dt/N; 0x6FFF24 is 0.0044 seconds in the exact binary. Stores dt_sub at global 0x6F0870 and calls 0x46AE90 with dt_sub for component contribution accumulation. Calls 0x477570 before the substep loop. Full order of rigid-body integration and direct/dynamic linkage to 0x478890 remain open."
+    },
+    {
+      "va": "0x46A380",
+      "role": "resolves nested configuration pointer for a component",
+      "status": "confirmed_pointer_setup_semantics_partial",
+      "notes": "Reads owner+0x140 configuration object and its type at +0x28; selects nested pointer path through +0x34 and either +0x18 or +0x20, then stores selected pointer at owner+0x6C (and intermediate pointer at +0x68). Direct callers include 0x46A2C2, 0x46A434, 0x46A467, 0x426347, 0x437269 and 0x44BE70."
+    },
+    {
+      "va": "0x46A510",
+      "role": "selects and scales a 4x4 parameter matrix into component runtime fields",
+      "status": "confirmed_dataflow_semantics_partial",
+      "notes": "Reads nested block pointer from owner+0x6C. Selects source base +0x150 when nested+0x138==0, otherwise +0x190. Scale is 3.0 when [owner+0x140]+0x38==1, otherwise 0.4. Copies 16 floats as four groups of four into owner+0x150,+0x160,+0x170,+0x180, multiplying each by the scale. Pointer identity of nested block with CarPhysicsInfo is strongly consistent by layout/copy path but not yet fully proven."
     }
   ],
   "structures": {
@@ -375,6 +387,16 @@
           "offset": "0x190",
           "observed": "raw parameter group begins here in RX-7 record",
           "status": "confirmed_raw_data_semantics_unknown"
+        },
+        {
+          "offset": "0x150..0x18C",
+          "observed": "16-float parameter matrix selected by 0x46A510 when nested+0x138==0; scaled into component+0x150..0x18C",
+          "status": "confirmed_consumer_layout_semantics_unknown"
+        },
+        {
+          "offset": "0x190..0x1CC",
+          "observed": "alternative 16-float parameter matrix selected by 0x46A510 when nested+0x138!=0; scaled into component+0x150..0x18C",
+          "status": "confirmed_consumer_layout_semantics_unknown"
         }
       ],
       "notes": "The copy routine preserves these offsets, but no consumer chain currently maps either group to a verified spring, damper, bump-stop or suspension equation."
@@ -468,6 +490,19 @@
       "substep_formula": "floor(frame_dt / max_substep) + 1; frame_dt / count",
       "accumulator_consumer": "0x46AE90",
       "rate_calculation_candidate": "0x588000 uses global 0x6F0870 and threshold 0x6CCD98=0.0001"
+    },
+    "vehicle_parameter_matrices_raw": {
+      "source": "GLOBALB.BUN CarTypeInfo / CarPhysicsInfo",
+      "file": "research_data/nfsu1/vehicle_parameter_matrices_raw.csv",
+      "row_count": 35,
+      "physics_block_size": "0x2B0",
+      "selector_offset": "0x138 (runtime nested block)",
+      "matrix_a_offset": "0x150",
+      "matrix_b_offset": "0x190",
+      "matrix_size_f32": 16,
+      "selection_rule": "nested[0x138]==0 ? nested+0x150 : nested+0x190",
+      "scale_rule": "([owner+0x140]+0x38)==1 ? 3.0 : 0.4",
+      "semantic_note": "The arrays are confirmed as selected/scaled 4x4 parameter blocks; their physical labels are not yet established."
     }
   },
   "formulas": [
@@ -497,6 +532,13 @@
       "function": "0x477910",
       "expression": "N = floor(frame_dt / 0.0044) + 1; substep_dt = frame_dt / N",
       "notes": "0x6FFF24 = 0.0044f. The routine stores substep_dt at global 0x6F0870 and passes it to 0x46AE90. Thus substep_dt is at most 4.4 ms and is strictly below the threshold when frame_dt is an exact multiple."
+    },
+    {
+      "id": "car_parameter_matrix_selection",
+      "status": "confirmed_dataflow_formula",
+      "function": "0x46A510",
+      "expression": "src = nested[0x138] == 0 ? nested+0x150 : nested+0x190; scale = ([owner+0x140]+0x38)==1 ? 3.0 : 0.4; for i=0..15: owner[0x150+4*i] = src[4*i] * scale",
+      "notes": "The selected 16 floats are copied as four 4-float groups into owner offsets +0x150,+0x160,+0x170,+0x180. The source pointer at owner+0x6C is populated by 0x46A380. Exact semantic names for matrix rows/columns remain unknown."
     }
   ],
   "open_questions": [
@@ -517,7 +559,8 @@
     "restore collision semantics for 0x483B00/0x483DA0 and distinguish detection, contact collection, response and effects",
     "identify the role and data layout consumed by 0x483D20 and the body transform helpers 0x47DCE0/0x47DDE0",
     "full integration order, velocity/position integrator and direct/dynamic call relationship between 0x477910, 0x478890 and 0x4789E0",
-    "confirm whether 0x588000 is dynamically dispatched in the active vehicle substep and map its +0x14 parameter block to CarPhysicsInfo"
+    "confirm whether 0x588000 is dynamically dispatched in the active vehicle substep and map its +0x14 parameter block to CarPhysicsInfo",
+    "identify semantic meaning of the two 4x4 parameter matrices at CarPhysicsInfo+0x150 and +0x190 and establish exact pointer identity from 0x46A380 to the copied CarPhysicsInfo block"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",
