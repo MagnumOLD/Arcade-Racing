@@ -21,7 +21,7 @@
       "va": "0x583930",
       "role": "uniform-table lookup and linear interpolation",
       "status": "confirmed",
-      "notes": "Reads count +0x00, x0 +0x04, inverse step +0x0C, values pointer +0x10; clamps to endpoints."
+      "notes": "UniformTable sampler: uses count at descriptor+0, x0 at +4, inverse step at +0xC, and sample pointer at +0x10. Computes floor((x-x0)*inverse_step), clamps to endpoint samples, and linearly interpolates adjacent values. Used by 0x5871B0 to sample each lateral-force curve at x=theta*0.8/Tire[1]."
     },
     {
       "va": "0x586C90",
@@ -39,13 +39,13 @@
       "va": "0x586DA0",
       "role": "wheel relative-motion and force calculation",
       "status": "confirmed",
-      "notes": "Uses wheel state, tire parameters, material properties and calls 0x5871B0 for a table-derived component; complete longitudinal branch formula remains open."
+      "notes": "Per-wheel tire calculation. Builds contact velocity, converts atan2-like 16-bit angle from 0x564BA0 to radians using 2*pi/65536 (0x6CCC68), wraps to [-pi,pi], and passes absolute slip angle to 0x5871B0 for lateral force. Relative longitudinal slip velocity is Tire[+0x10]*wheel angular speed (+0x28) minus contact longitudinal speed; same scalar is stored at +0x160 and +0x164. Computes wheel force components +0x118/+0x11C and calls 0x586C90 for lock handling. Combined force limit is later enforced by 0x5872A0."
     },
     {
       "va": "0x5871B0",
       "role": "selects and samples tire curve family",
       "status": "confirmed",
-      "notes": "Mode flag 0x6F09A0 selects legacy table 0x704938 or seven-table family; for indices 0..5 samples adjacent tables and blends; index 6 uses final table."
+      "notes": "Lateral slip-angle force curve. Receives wheel pointer and slip-angle magnitude in radians. With active flag 0x6F09A0=1, computes u=(theta_rad*57.295776/Tire[0])*12*0.5, i=floor(u), fraction=u-i; samples curve[i] and curve[i+1] at x=theta_rad*0.8/Tire[1] using 0x583930, blends by fraction, then multiplies by Tire[2]*2.5. For i>=6 uses final curve only. Curve pointers are a single contiguous 7-entry array at 0x6F0984..0x6F099C, not two separate arrays. Headers are 0x14-byte records. Curve 0 data pointer 0x734AA8 is BSS zero-fill; no static writer or matching BUN data found. Caller 0x586DA0 applies sign and stores result in wheel+0x11C."
     },
     {
       "va": "0x5872A0",
@@ -570,6 +570,39 @@
         "variant": 2,
         "table_va": "0x006F11D0"
       }
+    },
+    "lateral_curve_family": {
+      "active_flag_va": "0x006F09A0",
+      "active_flag_value": 1,
+      "pointer_array_base_va": "0x006F0984",
+      "pointer_count": 7,
+      "header_stride": "0x14",
+      "headers": [
+        "0x0070494C",
+        "0x00704960",
+        "0x00704974",
+        "0x00704988",
+        "0x0070499C",
+        "0x007049B0",
+        "0x007049C4"
+      ],
+      "data_pointers": [
+        "0x00734AA8",
+        "0x006F08F4",
+        "0x006F090C",
+        "0x006F0924",
+        "0x006F093C",
+        "0x006F0954",
+        "0x006F096C"
+      ],
+      "count_per_curve": 6,
+      "x0": 0,
+      "xmax": 10,
+      "inverse_step": 0.5,
+      "step": 2,
+      "first_curve_source": "BSS zero-fill; runtime writer not found",
+      "legacy_table_va": "0x00704938",
+      "legacy_active_flag_value": 0
     }
   },
   "formulas": [
@@ -613,6 +646,13 @@
       "function": "0x477910",
       "expression": "x = CarPhysicsInfo[0x1C0]; variant = (x < 0.2 ? 0 : (x <= 0.8 ? 1 : 2)); table = 0x6F10F8 + variant * 0x6C",
       "notes": "Selected table pointer is passed to 0x46D7E0 and stored at drivetrain component+0x1C. CarPhysicsInfo+0x1B0 pointer is stored at component+0x18."
+    },
+    {
+      "id": "lateral_force_curve_interpolation",
+      "status": "confirmed_formula_with_bss_input_gap",
+      "function": "0x5871B0",
+      "expression": "u = theta_rad * 57.295776 / Tire[0] * 6; i=floor(u); f=u-i; x=theta_rad*0.8/Tire[1]; y=lerp(UniformTable(curve[i],x),UniformTable(curve[i+1],x),f) for i<6, else UniformTable(curve[6],x); Fy= y*Tire[2]*2.5",
+      "notes": "Caller supplies absolute slip angle and applies its sign to the returned magnitude. curve[0] data is BSS zero-fill and unresolved; do not silently replace it with an invented curve."
     }
   ],
   "open_questions": [
@@ -636,7 +676,8 @@
     "confirm whether 0x588000 is dynamically dispatched in the active vehicle substep and map its +0x14 parameter block to CarPhysicsInfo",
     "identify semantic meaning of the two 4x4 parameter matrices at CarPhysicsInfo+0x150 and +0x190 and establish exact pointer identity from 0x46A380 to the copied CarPhysicsInfo block",
     "map the 27 floats in each 0x6C drivetrain variant table to engine, clutch, boost, shift and ratio behavior",
-    "determine the physical meaning and units of CarPhysicsInfo+0x1BC, used as the drivetrain output divisor"
+    "determine the physical meaning and units of CarPhysicsInfo+0x1BC, used as the drivetrain output divisor",
+    "locate any runtime writer for lateral curve[0] at BSS 0x734AA8 or prove it remains a zero baseline in the shipped game"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",
