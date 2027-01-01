@@ -111,7 +111,7 @@
       "va": "0x4789E0",
       "role": "main candidate vehicle update step",
       "status": "confirmed_call_sequence",
-      "notes": "Calls 0x46E6C0, 0x586DA0 four times, 0x46E7B0 four times, 0x5872A0 four times, then 0x46E890."
+      "notes": "Calls 0x46E6C0 once, 0x586DA0 four times, 0x46E7B0 five times in a separate loop, 0x5872A0 four times, then 0x46E890."
     },
     {
       "va": "0x46AE90",
