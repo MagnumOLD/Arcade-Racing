@@ -63,7 +63,7 @@
       "va": "0x46D440",
       "role": "tabulated scalar calculation used by drivetrain update",
       "status": "confirmed_behavior_inferred_semantics",
-      "notes": "Samples three uniform tables and applies several mode/flag-dependent multipliers; exact engine input semantics not mapped."
+      "notes": "Samples three uniform tables and applies several mode/flag-dependent multipliers; exact engine input semantics not mapped. The component class created by 0x46D7E0 has a vtable method 0x46D3D0 which calls this routine; component+0x1C holds the selected 0x6F10F8-family variant pointer, but the internal semantics of the 27-float table are not yet mapped."
     },
     {
       "va": "0x46DF10",
@@ -256,6 +256,30 @@
       "role": "selects and scales a 4x4 parameter matrix into component runtime fields",
       "status": "confirmed_dataflow_semantics_partial",
       "notes": "Reads nested block pointer from owner+0x6C. Selects source base +0x150 when nested+0x138==0, otherwise +0x190. Scale is 3.0 when [owner+0x140]+0x38==1, otherwise 0.4. Copies 16 floats as four groups of four into owner+0x150,+0x160,+0x170,+0x180, multiplying each by the scale. Pointer identity of nested block with CarPhysicsInfo is strongly consistent by layout/copy path but not yet fully proven."
+    },
+    {
+      "va": "0x46D7E0",
+      "role": "constructs drivetrain/engine component from CarPhysicsInfo and a selected variant table",
+      "status": "confirmed_dataflow_semantics_partial",
+      "notes": "Called from 0x47716D. Stores pointer to CarPhysicsInfo+0x1B0 at component+0x18, selected 0x6F10F8/0x6F1164/0x6F11D0 variant-table pointer at component+0x1C, and related config pointers at +0x20/+0x34. Sets vtable 0x6C847C, initializes subcomponent through 0x46D610 and state through 0x46DBB0. The vtable contains method 0x46D3D0. Exact meanings of table fields remain open."
+    },
+    {
+      "va": "0x46D3D0",
+      "role": "drivetrain output wrapper using torque-like result and CarPhysicsInfo+0x1BC",
+      "status": "confirmed_dataflow_semantics_partial",
+      "notes": "Calls 0x46D440, adds component+0x7C, reads CarPhysicsInfo+0x1BC through component+0x18+0x0C, conditionally scales by global 0x6B71E0 based on config state component+0x20+0x44, divides the accumulated result by that parameter and writes through its output pointer. Physical units and semantic label of +0x1BC remain unknown."
+    },
+    {
+      "va": "0x484050",
+      "role": "contact-point/geometry correction helper",
+      "status": "confirmed_call_relationship_semantics_partial",
+      "notes": "Builds transformed geometry from supplied object/point data, calls 0x483DA0 to gather an averaged contact correction, adds the result to the candidate point, applies a radius/distance constraint in one branch and calls 0x483F90 for the final transform. It belongs to a body/geometry interaction cluster; direct relation to the main vehicle solver is not yet proven."
+    },
+    {
+      "va": "0x483F90",
+      "role": "vector/body transform helper used by 0x484050",
+      "status": "confirmed_call_relationship_semantics_unknown",
+      "notes": "Called by 0x484050 after contact-vector accumulation and constraint handling. It transforms/combines vector data using object transforms; exact physical interpretation remains open."
     }
   ],
   "structures": {
@@ -397,6 +421,21 @@
           "offset": "0x190..0x1CC",
           "observed": "alternative 16-float parameter matrix selected by 0x46A510 when nested+0x138!=0; scaled into component+0x150..0x18C",
           "status": "confirmed_consumer_layout_semantics_unknown"
+        },
+        {
+          "offset": "0x1B0..0x1EC",
+          "observed": "16-float block; pointer to +0x1B0 is stored in drivetrain component+0x18 by 0x46D7E0",
+          "status": "confirmed_component_reference_semantics_partial"
+        },
+        {
+          "offset": "0x1BC",
+          "observed": "fourth float of +0x1B0 block; read by 0x46D3D0 and used as a divisor in drivetrain output normalization",
+          "status": "confirmed_consumer_semantics_unknown"
+        },
+        {
+          "offset": "0x1C0",
+          "observed": "fifth float of +0x1B0 block; selects one of three 0x6C-byte drivetrain variant tables using 0.2/0.8 thresholds",
+          "status": "confirmed_selector"
         }
       ],
       "notes": "The copy routine preserves these offsets, but no consumer chain currently maps either group to a verified spring, damper, bump-stop or suspension equation."
@@ -503,6 +542,34 @@
       "selection_rule": "nested[0x138]==0 ? nested+0x150 : nested+0x190",
       "scale_rule": "([owner+0x140]+0x38)==1 ? 3.0 : 0.4",
       "semantic_note": "The arrays are confirmed as selected/scaled 4x4 parameter blocks; their physical labels are not yet established."
+    },
+    "drivetrain_variant_tables": {
+      "table_vas": [
+        "0x006F10F8",
+        "0x006F1164",
+        "0x006F11D0"
+      ],
+      "record_stride": "0x6C",
+      "float_count_per_variant": 27,
+      "selector_field": "CarPhysicsInfo+0x1C0",
+      "thresholds": {
+        "variant_0": "selector < 0.2",
+        "variant_1": "0.2 <= selector <= 0.8",
+        "variant_2": "selector > 0.8"
+      },
+      "car_map_file": "research_data/nfsu1/car_drivetrain_variant_map.csv",
+      "table_data_file": "research_data/nfsu1/drivetrain_variant_tables_raw.csv",
+      "car_counts_by_variant": {
+        "0": 11,
+        "1": 18,
+        "2": 6
+      },
+      "rx7": {
+        "record_index": 8,
+        "selector": 1,
+        "variant": 2,
+        "table_va": "0x006F11D0"
+      }
     }
   },
   "formulas": [
@@ -539,6 +606,13 @@
       "function": "0x46A510",
       "expression": "src = nested[0x138] == 0 ? nested+0x150 : nested+0x190; scale = ([owner+0x140]+0x38)==1 ? 3.0 : 0.4; for i=0..15: owner[0x150+4*i] = src[4*i] * scale",
       "notes": "The selected 16 floats are copied as four 4-float groups into owner offsets +0x150,+0x160,+0x170,+0x180. The source pointer at owner+0x6C is populated by 0x46A380. Exact semantic names for matrix rows/columns remain unknown."
+    },
+    {
+      "id": "drivetrain_variant_selection",
+      "status": "confirmed",
+      "function": "0x477910",
+      "expression": "x = CarPhysicsInfo[0x1C0]; variant = (x < 0.2 ? 0 : (x <= 0.8 ? 1 : 2)); table = 0x6F10F8 + variant * 0x6C",
+      "notes": "Selected table pointer is passed to 0x46D7E0 and stored at drivetrain component+0x1C. CarPhysicsInfo+0x1B0 pointer is stored at component+0x18."
     }
   ],
   "open_questions": [
@@ -560,7 +634,9 @@
     "identify the role and data layout consumed by 0x483D20 and the body transform helpers 0x47DCE0/0x47DDE0",
     "full integration order, velocity/position integrator and direct/dynamic call relationship between 0x477910, 0x478890 and 0x4789E0",
     "confirm whether 0x588000 is dynamically dispatched in the active vehicle substep and map its +0x14 parameter block to CarPhysicsInfo",
-    "identify semantic meaning of the two 4x4 parameter matrices at CarPhysicsInfo+0x150 and +0x190 and establish exact pointer identity from 0x46A380 to the copied CarPhysicsInfo block"
+    "identify semantic meaning of the two 4x4 parameter matrices at CarPhysicsInfo+0x150 and +0x190 and establish exact pointer identity from 0x46A380 to the copied CarPhysicsInfo block",
+    "map the 27 floats in each 0x6C drivetrain variant table to engine, clutch, boost, shift and ratio behavior",
+    "determine the physical meaning and units of CarPhysicsInfo+0x1BC, used as the drivetrain output divisor"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",

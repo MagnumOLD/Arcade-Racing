@@ -186,10 +186,37 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
                 "phys_plus_190_16f": format_floats(floats(data, physics + 0x190, 16)),
             })
 
+    variant_map_path = output_csv.parent / "car_drivetrain_variant_map.csv"
+    variant_map_columns = [
+        "index", "car_name", "record_file_offset", "physics_file_offset",
+        "selector_phys_1c0_f32", "selected_variant_index", "selected_table_va",
+    ]
+    with variant_map_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=variant_map_columns)
+        writer.writeheader()
+        for index in range(RECORD_COUNT):
+            record = RECORD_START + index * RECORD_STRIDE
+            physics = record + PHYSICS_OFFSET
+            name = data[record:record + 16].split(b"\\0", 1)[0].decode("ascii")
+            selector = floats(data, physics + 0x1C0, 1)[0]
+            variant = 0 if selector < 0.2 else (1 if selector <= 0.8 else 2)
+            writer.writerow({
+                "index": index,
+                "car_name": name,
+                "record_file_offset": f"0x{record:06X}",
+                "physics_file_offset": f"0x{physics:06X}",
+                "selector_phys_1c0_f32": format(selector, ".9g"),
+                "selected_variant_index": variant,
+                "selected_table_va": f"0x{0x006F10F8 + variant * 0x6C:08X}",
+            })
+
     return {
         "file": path.name,
         "size": len(data),
         "sha256": digest,
+        "drivetrain_variant_map_csv": str(variant_map_path),
+        "drivetrain_variant_map_csv_sha256": sha256(variant_map_path),
+        "drivetrain_variant_selector": {"field": "CarPhysicsInfo+0x1C0", "thresholds": [0.2, 0.8], "table_base_va": "0x006F10F8", "table_stride": "0x6C"},
         "chunk_offset": f"0x{CHUNK_OFFSET:06X}",
         "chunk_id": f"0x{chunk_id:08X}",
         "chunk_payload_size": f"0x{payload_size:X}",
@@ -293,10 +320,37 @@ def extract_exe_tables(path: Path, output_dir: Path, allow_changed: bool, data: 
                 data[offset:offset + 0x14].hex(),
             ])
 
+    drivetrain_path = output_dir / "drivetrain_variant_tables_raw.csv"
+    drivetrain_columns = ["variant_index", "table_va"] + [f"value_{i:02d}_f32" for i in range(27)] + ["raw_table_hex"]
+    with drivetrain_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=drivetrain_columns)
+        writer.writeheader()
+        for index in range(3):
+            va = 0x006F10F8 + index * 0x6C
+            offset = data_va_to_offset(va)
+            if offset is None:
+                raise ValueError(f"Drivetrain variant table {index} is not file-backed")
+            values = struct.unpack_from("<27f", data, offset)
+            row = {
+                "variant_index": index,
+                "table_va": f"0x{va:08X}",
+                "raw_table_hex": data[offset:offset + 0x6C].hex(),
+            }
+            row.update({f"value_{i:02d}_f32": format(value, ".9g") for i, value in enumerate(values)})
+            writer.writerow(row)
+
     return {
         "file": path.name,
         "size": len(data),
         "sha256": digest,
+        "drivetrain_variant_tables": {
+            "table_base_va": "0x006F10F8",
+            "record_stride": "0x6C",
+            "variant_count": 3,
+            "float_count_per_variant": 27,
+            "csv": str(drivetrain_path),
+            "csv_sha256": sha256(drivetrain_path),
+        },
         "surface_table": {
             "va": f"0x{SURFACE_TABLE_VA:08X}",
             "record_stride": f"0x{SURFACE_RECORD_STRIDE:X}",
@@ -330,7 +384,7 @@ def main() -> None:
     exe_info = read_pe(args.exe, exe_data) if args.exe else None
     manifest = {
         "tool": "extract_source_baseline.py",
-        "tool_version": 3,
+        "tool_version": 4,
         "exe": exe_info,
         "exe_tables": extract_exe_tables(args.exe, args.out_dir, args.allow_changed, exe_data, exe_info) if args.exe else None,
         "bun": extract_bun(args.bun, args.out_dir / "vehicle_data_raw.csv", args.allow_changed),

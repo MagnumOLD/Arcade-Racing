@@ -92,3 +92,24 @@
 `0x46A510` выбирает один из массивов по DWORD `nested+0x138`, масштабирует все 16 значений коэффициентом 3.0 или 0.4 и записывает их четырьмя группами в runtime object offsets `+0x150,+0x160,+0x170,+0x180`. Nested pointer в `owner+0x6C` формируется `0x46A380`. Совпадение offsets и размера с CarPhysicsInfo убедительное, но точная pointer identity и семантика 4×4 массивов остаются открытыми.
 
 Создана полная выгрузка для всех 35 автомобилей: `research_data/nfsu1/vehicle_parameter_matrices_raw.csv` (8,449 bytes; SHA-256 `0ad4e2b03c1e518d7abc64e821048878c908a0b2c0e90edf038c4b8fd06fdeac`). Значение DWORD `CarPhysicsInfo+0x138` в сырых записях BUN равно нулю для всех 35 автомобилей; это не доказывает, что runtime selector остаётся нулевым, поскольку поддиапазон `+0x120` обрабатывается helper `0x401CB0`.
+
+
+## Drivetrain variant tables (2027-01-02)
+
+Из `.data` Speed.exe извлечены три блока по `0x6C` байт, каждый содержит 27 float:
+- `0x006F10F8` — вариант 0;
+- `0x006F1164` — вариант 1;
+- `0x006F11D0` — вариант 2.
+
+Функция `0x477910` читает float `CarPhysicsInfo+0x1C0` и выбирает вариант:
+- меньше 0.2 → 0;
+- от 0.2 до 0.8 включительно → 1;
+- больше 0.8 → 2.
+
+Выбранный указатель передаётся в `0x46D7E0`, который сохраняет его в drivetrain component `+0x1C`, а pointer на `CarPhysicsInfo+0x1B0` — в `+0x18`. Метод `0x46D3D0` этого класса вызывает `0x46D440`, затем читает `CarPhysicsInfo+0x1BC` и использует его в нормализации результата. Семантика 27 полей таблиц и физический смысл `+0x1BC` пока не установлены.
+
+Файлы:
+- `research_data/nfsu1/drivetrain_variant_tables_raw.csv` — 3 таблицы по 27 float; 1,786 bytes; SHA-256 `8766d7e06f68fdc695ed65e4377c6ce09854cbe46837f6b324ef08b9107c63d0`.
+- `research_data/nfsu1/car_drivetrain_variant_map.csv` — 35 машин и выбранный вариант; 1,698 bytes; SHA-256 `a692d7829dde1b2085f0c97fed408f1e6a6d0922c03ea7348cbb2f4395cdbf5f`.
+
+Распределение: вариант 0 — 11 машин; вариант 1 — 18; вариант 2 — 6. RX7 имеет selector 1.0 и выбирает вариант 2 (`0x6F11D0`).
