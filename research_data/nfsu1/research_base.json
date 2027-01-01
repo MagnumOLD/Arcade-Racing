@@ -318,5 +318,13 @@
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",
     "Do not import external NFSU RE Atlas addresses without binary-identity and machine-code correspondence checks."
-  ]
+  ],
+  "disassembly": {
+    "file": "Speed.disasm.txt",
+    "size": 46628857,
+    "sha256": "ab42930917ac9e11b29f1ac77eb929689a9a1f204f9097fb397b74dcfd20b2cb",
+    "tool": "GNU objdump 2.44",
+    "syntax": "Intel-style",
+    "command_line": "not preserved; do not claim reproducibility from the dump alone"
+  }
 }
