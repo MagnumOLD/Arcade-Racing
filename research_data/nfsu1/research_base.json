@@ -24,6 +24,18 @@
       "notes": "Reads count +0x00, x0 +0x04, inverse step +0x0C, values pointer +0x10; clamps to endpoints."
     },
     {
+      "va": "0x586C90",
+      "role": "braking/rotation lock check for wheel",
+      "status": "confirmed_behavior",
+      "notes": "Combines wheel brake inputs +0x170/+0x174 with tire parameters and wheel angular speed; sets wheel+0x10C and can zero wheel+0x28 when lock condition is met."
+    },
+    {
+      "va": "0x6740E8",
+      "role": "x87 floating-point floor conversion helper",
+      "status": "confirmed",
+      "notes": "Converts ST(0) to an integer floor result in EAX; used by uniform table lookup and tire curve family selection."
+    },
+    {
       "va": "0x586DA0",
       "role": "wheel relative-motion and force calculation",
       "status": "confirmed",
