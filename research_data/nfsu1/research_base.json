@@ -154,6 +154,24 @@
       "role": "copies a 0x2B0-byte physics parameter block between runtime objects",
       "status": "confirmed_copy_layout_inferred_source_link",
       "notes": "Preserves offsets for groups including +0xD0, +0xF0, +0x170, +0x190, +0x1B0, +0x260 and +0x270; +0x120 subrange is handled by helper 0x401CB0. Exact mapping to each GLOBALB.BUN record still needs caller tracing."
+    },
+    {
+      "va": "0x477770",
+      "role": "iterates four point-constraint objects and accumulates returned scalar contributions",
+      "status": "confirmed_behavior_inferred_suspension_role",
+      "notes": "Checks each point+0x1C against point_config+0x14, calls 0x588520 and accumulates into four slots base+0x58+0x2F0..0x2FC."
+    },
+    {
+      "va": "0x588520",
+      "role": "computes one-sided projected point-constraint scalar and optional vector contribution",
+      "status": "confirmed_behavior_inferred_suspension_role",
+      "notes": "Transforms point via 0x5AB66F, projects against config basis +0xC0..+0xC8 and state vectors, scales by global 0x6F0874=0.2 and config+0x144; candidate spring/damper element."
+    },
+    {
+      "va": "0x5AB66F",
+      "role": "transforms point/vector between linked coordinate frames",
+      "status": "confirmed_usage",
+      "notes": "Called by 0x588520 with point and transform objects; exact matrix convention remains to be mapped."
     }
   ],
   "structures": {
@@ -369,7 +387,8 @@
     "differential type and drive-split field mapping",
     "mass, inertia and aerodynamic model",
     "auto-auto and auto-world collision solver",
-    "full substep timing and rigid-body integration"
+    "full substep timing and rigid-body integration",
+    "confirm whether the four-point constraint system 0x477770/0x588520 is the four wheel suspensions and map its parameters to CarPhysicsInfo+0x170/+0x190"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",
