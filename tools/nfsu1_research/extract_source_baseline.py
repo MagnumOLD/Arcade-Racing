@@ -27,9 +27,9 @@ EXPECTED_BUN_SHA256 = "025b3a00ca66d5a18816f31920e4116a1233fc1d48ee1c8dc7ccfffb5
 
 COLUMNS = [
     "index", "car_name", "record_file_offset", "physics_file_offset",
-    "physics_header_8f", "front_tire_8f", "rear_tire_8f",
-    "front_suspension_8f", "rear_suspension_8f", "gear_block_16f",
-    "rear_drive_split_raw",
+    "phys_plus_000_8f", "phys_plus_0d0_8f", "phys_plus_0f0_8f",
+    "phys_plus_170_8f", "phys_plus_190_8f", "phys_plus_1b0_16f",
+    "phys_plus_1c0_f32",
 ]
 
 
@@ -132,13 +132,13 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
             "car_name": name,
             "record_file_offset": f"0x{record:06X}",
             "physics_file_offset": f"0x{physics:06X}",
-            "physics_header_8f": format_floats(floats(data, physics, 8)),
-            "front_tire_8f": format_floats(floats(data, physics + 0xD0, 8)),
-            "rear_tire_8f": format_floats(floats(data, physics + 0xF0, 8)),
-            "front_suspension_8f": format_floats(floats(data, physics + 0x170, 8)),
-            "rear_suspension_8f": format_floats(floats(data, physics + 0x190, 8)),
-            "gear_block_16f": format_floats(floats(data, physics + 0x1B0, 16)),
-            "rear_drive_split_raw": format(struct.unpack_from("<f", data, physics + 0x1C0)[0], ".9g"),
+            "phys_plus_000_8f": format_floats(floats(data, physics, 8)),
+            "phys_plus_0d0_8f": format_floats(floats(data, physics + 0xD0, 8)),
+            "phys_plus_0f0_8f": format_floats(floats(data, physics + 0xF0, 8)),
+            "phys_plus_170_8f": format_floats(floats(data, physics + 0x170, 8)),
+            "phys_plus_190_8f": format_floats(floats(data, physics + 0x190, 8)),
+            "phys_plus_1b0_16f": format_floats(floats(data, physics + 0x1B0, 16)),
+            "phys_plus_1c0_f32": format(struct.unpack_from("<f", data, physics + 0x1C0)[0], ".9g"),
         })
 
     output_csv.parent.mkdir(parents=True, exist_ok=True)
