@@ -271,6 +271,159 @@
       "front": null,
       "rear": null,
       "status": "CALIBRATED"
+    },
+    "proposed_seed": {
+      "status": "ENGINEERING_CALIBRATION_STARTING_GUESS_NOT_NFSU1_DATA",
+      "coordinate_origin": "vehicle centerline at wheelbase midpoint on ground plane; +X right, +Y up, -Z forward",
+      "mass_kg": {
+        "value": 1265.069,
+        "status": "REFERENCE"
+      },
+      "center_of_mass_m": {
+        "xyz": [
+          0,
+          0.45,
+          0
+        ],
+        "status": "CALIBRATED_STARTING_GUESS",
+        "note": "x/z centered as a first approximation from symmetric 50:50 reference; y=0.45 m is a low-mounted sports-car estimate and must be tuned."
+      },
+      "inertia_tensor_kg_m2": {
+        "xyz": [
+          2090.664,
+          2254.026,
+          482.35
+        ],
+        "status": "ENGINEERING_ESTIMATE",
+        "note": "Uniform rectangular bounding-box estimate; recalibrate roll/yaw/pitch response."
+      },
+      "wheel": {
+        "effective_radius_m": 0.305,
+        "nominal_unloaded_radius_m": 0.3157,
+        "rotational_inertia_kg_m2": 1,
+        "status": "CALIBRATED_STARTING_GUESS",
+        "note": "Effective radius is below nominal tire radius. Inertia assumes approximately 20 kg rotating wheel/tire assembly with solid-disk approximation."
+      },
+      "suspension": {
+        "sprung_mass_per_wheel_kg": 296,
+        "target_natural_frequency_hz": {
+          "front": 1.45,
+          "rear": 1.55
+        },
+        "damping_ratio": 0.3,
+        "wheel_rate_n_per_m": {
+          "front": 24569,
+          "rear": 28075
+        },
+        "wheel_damping_n_s_per_m": {
+          "front": 1618,
+          "rear": 1730
+        },
+        "travel_m": {
+          "front": 0.12,
+          "rear": 0.12
+        },
+        "status": "CALIBRATED_STARTING_GUESS",
+        "note": "Wheel rates derived from k=(2*pi*f)^2*m_sprung; damping from c=2*zeta*sqrt(k*m). Not factory spring rates."
+      },
+      "tire": {
+        "dry_asphalt_mu_longitudinal": 1,
+        "dry_asphalt_mu_lateral": 1,
+        "wet_asphalt_mu": 0.75,
+        "dirt_mu": 0.55,
+        "grass_mu": 0.45,
+        "longitudinal_stiffness_n_per_slip_ratio": 30000,
+        "lateral_stiffness_n_per_rad": 55000,
+        "load_sensitivity_exponent": -0.1,
+        "status": "CALIBRATED_STARTING_GUESS",
+        "note": "Smooth initial coefficients for a simple combined-friction model; tune against game behavior."
+      },
+      "brakes": {
+        "max_torque_per_front_wheel_nm": 1300,
+        "max_torque_per_rear_wheel_nm": 700,
+        "handbrake_torque_per_rear_wheel_nm": 1600,
+        "status": "CALIBRATED_STARTING_GUESS",
+        "note": "Initial values target roughly 1 g dry-road braking with a front-biased brake balance; ABS behavior is a separate control."
+      },
+      "engine": {
+        "idle_rpm": 1000,
+        "rev_limit_rpm": 8000,
+        "status": "CALIBRATED_STARTING_GUESS_WITH_REFERENCE_ANCHORS",
+        "torque_curve_nm": [
+          {
+            "rpm": 1000,
+            "torque": 90,
+            "status": "CALIBRATED_STARTING_GUESS"
+          },
+          {
+            "rpm": 2000,
+            "torque": 130,
+            "status": "CALIBRATED_STARTING_GUESS"
+          },
+          {
+            "rpm": 3000,
+            "torque": 180,
+            "status": "CALIBRATED_STARTING_GUESS"
+          },
+          {
+            "rpm": 4000,
+            "torque": 240,
+            "status": "CALIBRATED_STARTING_GUESS"
+          },
+          {
+            "rpm": 5000,
+            "torque": 294.212,
+            "status": "REFERENCE"
+          },
+          {
+            "rpm": 6000,
+            "torque": 285,
+            "status": "CALIBRATED_STARTING_GUESS"
+          },
+          {
+            "rpm": 6500,
+            "torque": 279.359,
+            "status": "DERIVED_REFERENCE"
+          },
+          {
+            "rpm": 7000,
+            "torque": 255,
+            "status": "CALIBRATED_STARTING_GUESS"
+          },
+          {
+            "rpm": 7500,
+            "torque": 230,
+            "status": "CALIBRATED_STARTING_GUESS"
+          },
+          {
+            "rpm": 8000,
+            "torque": 190,
+            "status": "CALIBRATED_STARTING_GUESS"
+          }
+        ],
+        "final_drive_ratio": {
+          "value": 4.1,
+          "status": "REFERENCE_CANDIDATE_ONLY",
+          "note": "1993 US manual reference; do not treat as NFSU1-confirmed. Japanese market ratio differs."
+        },
+        "drivetrain_efficiency": 0.9,
+        "clutch_max_torque_nm": 400,
+        "shift_duration_s": 0.25,
+        "shift_torque_cut_fraction": 0.35
+      },
+      "steering": {
+        "steering_ratio": 15,
+        "maximum_road_wheel_angle_rad": 0.6,
+        "status": "REFERENCE_PLUS_CALIBRATED_STARTING_GUESS",
+        "note": "15:1 is a published 1993 US reference; 0.60 rad is an initial Ackermann center-angle limit, not a measured game parameter."
+      },
+      "aerodynamics": {
+        "drag_area_m2": 0.65,
+        "downforce_coefficient": 0,
+        "status": "CALIBRATED_STARTING_GUESS",
+        "note": "Downforce disabled until sign and magnitude are validated; drag area is a starting estimate only."
+      },
+      "warning": "This seed is intentionally provisional. It is a coherent starting point for the model, not an asserted reconstruction of NFSU1 values. Tune it with repeatable in-game tests."
     }
   },
   "compatibility_notes": [

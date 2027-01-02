@@ -1577,6 +1577,7 @@
       "caveat": "These are serial-car reference values, not verified NFSU1 game parameters. Tune against in-game behavior; do not overwrite raw game gear ratios."
     },
     "rx7_profile": "research_data/nfsu1/rx7_vehicle_model_baseline.json",
-    "calibration_profile_status": "REFERENCE_BASELINE_POPULATED_CRITICAL_SI_FIELDS_STILL_OPEN"
+    "calibration_profile_status": "FULL_INITIAL_ENGINEERING_SEED_POPULATED_REQUIRES_IN_GAME_CALIBRATION",
+    "calibration_seed_policy": "Never overwrite SOURCE_CONFIRMED raw game values with external references or engineering guesses; store them as separate typed fields with provenance."
   }
 }
