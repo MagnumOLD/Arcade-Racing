@@ -49,7 +49,7 @@ func _run_test() -> void:
                 break
 
     vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
-    for _frame in range(360):
+    for _frame in range(420):
         await physics_frame
     var accelerated := vehicle.get_telemetry()
     var acceleration_speed := float(accelerated.get("speed_kmh", 0.0))
@@ -57,6 +57,8 @@ func _run_test() -> void:
         failures.append("Vehicle did not accelerate; speed %.1f km/h." % acceleration_speed)
     if float(accelerated.get("engine_power_kw", 0.0)) <= 0.0:
         failures.append("Engine power telemetry was not generated.")
+    if int(accelerated.get("gear_index", 1)) < 2:
+        failures.append("Automatic transmission did not upshift during acceleration.")
 
     vehicle.set_controls(0.0, 1.0, 0.0, 0.0)
     for _frame in range(180):
