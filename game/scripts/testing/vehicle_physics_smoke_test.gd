@@ -38,6 +38,12 @@ func _run_test() -> void:
         failures.append("Expected four wheel load samples, got %d." % wheel_loads.size())
     if total_load < vehicle.config.mass_kg * 9.8 * 0.55 or total_load > vehicle.config.mass_kg * 9.8 * 1.45:
         failures.append("Static suspension load is outside the expected weight range: %.1f N." % total_load)
+    var contact_details: Array = settled.get("wheel_contact_details", [])
+    for detail in contact_details:
+        if detail is Dictionary and bool(detail.get("contact", false)):
+            if absf(float(detail.get("surface_grip", 1.0)) - 0.65) > 0.05:
+                failures.append("Wheel did not read the test surface friction.")
+                break
 
     vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
     for _frame in range(360):
@@ -46,6 +52,8 @@ func _run_test() -> void:
     var acceleration_speed := float(accelerated.get("speed_kmh", 0.0))
     if acceleration_speed < 10.0:
         failures.append("Vehicle did not accelerate; speed %.1f km/h." % acceleration_speed)
+    if float(accelerated.get("engine_power_kw", 0.0)) <= 0.0:
+        failures.append("Engine power telemetry was not generated.")
 
     vehicle.set_controls(0.0, 1.0, 0.0, 0.0)
     for _frame in range(180):
@@ -62,6 +70,26 @@ func _run_test() -> void:
     if reverse_speed > -1.0:
         failures.append("Reverse input did not move the vehicle backwards; signed speed %.2f m/s." % reverse_speed)
 
+    vehicle.freeze = true
+    var airborne_transform := vehicle.global_transform
+    airborne_transform.origin = Vector3(0.0, 40.0, 0.0)
+    vehicle.global_transform = airborne_transform
+    vehicle.linear_velocity = Vector3.ZERO
+    vehicle.angular_velocity = Vector3.ZERO
+    vehicle.sleeping = false
+    vehicle.freeze = false
+    for _frame in range(30):
+        await physics_frame
+    var airborne := vehicle.get_telemetry()
+    var airborne_contacts := int(airborne.get("wheel_contacts", -1))
+    var airborne_loads: Array = airborne.get("wheel_loads", [])
+    if airborne_contacts != 0:
+        failures.append("Airborne vehicle retained wheel contact.")
+    for load in airborne_loads:
+        if absf(float(load)) > 0.01:
+            failures.append("Airborne wheel retained normal load.")
+            break
+
     if not _is_finite_vector(vehicle.global_position) or not _is_finite_vector(vehicle.linear_velocity):
         failures.append("Vehicle transform or velocity became non-finite.")
 
@@ -74,6 +102,9 @@ func _run_test() -> void:
         "acceleration_speed_kmh": acceleration_speed,
         "braking_speed_kmh": braking_speed,
         "reverse_speed_mps": reverse_speed,
+        "airborne_contacts": airborne_contacts,
+        "airborne_loads_n": airborne_loads,
+        "surface_friction": 0.65,
         "final_position": vehicle.global_position,
         "final_velocity": vehicle.linear_velocity,
     }
@@ -97,6 +128,9 @@ func _create_test_ground() -> StaticBody3D:
     ground.name = "TestGround"
     ground.collision_layer = 1
     ground.collision_mask = 0
+    var material := PhysicsMaterial.new()
+    material.friction = 0.65
+    ground.physics_material_override = material
     var shape := CollisionShape3D.new()
     var box := BoxShape3D.new()
     box.size = Vector3(2000.0, 1.0, 2000.0)

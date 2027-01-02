@@ -8,9 +8,11 @@ The `physics-lab` CI workflow imports the project with Godot 4.8, starts the mai
 
 - four independent wheel contacts and wheel-load samples;
 - static suspension support close to vehicle weight;
+- per-surface friction read from the contacted PhysicsMaterial;
 - forward acceleration;
 - service braking;
 - reverse movement;
+- zero wheel contacts and normal loads while airborne;
 - finite vehicle position and velocity.
 
 The smoke test is a technical regression check. It does not replace driving the vehicle in the actual game.
