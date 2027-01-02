@@ -18,7 +18,7 @@
 |---|---|---|---|---|
 | NFS-TIRE | Шины и колёса | PARTIAL | Low-slip: `Fx=wheel+0x108/Tire+0x10`, `Fy` по семи боковым кривым. Sliding gate подтверждён; восстановлена структура общего вектора `Fx=s_long*k`, `Fy=-s_lateral*k`, brake/lock path и последующая общая нормализация; friction circle подтверждён | Полная x87-алгебра `k`, единицы, brake-input semantics, BSS curve[0], вращательная динамика |
 | NFS-SUSP | Подвеска | PARTIAL | Подтверждены virtual dispatch, compression/contact/rate, формула output `+0x24` и переход к `wheel+0x158`. Установлены операционные роли p[0..6]: прогрессия/масштаб пружины, два damping коэффициента, linked coupling, верхний/нижний пределы; p[7] этим методом не читается | SI units и калибровка параметров/output; `+0x88`, linked state, BSS `0x734A98`, p[7] consumer; ориентация пар колёс |
-| NFS-DRIVE | Двигатель и трансмиссия | PARTIAL | `+0x1C0` выбирает pair A/B/both и профиль 0/1/2; `0x46DAD0` связывает средние скорости колёс, коэффициенты `+0x1B8/+0x1BC` и 8 gear ratios `+0x1D0..+0x1EC`; RX7 ratios восстановлены | Единицы drivetrain scalar, физическая ориентация pair A/B, 27 полей профилей, момент, limiter, boost/NOS, сцепление и времена переключений |
+| NFS-DRIVE | Двигатель и трансмиссия | PARTIAL | Помимо wheel-pair/gear mapping восстановлены: `0x46DE40` wheel-force/torque feedback scalar; `0x46E470` добавляет drive torque в `wheel+0x108` с contact/lock и pair split; `0x46DD00` корректирует wheel angular speed `+0x28` (не распределяет torque); `0x46DF10` использует thresholds 0.05/0.95/1.0 для state/input classifier | Полная формула `0x46DD00`, единицы, семантика 27 profile fields, torque-RPM, limiter, boost/NOS, clutch/shift, смысл input/state, pair A/B orientation |
 | NFS-BODY | Кузов и аэродинамика | PARTIAL | `0x479660`: `F=-C*g(|v|)*v`, таблица drag `(0,0),(0.4,0),(2,20)`; `0x479700`: угол-зависимая сила вдоль базиса кузова, порог 5°, масштаб 1.5, clamp `[-3,4/7]` | Физический смысл второй силы, масса, центр масс, инерция, коэффициент/единицы drag и точки приложения |
 | NFS-COLL | Столкновения | PARTIAL | Восстановлен contact pipeline: `48C670/48DB5E/48E698 → 483B00 → 47DCE0/47DDE0` (frame transforms), `484050/483DA0` (contact correction), `47D510` (relative-motion snapshot `+0x1E0..+0x24C`, dt `+0x274`) | Найти downstream consumer snapshot, contact normal/penetration и реальное применение normal/tangential impulse, restitution, friction, auto-auto и auto-world |
 | NFS-CYCLE | Физический цикл | PARTIAL | `0x477910` вычисляет adaptive substep до 4.4 мс; `0x46AFC0` собирает производные компонентов, `0x46AE90` выполняет явный Эйлер `state += dt_sub*derivative`; RigidBody имеет 32 state values и отдельный quaternion/basis refresh `0x585290`. `0x478830` обходит 4 колеса и вызывает `0x4789E0` | Mapping 32 state values, порядок virtual scheduling относительно vehicle wrapper, смысл пяти агрегируемых объектов и единицы |
@@ -53,8 +53,8 @@
 | `0x46D440` | Torque-like scalar; связан с drivetrain class method `0x46D3D0` и выбранным profile pointer, семантика 27 полей открыта | Расшифровать входные поля через caller/callee и конфигурацию |
 | `0x46DF10` | Классификация входа по состояниям 0..3 | Установить значение состояний и источник входа |
 | `0x46DFB0` | Машина состояний переключения/трансмиссии, gear-like индексы | Сопоставить конфигурацию передач и переходы |
-| `0x46E470` | Распределение torque-like величины между парами колёс | Установить тип дифференциала и связь с параметрами автомобиля |
-| `0x46DAD0`, `0x46DC80`, `0x46D7E0`, `0x46D3D0` | `0x46DAD0` вычисляет wheel-derived scalar по парным скоростям, conversion coefficients и gear ratio; `0x46DC80` усредняет slip/relative speed выбранных пар; `0x46D7E0` связывает эти данные с drivetrain component | Установить единицы, pair A/B mapping и shift logic |
+| `0x46E470` | Добавляет drive torque-like вклады в `wheel+0x108`; contact/lock-aware split, mode 1/2 и speed-share clamp `[0.175,0.825]` | Установить физический смысл режимов и коэффициентов; не назначать тип дифференциала без доказательств |
+| `0x46DAD0`, `0x46DC80`, `0x46DD00`, `0x46DE40`, `0x46D7E0`, `0x46D3D0` | `0x46DAD0` вычисляет wheel-speed scalar; `0x46DC80` отдельно усредняет `wheel+0x164`; `0x46DD00` корректирует `wheel+0x28`; `0x46DE40` собирает wheel torque/force feedback; `0x46E470` добавляет drive torque в `wheel+0x108` | Установить единицы и полную коррекцию wheel speed; закрыть engine profile semantics, clutch/shift и pair orientation |
 
 ### Кузов, силы и физический цикл
 
@@ -112,3 +112,12 @@
 - Найден подтверждённый общий интеграционный путь компонентов: `0x46AFC0` собирает производные через virtual slot `+0x18`, а `0x46AE90` выполняет `state[i] += dt_sub * derivative[i]` для state arrays компонентов. Это явный шаг Эйлера, а не просто накопление сил.
 - Для класса `RigidBody` подтверждены vtable `0x6B9614`, 32 state values, state pointer `object+0x20), derivative builder `0x584E90) и virtual refresh `0x585290). Последний обновляет quaternion-derived basis; он не является самим интегратором.
 - Точное соответствие 32 state values физическим величинам и точный порядок dispatch относительно vehicle wrapper остаются открытыми.
+
+
+## Дополнение цикла 2027-01-02: drivetrain wheel coupling
+
+- Исправлена классификация `0x46DD00`: функция записывает wheel angular speed `+0x28), не torque accumulator. Старое описание как распределителя момента было неверным.
+- Подтверждена feedback-структура `0x46DE40): `(wheel+0x108 - Tire+0x10*wheel+0x118)/wheel+0x2C`, усреднение выбранных пар, коэффициенты engine block и gear ratio.
+- Подтверждено фактическое место добавления drive torque: `0x46E470` пишет в `wheel+0x108`, учитывает wheel lock, contact-dependent split и speed-share mode. Тип differential не назначен.
+- `0x46DF10` напрямую использует thresholds 0.05, 0.95, 1.0 и 0.0, но смысл входа и состояний не доказан.
+- Направление остаётся PARTIAL: torque curve, boost/NOS, clutch, limiter, shift timings, единицы и 27-полевой profile semantics не закрыты.

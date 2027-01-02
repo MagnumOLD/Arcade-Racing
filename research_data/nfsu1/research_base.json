@@ -67,9 +67,9 @@
     },
     {
       "va": "0x46DF10",
-      "role": "classifies input into state values 0..3",
-      "status": "confirmed",
-      "notes": "Writes state +0x44 and updates +0x60/+0x14 using threshold comparisons."
+      "role": "drivetrain normalized input/state classifier",
+      "status": "confirmed_thresholds_input_semantics_unknown",
+      "notes": "Called from 0x461B98 with value sourced from outer object+0x2B4. Uses thresholds 0.05, 0.95, 1.0 and 0.0, updates drivetrain component+0x44, +0x14 and +0x60. It is not yet proven whether the input represents clutch, throttle, gear command or another control."
     },
     {
       "va": "0x46DFB0",
@@ -79,9 +79,9 @@
     },
     {
       "va": "0x46E470",
-      "role": "distributes scalar torque-like input across two wheel pairs",
-      "status": "confirmed_behavior_inferred_semantics",
-      "notes": "Uses wheel contact, lock and angular speed; adds to wheel+0x108. Exact differential classification not established."
+      "role": "drive torque-like input distribution to wheel torque accumulators",
+      "status": "confirmed_output_and_split_structure_partial",
+      "notes": "Adds contributions to wheel+0x108 for selected driven wheels, skipping locked wheels (wheel+0x10C!=0). Multiplies input by current gear ratio and profile factors. Pair split uses contact-dependent base share (0.35 when both wheels contact; otherwise 0.5 fallback), config mode 1 selects complement, mode 2 selects share, other modes derive speed ratio and clamp to [0.175,0.825] with 0.5 fallback near zero angular-speed sum. Exact differential semantics and units remain unknown."
     },
     {
       "va": "0x46E6C0",
@@ -295,15 +295,15 @@
     },
     {
       "va": "0x46DC80",
-      "role": "average driven-pair slip/relative-speed scalar",
-      "status": "confirmed_pair_selection_formula_semantics_partial",
-      "notes": "Uses CarPhysicsInfo+0x1C0 with the same thresholds as 0x46DAD0. Reads wheel+0x164 from pair B (+0x2C/+0x30) when selector>=0.001 and pair A (+0x24/+0x28) when selector<=0.999; returns the arithmetic average over the included wheel entries. This supplies a driven-wheel relative-speed/slip scalar; exact consumer semantics remain partial."
+      "role": "average driven-wheel relative-slip channel",
+      "status": "confirmed_dataflow",
+      "notes": "Uses selector CarPhysicsInfo+0x1C0 to include pair A for selector<=0.999 and pair B for selector>=0.001; averages wheel+0x164 across included wheels. Distinct from 0x46DAD0, which averages wheel angular speed +0x28."
     },
     {
       "va": "0x46DD00",
-      "role": "drivetrain shift/torque state helper",
-      "status": "confirmed_call_relationship_semantics_partial",
-      "notes": "Calls 0x46DAD0, uses the returned wheel-derived drivetrain scalar with state/config thresholds, checks contact/slip flags on selected wheel pairs, and updates wheel angular speeds/torque state in branches. Exact shift thresholds and units remain open."
+      "role": "drivetrain wheel angular-speed correction",
+      "status": "confirmed_output_field_semantics_partial_formula",
+      "notes": "Calls 0x46DAD0, compares the wheel-derived drivetrain scalar against a supplied target and config thresholds, checks active axle-pair selector/contact flags, and in its correction branches writes wheel+0x28 (angular speed). It does not write wheel+0x108; do not classify it as torque distribution. Full correction formula/units remain open."
     },
     {
       "va": "0x48C670",
@@ -358,6 +358,12 @@
       "role": "RigidBody quaternion/basis refresh",
       "status": "confirmed_vtable_slot_partial",
       "notes": "RigidBody vtable 0x6B9614 slot +0x1C, invoked by generic dispatcher 0x46B020. Rebuilds basis +0xA0..+0xA8 from quaternion state around +0x70..+0x78 and +0x148, normalizes quaternion under a small-norm guard, and performs conditional geometry correction through 0x584750. Not itself the Euler integrator."
+    },
+    {
+      "va": "0x46DE40",
+      "role": "drivetrain wheel torque/longitudinal-force feedback scalar",
+      "status": "confirmed_formula_structure_units_unknown",
+      "notes": "For participating wheels computes (wheel[+0x108] - Tire[+0x10]*wheel[+0x118]) / wheel[+0x2C], averages each selected pair, scales pair A/B by engine block +0x08/+0x0C (CarPhysicsInfo +0x1B8/+0x1BC), combines according to selector +0x10, and multiplies by current gear ratio at engine block +0x20+4*gear. Units and exact physical interpretation remain unknown."
     }
   ],
   "structures": {
@@ -997,6 +1003,20 @@
       "function": "0x46AE90",
       "expression": "state[i] = state[i] + dt_sub * derivative[i]",
       "notes": "0x46AFC0 collects per-component derivatives through virtual slot +0x18; 0x46AE90 integrates the concatenated buffer into each component state array. For RigidBody, 32 values begin at object+0x20. Exact field mapping remains open."
+    },
+    {
+      "id": "drivetrain_wheel_feedback_scalar",
+      "status": "confirmed_formula_structure_units_unknown",
+      "function": "0x46DE40",
+      "expression": "per_wheel=(wheel[+0x108]-Tire[+0x10]*wheel[+0x118])/wheel[+0x2C]; average each active pair; multiply pair A/B by engine_block[+0x08]/[+0x0C]; combine by selector; multiply by gear_ratio[+0x20+4*gear]",
+      "notes": "Exact x87 operation order and branch gates are in drivetrain_variant_audit.md. Units and physical interpretation are not established."
+    },
+    {
+      "id": "drivetrain_drive_torque_distribution",
+      "status": "confirmed_output_and_split_structure_partial",
+      "function": "0x46E470",
+      "expression": "wheel[+0x108] += drive_scalar * gear_ratio * profile_factor * wheel_share; only if wheel[+0x10C]==0",
+      "notes": "Wheel share depends on pair contact flags and config mode; mode 1 uses complement, mode 2 uses share, other modes use angular-speed ratio clamped to [0.175,0.825] with 0.5 fallback. This does not identify a named differential type."
     }
   ],
   "open_questions": [
@@ -1006,7 +1026,6 @@
     "determine SI units and physical calibration of the eight-float Suspension parameter blocks; p[0..6] operational roles are now established, p[7] consumer remains unknown",
     "engine torque/boost/NOS semantics",
     "clutch and shift transition semantics",
-    "differential type and drive-split field mapping",
     "mass, inertia and aerodynamic model",
     "auto-auto and auto-world collision solver",
     "whether 0x477770/0x588520 is a suspension constraint: only lifecycle-like direct callsites are present; no direct call from 0x4789E0 vehicle-step path",
@@ -1027,7 +1046,12 @@
     "determine runtime initialization/source of BSS scalar 0x734A98 used by Suspension::0x587FF0",
     "establish meanings of Suspension component +0x88 and linked state pointer +0x18/+0x1C in the output scalar equation",
     "map Suspension output +0x24 through component +0xB0 and wheel +0x158 to physical units and normal-load semantics",
-    "confirm front/rear (or left/right pair) orientation of wheel slots 0/1 versus 2/3 in the CarPhysicsInfo+0x170/+0x190 parameter binding"
+    "confirm front/rear (or left/right pair) orientation of wheel slots 0/1 versus 2/3 in the CarPhysicsInfo+0x170/+0x190 parameter binding",
+    "determine exact x87 wheel angular-speed correction formula and units in 0x46DD00",
+    "map 0x46DF10 input from outer object+0x2B4 and drivetrain component states +0x44/+0x14/+0x60 to actual driver controls",
+    "map all 27 drivetrain profile floats to the reads in 0x46D440, 0x46D610 and related routines; resolve the runtime pointer/data interpretation conflict before assigning semantics",
+    "determine the physical meaning and units of wheel+0x2C, Tire+0x10 and the feedback scalar computed by 0x46DE40",
+    "establish whether CarPhysicsInfo+0x1B8/+0x1BC are true final-drive ratios or equivalent wheel-speed conversion coefficients"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",
@@ -1070,6 +1094,8 @@
     "document": "docs/nfsu1_physics/physics_model.md",
     "status": "PARTIAL_SOURCE_GROUNDED_PORT_SPEC",
     "goal": "produce a vehicle physics model for Arcade-Racing; binary reverse engineering is supporting evidence, not the deliverable",
-    "note": "The spec distinguishes source-confirmed equations from Godot implementation decisions and explicitly lists unresolved calibration/solver questions."
+    "note": "The spec distinguishes source-confirmed equations from Godot implementation decisions and explicitly lists unresolved calibration/solver questions.",
+    "last_updated": "2027-01-02",
+    "latest_completed_area": "drivetrain wheel coupling, torque distribution and feedback structure"
   }
 }

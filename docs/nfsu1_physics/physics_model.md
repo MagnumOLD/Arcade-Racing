@@ -206,14 +206,23 @@ if F > L:
 - RX-7: `[-3.48, 0, 3.48, 2.02, 1.39, 1.10, 0.85, 0]`.
 - `CarPhysicsInfo+0x1C0` выбирает один из трёх drivetrain profiles по порогам 0.2 и 0.8.
 - `0x46DAD0` использует средние угловые скорости пар A/B, коэффициенты `+0x1B8/+0x1BC`, gear ratio и текущий gear index.
-- `0x46DC80` усредняет slip/relative-speed значения тех же выбранных колёсных пар.
-- `0x46E470` распределяет torque-like величину по четырём колёсам; учитывает contact/lock и режим pair split.
+- `0x46DC80` усредняет wheel `+0x164` relative-slip channel по тем же выбранным парам; это отдельный сигнал, не угловая скорость.
+- `0x46DD00` корректирует wheel angular speed `+0x28` на основе drivetrain-derived scalar, целевого значения, selector и contact flags. Это не распределитель момента.
+- `0x46DE40` формирует feedback scalar из `(wheel+0x108 - Tire+0x10 * wheel+0x118) / wheel+0x2C` по ведущим парам, затем применяет pair coefficients и gear ratio.
+- `0x46E470` добавляет drive torque-like вклады в wheel `+0x108), пропуская locked wheels; внутри пары использует contact-dependent base share и режимное/скоростное распределение.
 - Все 35 автомобилей имеют выгруженные drivetrain selector, коэффициенты pair A/B и gear ratios; 27-полевые variant profiles выгружены как raw values.
+
+### Частично восстановленная передача момента
+
+Для выбранной ведущей пары `0x46E470` добавляет в колесные torque accumulators `wheel+0x108` входной drivetrain scalar после gear-ratio и профильных множителей. Locked wheels пропускаются. Внутри пары используется contact-dependent split (0.35 при обоих contact flags, иначе базовый fallback 0.5) либо скоростная доля, ограниченная `[0.175, 0.825]`; mode 1 использует дополнение доли, mode 2 — саму долю. Тип дифференциала из этого не следует.
+
+`0x46DE40` возвращает feedback scalar, содержащий средние по парам выражения `(wheel+0x108 - Tire+0x10*wheel+0x118)/wheel+0x2C`, масштабированные коэффициентами engine block `+0x08/+0x0C) и gear ratio. `0x46DD00` использует wheel-derived scalar для коррекции wheel angular speed `+0x28), а не для записи drive torque.
 
 ### Не установлено
 
 - точные значения момента по RPM и единицы;
 - связь 27 полей профиля с моментом, boost, NOS, clutch и shift;
+- точная семантика нормализованного входа `0x46DF10` (пороги 0.05/0.95/1.0) и состояний `+0x44`;
 - ограничитель оборотов и engine braking;
 - точные времена переключения и torque cut;
 - физическая ориентация pair A/B;
