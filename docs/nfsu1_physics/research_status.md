@@ -22,7 +22,7 @@
 | NFS-BODY | Кузов и аэродинамика | PARTIAL | `0x479660`: `F=-C*g(|v|)*v`, таблица drag `(0,0),(0.4,0),(2,20)`; `0x479700`: угол-зависимая сила вдоль базиса кузова, порог 5°, масштаб 1.5, clamp `[-3,4/7]` | Физический смысл второй силы, масса, центр масс, инерция, коэффициент/единицы drag и точки приложения |
 | NFS-COLL | Столкновения | PARTIAL | Восстановлен contact pipeline: `48C670/48DB5E/48E698 → 483B00 → 47DCE0/47DDE0` (frame transforms), `484050/483DA0` (contact correction), `47D510` (relative-motion snapshot `+0x1E0..+0x24C`, dt `+0x274`) | Найти downstream consumer snapshot, contact normal/penetration и реальное применение normal/tangential impulse, restitution, friction, auto-auto и auto-world |
 | NFS-CYCLE | Физический цикл | PARTIAL | `0x477910` вычисляет adaptive substep до 4.4 мс; `0x46AFC0` собирает производные компонентов, `0x46AE90` выполняет явный Эйлер; `0x5848B0` накапливает силу и `r×F` с caps 1000/10; `0x475110→0x4766B0` проходит четыре wheel/contact slots и передаёт вклады в force/moment path | Mapping 32 state values, порядок virtual scheduling, семантика четырёх slot inputs, SI units, масса/инерция/центр масс |
-| NFS-CARS | Автомобили и структуры | PARTIAL | Для всех 35 машин выгружены 8 gear ratios, коэффициенты pair A/B и selector; 11 pair-A-only, 18 both-pairs, 6 pair-B-only. Дополнительно выгружены 70 восьмиfloatовых Suspension-блоков: `CarPhysicsInfo+0x170` для слотов 0/1 и `+0x190` для 2/3. RX7: selector 1.0, передачи `[-3.48,0,3.48,2.02,1.39,1.10,0.85,0]` | Семантика 4×4 матриц и 27-полевых профилей, точное соответствие pair A/B фронту/заду, единицы и смысл параметров подвески, полный профиль RX7 |
+| NFS-CARS | Автомобили и структуры | PARTIAL | Для 35 машин есть drivetrain, Suspension и отдельный RigidBody raw export: scalar `+0x000`, matrix `+0x010`, modifier `+0x050`; подтверждены inverse matrix runtime destinations `+0x150/+0x190`. Старый export 4×4 массивов `+0x150/+0x190` относится к отдельному nested structure/consumer `0x46A510`, не к входной матрице RigidBody | Физический смысл RigidBody scalar/matrix, семантика отдельных CarPhysicsInfo matrix arrays и 27-полевых профилей, pair A/B orientation, units and full RX7 profile |
 | NFS-FINAL | Сверка и спецификация | PARTIAL | Создана source-grounded рабочая спецификация `physics_model.md`, отделяющая подтверждённые формулы от решений Godot и открытых вопросов; старые неподтверждённые Atlas-адреса удалены из основной модели | Закрыть критические зависимости, единицы и параметры, затем провести размерностную/логическую сверку и довести спецификацию до готовой к реализации |
 
 ## Уже исследованные объекты — не повторять с нуля
@@ -144,3 +144,11 @@
 - Подтверждён broadphase AABB candidate path: `0x440820` reset, `0x440890` overlap/rebuild.
 - `0x484050` теперь классифицирован по фактическому call flow: собирает и корректирует contact points, вызывает `0x483DA0` и `0x483F90), но не изменяет rigid-body state/force accumulators.
 - NFS-COLL переведён из NOT_STARTED в PARTIAL: геометрический этап понятнее, но impulse response всё ещё не найден.
+
+
+## Дополнение цикла 2027-01-02: RigidBody parameter block
+
+- Конструктор `0x584590` принимает CarPhysicsInfo base и создаёт reciprocal scalar pair `+0x144/+0x148`, а также inverse matrices `+0x150/+0x190` из входной матрицы `CarPhysicsInfo+0x010`.
+- Второй matrix slot создаётся после умножения input matrix element `+0x028) на scalar `CarPhysicsInfo+0x050`. Для всех 35 автомобилей element `+0x028) равен нулю, поэтому обе inverse matrices при инициализации одинаковы.
+- Добавлена выгрузка `rigid_body_parameters_raw.csv` для всех 35 машин. Старый `vehicle_parameter_matrices_raw.csv` остаётся отдельной структурой, используемой consumer `0x46A510`; эти два вида матриц нельзя смешивать.
+- `0x584E90) теперь имеет частичную карту 26 из 32 output slots по прямому dataflow; физические имена всех каналов ещё не присвоены.

@@ -83,3 +83,29 @@ state[i] = state[i] + dt_sub * derivative[i]
 - проверки устойчивости модели.
 
 Открыто: mapping 32 state values, масса/инерция, полная семантика производных, и точный scheduling.
+
+
+## Дополнение: параметризация RigidBody и карта производных (2027-01-02)
+
+### Инициализация
+
+`0x584590` получает параметрический блок автомобиля:
+- `parameter[0]` → `RigidBody+0x144`;
+- `1/parameter[0]` → `RigidBody+0x148`;
+- обратная 4×4 матрица `parameter+0x10` → `RigidBody+0x150`;
+- копия матрицы с изменённым элементом `+0x28) (умножение на `parameter+0x50`) инвертируется в `RigidBody+0x190`.
+
+`RigidBody+0x144/+0x148` не переименовываются в массу: `+0x148` также используется как quaternion component в `0x585290`. Матрица может быть inertia-like, но это пока не подтверждённое физическое имя.
+
+Для всех 35 машин matrix element 10 (`+0x28)) в исходном BUN равен нулю, поэтому две inverse matrices при инициализации совпадают.
+
+### Карта выходных производных 0x584E90
+
+Для 32-float output buffer установлены следующие прямые dataflow:
+- offsets `+0x00/+0x04/+0x08` ← object `+0xA0/+0xA4/+0xA8`;
+- offsets `+0x10..+0x4C` ← helper `0x584DE0`, которому передаются object `+0x30` (16-float state matrix) и object `+0xC0) (vector channel);
+- offsets `+0x50/+0x54/+0x58` ← object `+0x110/+0x114/+0x118`;
+- offsets `+0x60/+0x64/+0x68` ← object `+0x120/+0x124/+0x128`;
+- offset `+0x70` ← отдельный scalar expression, точная семантика не закрыта.
+
+Offsets `+0x0C,+0x5C,+0x6C,+0x74,+0x78,+0x7C` этим методом не записываются. Это dataflow map, не семантическая разметка position/velocity/quaternion для всех 32 значений.

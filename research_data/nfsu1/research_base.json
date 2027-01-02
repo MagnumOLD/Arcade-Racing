@@ -400,6 +400,24 @@
       "role": "AABB overlap and collision candidate list rebuild",
       "status": "confirmed_geometry_partial",
       "notes": "Builds min/max bounds through 0x5673A0, compares axis intervals, releases previous candidate references and rebuilds candidate records when overlap checks pass. No impulse response."
+    },
+    {
+      "va": "0x584590",
+      "role": "RigidBody parameter initialization",
+      "status": "confirmed_dataflow_units_unknown",
+      "notes": "Stores parameter[0] and its reciprocal into object+0x144/+0x148; inverts 4x4 matrix at parameter+0x10 via 0x564E10 into object+0x150; scales matrix element +0x28 by parameter+0x50 and inverts into object+0x190. +0x148 is also used as quaternion component by 0x585290; do not call the scalar pair mass/inverse mass."
+    },
+    {
+      "va": "0x564E10",
+      "role": "4x4 matrix inversion helper",
+      "status": "confirmed",
+      "notes": "Computes determinant/cofactor inverse of a 4x4 matrix and writes the inverse to the output buffer."
+    },
+    {
+      "va": "0x584DE0",
+      "role": "RigidBody matrix derivative helper",
+      "status": "confirmed_dataflow_partial_semantics",
+      "notes": "Called by 0x584E90 with object+0x30 matrix state, object+0xC0 vector channel and derivative output+0x10; writes a 4x4 derivative-like block. Exact physical axes remain open."
     }
   ],
   "structures": {
@@ -959,6 +977,42 @@
       "vector_output": "0x483F90",
       "motion_snapshot": "0x47D510",
       "impulse_solver": "not_identified"
+    },
+    "rigid_body_parameter_block": {
+      "scalar_offset": "CarPhysicsInfo+0x000",
+      "scalar_reciprocal_runtime_destinations": [
+        "RigidBody+0x144",
+        "RigidBody+0x148"
+      ],
+      "matrix_input_offset": "CarPhysicsInfo+0x010",
+      "matrix_modifier_offset": "CarPhysicsInfo+0x050",
+      "matrix_modified_element_offset": "0x028",
+      "inverse_matrix_destinations": [
+        "RigidBody+0x150",
+        "RigidBody+0x190"
+      ],
+      "all_35_cars_matrix_element_0x28": 0,
+      "implication": "The two inverse matrices are identical at initialization for the recorded 35 vehicles.",
+      "semantics": "unknown; do not label as mass/inertia without further proof"
+    },
+    "rigid_body_derivative_output": {
+      "state_value_count": 32,
+      "direct_output_slots": {
+        "0x00-0x08": "object+0xA0..+0xA8",
+        "0x10-0x4C": "0x584DE0(object+0x30 matrix, object+0xC0 vector)",
+        "0x50-0x58": "object+0x110..+0x118",
+        "0x60-0x68": "object+0x120..+0x128",
+        "0x70": "separate scalar expression; semantics unknown"
+      },
+      "unwritten_slots": [
+        "0x0C",
+        "0x5C",
+        "0x6C",
+        "0x74",
+        "0x78",
+        "0x7C"
+      ],
+      "semantics": "partial dataflow only"
     }
   },
   "formulas": [
@@ -1130,7 +1184,6 @@
     "determine SI units and physical calibration of the eight-float Suspension parameter blocks; p[0..6] operational roles are now established, p[7] consumer remains unknown",
     "engine torque/boost/NOS semantics",
     "clutch and shift transition semantics",
-    "mass, inertia and aerodynamic model",
     "auto-auto and auto-world collision solver",
     "whether 0x477770/0x588520 is a suspension constraint: only lifecycle-like direct callsites are present; no direct call from 0x4789E0 vehicle-step path",
     "determine semantics of four-wheel geometry state written by 0x477570/0x587F90; do not conflate wheel-object offsets +0x170/+0x174 with CarPhysicsInfo offsets +0x170/+0x190",
@@ -1157,7 +1210,10 @@
     "establish whether CarPhysicsInfo+0x1B8/+0x1BC are true final-drive ratios or equivalent wheel-speed conversion coefficients",
     "establish physical units and interpretation of the 0x586980 geometry multiplier and wheel+0x158; the exact dimensionless expression g=4*|A×B|^2-3, upper clamp 0.3, is now confirmed",
     "map all four per-slot input fields and the exact force scalar formula in 0x4766B0; establish whether this path is directly fed by suspension support or tire forces",
-    "identify the actual collision response/impulse solver outside the confirmed AABB/contact-point pipeline; search for writes to both bodies' linear/angular velocity or force/moment state"
+    "identify the actual collision response/impulse solver outside the confirmed AABB/contact-point pipeline; search for writes to both bodies' linear/angular velocity or force/moment state",
+    "establish physical meaning/units of CarPhysicsInfo+0x000 scalar and reciprocal RigidBody+0x144/+0x148; do not assume mass because +0x148 is used in quaternion/basis refresh",
+    "establish physical interpretation and coordinate frame of CarPhysicsInfo+0x010 matrix and its runtime inverse copies RigidBody+0x150/+0x190",
+    "map the remaining six unwritten derivative slots and physical meaning of all 32 RigidBody state values"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",

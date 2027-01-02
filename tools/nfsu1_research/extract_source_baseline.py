@@ -186,6 +186,42 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
                 "phys_plus_190_16f": format_floats(floats(data, physics + 0x190, 16)),
             })
 
+    rigid_body_path = output_csv.parent / "rigid_body_parameters_raw.csv"
+    rigid_body_columns = [
+        "index", "car_name", "record_file_offset", "physics_file_offset",
+        "parameter_000_f32", "parameter_000_reciprocal_runtime_f32",
+        "matrix_010_raw_16f", "matrix_modifier_050_f32",
+        "matrix_010_modified_element_10_16f",
+        "runtime_inverse_matrix_a_destination", "runtime_inverse_matrix_b_destination",
+    ]
+    with rigid_body_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=rigid_body_columns)
+        writer.writeheader()
+        for index in range(RECORD_COUNT):
+            record = RECORD_START + index * RECORD_STRIDE
+            physics = record + PHYSICS_OFFSET
+            raw_name = data[record:record + 16].split(b"\\0", 1)[0]
+            name = raw_name.decode("ascii")
+            scalar = floats(data, physics, 1)[0]
+            matrix = list(floats(data, physics + 0x10, 16))
+            modifier = floats(data, physics + 0x50, 1)[0]
+            modified_matrix = matrix.copy()
+            modified_matrix[0x28 // 4] *= modifier
+            row = {
+                "index": index,
+                "car_name": name,
+                "record_file_offset": f"0x{record:06X}",
+                "physics_file_offset": f"0x{physics:06X}",
+                "parameter_000_f32": format(scalar, ".9g"),
+                "parameter_000_reciprocal_runtime_f32": format(1.0 / scalar, ".9g") if scalar != 0.0 else "inf",
+                "matrix_010_raw_16f": format_floats(tuple(matrix)),
+                "matrix_modifier_050_f32": format(modifier, ".9g"),
+                "matrix_010_modified_element_10_16f": format_floats(tuple(modified_matrix)),
+                "runtime_inverse_matrix_a_destination": "RigidBody+0x150",
+                "runtime_inverse_matrix_b_destination": "RigidBody+0x190",
+            }
+            writer.writerow(row)
+
     variant_map_path = output_csv.parent / "car_drivetrain_variant_map.csv"
     variant_map_columns = [
         "index", "car_name", "record_file_offset", "physics_file_offset",
@@ -273,6 +309,16 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
         "parameter_matrices_csv": str(matrix_path),
         "parameter_matrices_csv_sha256": sha256(matrix_path),
         "parameter_matrices": {"selector_offset": "0x138", "matrix_a_offset": "0x150", "matrix_b_offset": "0x190", "matrix_float_count": 16},
+        "rigid_body_parameters_csv": str(rigid_body_path),
+        "rigid_body_parameters_csv_sha256": sha256(rigid_body_path),
+        "rigid_body_parameter_binding": {
+            "scalar_offset": "0x000",
+            "matrix_offset": "0x010",
+            "matrix_modifier_offset": "0x050",
+            "modified_matrix_element_offset": "0x028",
+            "runtime_inverse_matrix_destinations": ["RigidBody+0x150", "RigidBody+0x190"],
+            "note": "Raw fields only; physical semantics and units are not assigned."
+        },
         "car_names": [row["car_name"] for row in rows],
     }
 
@@ -427,7 +473,7 @@ def main() -> None:
     exe_info = read_pe(args.exe, exe_data) if args.exe else None
     manifest = {
         "tool": "extract_source_baseline.py",
-        "tool_version": 6,
+        "tool_version": 7,
         "exe": exe_info,
         "exe_tables": extract_exe_tables(args.exe, args.out_dir, args.allow_changed, exe_data, exe_info) if args.exe else None,
         "bun": extract_bun(args.bun, args.out_dir / "vehicle_data_raw.csv", args.allow_changed),
