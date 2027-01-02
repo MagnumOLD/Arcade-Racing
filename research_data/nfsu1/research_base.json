@@ -829,6 +829,16 @@
       },
       "derivative_builder": "0x586BE0",
       "transform_refresh": "0x586810"
+    },
+    "drivetrain_component": {
+      "pair_a_b_orientation": {
+        "pair_a": "front axle (inferred)",
+        "pair_b": "rear axle (inferred)",
+        "evidence": "Cross-validation of CarPhysicsInfo+0x1C0 selector groups against known FWD/RWD/AWD production-car layouts across the 35-car profile map.",
+        "confidence": "strong_inference_not_direct_slot_proof",
+        "rx7": "selector=1.0 activates pair B; inferred rear-wheel drive",
+        "unresolved": "Direct wheel-slot attachment order and exact front-left/front-right/rear-left/rear-right mapping."
+      }
     }
   },
   "tables": {
@@ -1353,7 +1363,7 @@
       "status": "confirmed_dataflow_formula_units_unknown",
       "function": "0x46DAD0",
       "expression": "A = selector<=0.999 ? avg(omega[pairA0],omega[pairA1])*CarPhysicsInfo[0x1B8] : 0; B = selector>=0.001 ? avg(omega[pairB0],omega[pairB1])*CarPhysicsInfo[0x1BC] : 0; q = (selector>=0.001 ? (A+B)*0.5 : A); result=q*gear_ratio[engine[0x3C]] where gear_ratio[i]=CarPhysicsInfo[0x1D0+4*i]",
-      "notes": "The returned scalar is used by 0x46DD00 and 0x46DFB0. Units and exact physical label remain unknown."
+      "notes": "The returned scalar is used by 0x46DD00 and 0x46DFB0. Units and exact physical label remain unknown. Cross-profile vehicle-layout validation strongly infers pair A=front axle and pair B=rear axle: A-only profiles include known FWD models, B-only profiles include known RWD models, and both-pair profiles include known AWD models. This is inference, not direct proof of wheel-slot attachment order."
     },
     {
       "id": "driven_pair_slip_average",
@@ -1455,7 +1465,7 @@
     "locate any runtime writer for lateral curve[0] at BSS 0x734AA8 or prove it remains a zero baseline in the shipped game",
     "assign physical meanings to the 26 active RigidBody state slots and their derivatives by tracing caller buffer semantics and downstream consumers; six reserved slots are excluded from get/set and derivative paths",
     "establish whether 0x47A0A0 is a collision/impact response, stability aid or another event-state subsystem",
-    "confirm physical orientation of pair A and pair B and whether +0x1B8/+0x1BC are final-drive ratios or equivalent drivetrain speed coefficients",
+    "directly verify pair A/front and pair B/rear orientation and exact wheel-slot attachment order; current cross-profile evidence strongly supports this mapping but does not prove pointer ordering",
     "map shift-state thresholds and determine units of 0x46DAD0 wheel-derived drivetrain scalar",
     "identify the downstream consumer of 0x47D510 relative-motion channels and the actual normal/tangential impulse application routine",
     "determine runtime initialization/source of BSS scalar 0x734A98 used by Suspension::0x587FF0",
