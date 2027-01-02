@@ -227,6 +227,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         var brake_torque := _wheel_brake_torque(service_brake, float(_controls["handbrake"]), wheel_index)
         var wheel_inertia := maxf(config.wheel_inertia_kg_m2, 0.1)
         var wheel_omega_after_drive := wheel_omega + drive_torque / wheel_inertia * delta
+        var wheel_locked := false
         if brake_torque > 0.0:
             var brake_direction := signf(wheel_omega_after_drive)
             if absf(brake_direction) < 0.1:
@@ -236,6 +237,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             var brake_delta := brake_torque / wheel_inertia * delta
             if absf(wheel_omega_after_drive) <= brake_delta:
                 wheel_omega = 0.0
+                wheel_locked = true
             else:
                 wheel_omega = wheel_omega_after_drive - brake_direction * brake_delta
         else:
@@ -280,7 +282,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
                     lateral_force = combined_force.y
                 var tire_force := wheel_forward * longitudinal_force + wheel_right * lateral_force
                 state.apply_force(tire_force, local_contact)
-                wheel_omega -= longitudinal_force * config.wheel_radius / maxf(config.wheel_inertia_kg_m2, 0.1) * delta
+                if wheel_locked:
+                    wheel_omega = 0.0
+                else:
+                    wheel_omega -= longitudinal_force * config.wheel_radius / wheel_inertia * delta
 
         if not is_finite(wheel_omega):
             wheel_omega = 0.0

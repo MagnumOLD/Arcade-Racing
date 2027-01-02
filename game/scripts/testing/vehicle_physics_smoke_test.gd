@@ -80,7 +80,7 @@ func _run_test() -> void:
     if handbrake_speed >= pre_handbrake_speed:
         failures.append("Handbrake did not reduce speed.")
     if handbrake_wheels.size() == 4:
-        if absf(float(handbrake_wheels[2].get("angular_speed_rad_s", 0.0))) > 1.0 or absf(float(handbrake_wheels[3].get("angular_speed_rad_s", 0.0))) > 1.0:
+        if not bool(handbrake_wheels[2].get("locked", false)) or not bool(handbrake_wheels[3].get("locked", false)):
             failures.append("Handbrake did not lock the rear wheels.")
 
     vehicle.set_controls(0.0, 0.0, 0.0, 0.0, 1.0)
@@ -124,6 +124,7 @@ func _run_test() -> void:
         "acceleration_speed_kmh": acceleration_speed,
         "acceleration_telemetry": accelerated,
         "handbrake_speed_kmh": handbrake_speed,
+        "handbrake_wheel_states": handbrake_wheels,
         "braking_speed_kmh": braking_speed,
         "reverse_speed_mps": reverse_speed,
         "airborne_contacts": airborne_contacts,
