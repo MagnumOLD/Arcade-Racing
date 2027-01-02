@@ -38,8 +38,8 @@
     {
       "va": "0x586DA0",
       "role": "per-wheel tire force and slip-branch calculation",
-      "status": "confirmed_branch_structure_formula_partial",
-      "notes": "Computes slip angle through 0x564BA0 and wraps to [-pi,pi]; longitudinal relative slip velocity s=Tire[+0x10]*wheel[+0x28]-contact_speed, stored identically at wheel+0x160/+0x164. If abs(s)>0.5, or abs(slip_angle)>Tire[0], or wheel+0x10C is locked, enters sliding branch and sets +0x154=1; this branch builds force components from slip velocity/local contact velocity and friction limit, calls 0x586C90, and is finally constrained by 0x5872A0. Otherwise enters low-slip/rolling branch (+0x154=0): Fx=wheel[+0x108]/Tire[+0x10], Fy from 0x5871B0 lateral curve with angle sign. Exact full sliding-branch vector algebra still needs a dedicated derivation."
+      "status": "confirmed_branch_structure_force_vector_partial",
+      "notes": "Computes slip angle through 0x564BA0 and wraps to [-pi,pi]; longitudinal relative slip velocity s_long=Tire[+0x10]*wheel[+0x28]-contact_speed is stored at wheel+0x160/+0x164. A second lateral relative-slip channel is retained in the local stack and copied to wheel+0x104. If abs(s_long)>0.5, or abs(slip_angle)>Tire[0], or wheel+0x10C is locked, enters sliding branch (+0x154=1): constructs a common-coefficient force vector from longitudinal/lateral slip channels with opposite lateral sign, calls 0x586C90 for brake/lock modulation, and applies a conditional common normalization before storing wheel+0x118/+0x11C; 0x5872A0 then enforces the combined friction limit. Exact common coefficient algebra, units and brake-input semantics remain open. Otherwise low-slip branch (+0x154=0): Fx=wheel[+0x108]/Tire[+0x10], Fy from 0x5871B0 with angle sign."
     },
     {
       "va": "0x5871B0",
@@ -195,7 +195,7 @@
       "va": "0x587FF0",
       "role": "Suspension class virtual update: contact, compression, rate and support scalar",
       "status": "confirmed_virtual_dispatch_semantics_partial",
-      "notes": "Function entry is 0x587FF0 (0x588000 is an interior instruction address), epilogue 0x5884F4. Its vtable is 0x6B94B0 and method slot +0x1C points here. Constructor 0x587E50 assigns this vtable; generic component-list dispatcher 0x46B020 invokes slot +0x1C and is called by 0x477750. The method queries contact via 0x586AE0, forms q, clamps compression x to [parameter[6], parameter[5]], sets contact=(q>parameter[6]), and when global dt 0x6F0870>0.0001 writes rate=(x-previous_x)/dt to +0x20. On contact it computes +0x24 from ((x*p[0]+1)*p[1])*x, a direction-selected p[2]/p[3]*rate term, +0x88, (x-linked_previous_compression)*p[4], and BSS global 0x734A98 times upper-bound overshoot; result is clamped nonnegative. Constructor stores the parameter pointer at component+0x14. Its caller computes CarPhysicsInfo+0x170+floor(wheel_slot/2)*0x20 for four wheel slots, so slots 0/1 share the 8-float block at +0x170 and slots 2/3 share +0x190. Physical names and units for parameters/output, meanings of +0x88 and linked state, runtime value of BSS 0x734A98, and axle orientation remain unresolved."
+      "notes": "Function entry is 0x587FF0 (0x588000 is an interior instruction address), epilogue 0x5884F4. Its vtable is 0x6B94B0 and method slot +0x1C points here. Constructor 0x587E50 assigns this vtable; generic component-list dispatcher 0x46B020 invokes slot +0x1C and is called by 0x477750. The method queries contact via 0x586AE0, forms q, clamps compression x to [parameter[6], parameter[5]], sets contact=(q>parameter[6]), and when global dt 0x6F0870>0.0001 writes rate=(x-previous_x)/dt to +0x20. On contact it computes +0x24 from ((x*p[0]+1)*p[1])*x, a direction-selected p[2]/p[3]*rate term, +0x88, (x-linked_previous_compression)*p[4], and BSS global 0x734A98 times upper-bound overshoot; result is clamped nonnegative. Constructor stores the parameter pointer at component+0x14. Its caller computes CarPhysicsInfo+0x170+floor(wheel_slot/2)*0x20 for four wheel slots, so slots 0/1 share the 8-float block at +0x170 and slots 2/3 share +0x190. Physical names and units for parameters/output, meanings of +0x88 and linked state, runtime value of BSS 0x734A98, and axle orientation remain unresolved. Operational parameter roles from direct reads: p[0] is the compression-dependent spring progression coefficient in ((x*p0+1)*p1)*x; p[1] scales that spring term; p[2] is selected when rate>0 and p[3] otherwise in the rate-proportional damping term; p[4] couples the current compression to linked component+0x1C; p[5]/p[6] are upper/lower compression clamps; p[7] is not read by this method. These are mathematical roles, not established SI units or final physical labels."
     },
     {
       "va": "0x47D510",
@@ -917,13 +917,27 @@
       "function": "0x46DC80",
       "expression": "include pairB if selector>=0.001; include pairA if selector<=0.999; return arithmetic mean of wheel[0x164] values across included wheels",
       "notes": "Uses same pair selector as 0x46DAD0; exact interpretation of wheel+0x164 remains slip/relative-speed candidate."
+    },
+    {
+      "id": "tire_sliding_force_vector_structure",
+      "status": "confirmed_vector_dataflow_partial_scalar",
+      "function": "0x586DA0",
+      "expression": "sliding branch forms Fx = s_long * k and Fy = -s_lat * k from the two relative-slip channels and a shared scalar k; the brake/lock helper 0x586C90 modulates the path, a conditional common normalization is applied, then 0x5872A0 caps sqrt(Fx^2+Fy^2) to the combined friction limit",
+      "notes": "The shared scalar's complete x87 stack expression and physical units are not yet closed. wheel+0x100/+0x104 retain the slip channels; wheel+0x118/+0x11C receive the force components. This entry deliberately records the vector structure without inventing k."
+    },
+    {
+      "id": "suspension_parameter_operational_roles",
+      "status": "confirmed_operational_roles_units_unknown",
+      "function": "0x587FF0",
+      "expression": "spring=((x*p[0]+1)*p[1])*x; damping=(rate>0 ? p[2] : p[3])*rate; linked=(x-linked_x)*p[4]; output=max(0,spring+damping+component[+0x88]+linked+global[0x734A98]*upper_overshoot); x=clamp(q,p[6],p[5])",
+      "notes": "p[0..6] roles are established by direct use; p[7] is not read in this method. Parameter units, +0x88 meaning, linked-object meaning and BSS runtime scalar remain unknown."
     }
   ],
   "open_questions": [
     "whether runtime code overwrites the zero-filled BSS curve data at 0x734AA8",
     "BSS steering tables at 0x706678 and 0x7066C8",
     "full longitudinal tire-force branches and units",
-    "derive physical meanings and units of the eight-float Suspension parameter blocks at CarPhysicsInfo+0x170/+0x190 and the output scalar +0x24",
+    "determine SI units and physical calibration of the eight-float Suspension parameter blocks; p[0..6] operational roles are now established, p[7] consumer remains unknown",
     "engine torque/boost/NOS semantics",
     "clutch and shift transition semantics",
     "differential type and drive-split field mapping",
@@ -940,7 +954,7 @@
     "locate any runtime writer for lateral curve[0] at BSS 0x734AA8 or prove it remains a zero baseline in the shipped game",
     "establish virtual scheduling order between 0x477910 and 0x478830 and identify the rigid-body velocity/position integrator",
     "establish whether 0x47A0A0 is a collision/impact response, stability aid or another event-state subsystem",
-    "derive exact x87 stack algebra for the sliding force vector in 0x586DA0 and the caller/return-value interaction with 0x586C90",
+    "close the exact common scalar k and conditional normalization in the 0x586DA0 sliding force vector; determine units and complete 0x586C90 brake/lock modulation semantics",
     "confirm physical orientation of pair A and pair B and whether +0x1B8/+0x1BC are final-drive ratios or equivalent drivetrain speed coefficients",
     "map shift-state thresholds and determine units of 0x46DAD0 wheel-derived drivetrain scalar",
     "identify the downstream consumer of 0x47D510 relative-motion channels and the actual normal/tangential impulse application routine",
@@ -985,5 +999,11 @@
       "generated_full_dump_sha256": "e26f76116b7b6593c7e00fa4f4766cc7f76246fc32ab201b054729bf41942a89",
       "generated_parameter_csv_sha256": "eaedaa71e8473768ef5a129fe802b41b5190387c2b510173d28b8f7de2bd2cda"
     }
+  },
+  "implementation_spec": {
+    "document": "docs/nfsu1_physics/physics_model.md",
+    "status": "PARTIAL_SOURCE_GROUNDED_PORT_SPEC",
+    "goal": "produce a vehicle physics model for Arcade-Racing; binary reverse engineering is supporting evidence, not the deliverable",
+    "note": "The spec distinguishes source-confirmed equations from Godot implementation decisions and explicitly lists unresolved calibration/solver questions."
   }
 }
