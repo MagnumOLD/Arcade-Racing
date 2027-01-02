@@ -192,10 +192,10 @@
       "notes": "Called from 0x588000. Uses 0x576B30 with geometry/transform inputs, obtains a scalar and stores contact-related state including wheel+0x15C. No direct callsite from the confirmed 0x478890/0x4789E0 path was found; whether 0x588000 is dispatched at runtime remains unresolved."
     },
     {
-      "va": "0x588000",
-      "role": "suspension contact/compression and spring-damper component candidate",
-      "status": "strong_structural_match_dynamic_dispatch_unconfirmed",
-      "notes": "Queries ground contact through 0x586AE0, updates compression-like +0x1C and rate-like +0x20 using global dt 0x6F0870, writes contact flag +0x80 and spring/damper-like scalar +0x24 from parameter block +0x14, previous state +0x88 and a BSS global. The exact same +0x80/+0x24 fields are consumed by the four-wheel loop in 0x478830 before 0x586980. This is strong evidence that 0x588000 is the producer for the active wheel support component, but its dynamic call target and exact CarPhysicsInfo parameter mapping are not yet proven."
+      "va": "0x587FF0",
+      "role": "Suspension class virtual update: contact, compression, rate and support scalar",
+      "status": "confirmed_virtual_dispatch_semantics_partial",
+      "notes": "Function entry is 0x587FF0 (0x588000 is an interior instruction address), epilogue 0x5884F4. Its vtable is 0x6B94B0 and method slot +0x1C points here. Constructor 0x587E50 assigns this vtable; generic component-list dispatcher 0x46B020 invokes slot +0x1C and is called by 0x477750. The method queries contact via 0x586AE0, forms q, clamps compression x to [parameter[6], parameter[5]], sets contact=(q>parameter[6]), and when global dt 0x6F0870>0.0001 writes rate=(x-previous_x)/dt to +0x20. On contact it computes +0x24 from ((x*p[0]+1)*p[1])*x, a direction-selected p[2]/p[3]*rate term, +0x88, (x-linked_previous_compression)*p[4], and BSS global 0x734A98 times upper-bound overshoot; result is clamped nonnegative. Constructor stores the parameter pointer at component+0x14. Its caller computes CarPhysicsInfo+0x170+floor(wheel_slot/2)*0x20 for four wheel slots, so slots 0/1 share the 8-float block at +0x170 and slots 2/3 share +0x190. Physical names and units for parameters/output, meanings of +0x88 and linked state, runtime value of BSS 0x734A98, and axle orientation remain unresolved."
     },
     {
       "va": "0x47D510",
@@ -322,6 +322,24 @@
       "role": "contact event/geometry entry point",
       "status": "partial_call_chain",
       "notes": "Calls 0x483B00 and 0x47D510 in a related contact path; exact response stage remains unresolved."
+    },
+    {
+      "va": "0x587E50",
+      "role": "constructs a Suspension component and binds its parameter block",
+      "status": "confirmed",
+      "notes": "Stores the component vtable pointer 0x6B94B0, links/geometry pointers at +0xA0/+0xA4/+0xA8/+0xAC, and the parameter-block pointer at +0x14. Called from 0x476F2C. The third stack argument is computed from CarPhysicsInfo+0x170+floor(wheel_slot/2)*0x20."
+    },
+    {
+      "va": "0x46B020",
+      "role": "dispatches virtual update slot +0x1C over a linked component list",
+      "status": "confirmed",
+      "notes": "Traverses the component list at object+0x0C and for each entry invokes its vtable method at +0x1C. This dispatch reaches Suspension::0x587FF0 for objects created with vtable 0x6B94B0. Called by 0x477750 and other component wrappers."
+    },
+    {
+      "va": "0x477750",
+      "role": "vehicle component-update wrapper and constraint lifecycle wrapper",
+      "status": "confirmed_call_sequence",
+      "notes": "Calls 0x46B020 on its component list, then 0x477770, and later calls 0x46B020 on a nested list when its condition is met. Its presence in the vehicle vtable at 0x6C82D4 establishes a vehicle-class scheduling method; its exact outer ordering relative to 0x477910 and 0x478830 remains unresolved."
     }
   ],
   "structures": {
@@ -446,12 +464,12 @@
       "fields": [
         {
           "offset": "0x170",
-          "observed": "raw parameter group begins here in RX-7 record",
+          "observed": "start of first 8-float Suspension parameter block used by wheel slots 0/1; passed to component+0x14",
           "status": "confirmed_raw_data_semantics_unknown"
         },
         {
           "offset": "0x190",
-          "observed": "raw parameter group begins here in RX-7 record",
+          "observed": "start of second 8-float Suspension parameter block used by wheel slots 2/3; passed to component+0x14",
           "status": "confirmed_raw_data_semantics_unknown"
         },
         {
@@ -490,7 +508,53 @@
           "status": "confirmed_gear_ratio_array"
         }
       ],
-      "notes": "The copy routine preserves these offsets, but no consumer chain currently maps either group to a verified spring, damper, bump-stop or suspension equation."
+      "notes": "The copy routine preserves these offsets, but no consumer chain currently maps either group to a verified spring, damper, bump-stop or suspension equation. Suspension constructor 0x587E50 binds per-wheel components to the blocks at +0x170 and +0x190 using +0x170+floor(wheel_slot/2)*0x20; each block is eight floats. The names/units of these parameters remain unresolved."
+    },
+    "suspension_component": {
+      "size": null,
+      "vtable": "0x6B94B0",
+      "fields": [
+        {
+          "offset": "0x014",
+          "observed": "pointer to 8-float parameter block in CarPhysicsInfo",
+          "status": "confirmed_dataflow"
+        },
+        {
+          "offset": "0x018",
+          "observed": "pointer to linked/previous state object; +0x1C is read by update method",
+          "status": "confirmed_usage_semantics_unknown"
+        },
+        {
+          "offset": "0x01C",
+          "observed": "clamped compression/contact coordinate state",
+          "status": "confirmed_usage_semantics_partial"
+        },
+        {
+          "offset": "0x020",
+          "observed": "compression rate (delta state / adaptive dt)",
+          "status": "confirmed_formula"
+        },
+        {
+          "offset": "0x024",
+          "observed": "nonnegative spring/damper-like scalar consumed by vehicle wheel-load path",
+          "status": "confirmed_dataflow_semantics_partial"
+        },
+        {
+          "offset": "0x080",
+          "observed": "contact flag consumed by vehicle wrapper",
+          "status": "confirmed_dataflow"
+        },
+        {
+          "offset": "0x088",
+          "observed": "additional scalar added into output +0x24; semantic role unknown",
+          "status": "confirmed_usage_semantics_unknown"
+        },
+        {
+          "offset": "0x0A0..0x0AC",
+          "observed": "geometry and linked-object pointers used by contact query/transform",
+          "status": "confirmed_usage"
+        }
+      ]
     }
   },
   "tables": {
@@ -580,7 +644,7 @@
       "substep_dt_global_va": "0x006F0870",
       "substep_formula": "floor(frame_dt / max_substep) + 1; frame_dt / count",
       "accumulator_consumer": "0x46AE90",
-      "rate_calculation_candidate": "0x588000 uses global 0x6F0870 and threshold 0x6CCD98=0.0001"
+      "rate_calculation_candidate": "0x587FF0 writes compression rate to component+0x20 using global dt 0x6F0870 when dt>0.0001; virtual dispatch through 0x46B020 is confirmed."
     },
     "vehicle_parameter_matrices_raw": {
       "source": "GLOBALB.BUN CarTypeInfo / CarPhysicsInfo",
@@ -675,7 +739,14 @@
         "0x478830",
         "0x477910"
       ],
-      "schedule_order": "not yet established"
+      "schedule_order": "not yet established",
+      "suspension_component_update": {
+        "wrapper_va": "0x00477750",
+        "dispatcher_va": "0x0046B020",
+        "virtual_slot": "+0x1C",
+        "target_method_va": "0x00587FF0",
+        "outer_schedule_order": "not yet established"
+      }
     },
     "car_drivetrain_ratio_map": {
       "file": "research_data/nfsu1/car_drivetrain_variant_map.csv",
@@ -712,6 +783,19 @@
       "snapshot": "0x47D510",
       "snapshot_fields": "relative-motion channels +0x1E0..+0x24C; dt +0x274",
       "impulse_solver": "not yet identified"
+    },
+    "suspension_component_vtable": {
+      "vtable_va": "0x006B94B0",
+      "class_name": "Suspension",
+      "update_method_slot": "+0x1C",
+      "update_method_va": "0x00587FF0",
+      "constructor_va": "0x00587E50",
+      "dispatcher_va": "0x0046B020",
+      "dispatcher_callers": [
+        "0x00477750",
+        "0x00477848"
+      ],
+      "notes": "Vtable pointer assigned directly by constructor 0x587E50. Slot +0x1C is invoked by generic linked-list dispatcher 0x46B020."
     }
   },
   "formulas": [
@@ -824,7 +908,7 @@
     "whether runtime code overwrites the zero-filled BSS curve data at 0x734AA8",
     "BSS steering tables at 0x706678 and 0x7066C8",
     "full longitudinal tire-force branches and units",
-    "suspension force model and CarPhysicsInfo consumers",
+    "derive physical meanings and units of the eight-float Suspension parameter blocks at CarPhysicsInfo+0x170/+0x190 and the output scalar +0x24",
     "engine torque/boost/NOS semantics",
     "clutch and shift transition semantics",
     "differential type and drive-split field mapping",
@@ -833,11 +917,8 @@
     "whether 0x477770/0x588520 is a suspension constraint: only lifecycle-like direct callsites are present; no direct call from 0x4789E0 vehicle-step path",
     "determine semantics of four-wheel geometry state written by 0x477570/0x587F90; do not conflate wheel-object offsets +0x170/+0x174 with CarPhysicsInfo offsets +0x170/+0x190",
     "derive the exact geometry expression and units inside 0x586980; determine whether its scalar is normal load, support force or a related contact coefficient",
-    "identify the runtime dispatch/caller for 0x588000; validate whether its compression and spring/damper-like calculation is active in the vehicle step",
-    "trace the origin of the parameter block at 0x588000+0x14 and map it to CarPhysicsInfo fields +0x170/+0x190",
     "restore collision semantics for 0x483B00/0x483DA0 and distinguish detection, contact collection, response and effects",
     "identify the role and data layout consumed by 0x483D20 and the body transform helpers 0x47DCE0/0x47DDE0",
-    "confirm whether 0x588000 is dynamically dispatched in the active vehicle substep and map its +0x14 parameter block to CarPhysicsInfo",
     "identify semantic meaning of the two 4x4 parameter matrices at CarPhysicsInfo+0x150 and +0x190 and establish exact pointer identity from 0x46A380 to the copied CarPhysicsInfo block",
     "map the 27 floats in each 0x6C drivetrain variant table to engine, clutch, boost, shift and ratio behavior",
     "determine the physical meaning and units of CarPhysicsInfo+0x1BC, used as the drivetrain output divisor",
@@ -847,7 +928,11 @@
     "derive exact x87 stack algebra for the sliding force vector in 0x586DA0 and the caller/return-value interaction with 0x586C90",
     "confirm physical orientation of pair A and pair B and whether +0x1B8/+0x1BC are final-drive ratios or equivalent drivetrain speed coefficients",
     "map shift-state thresholds and determine units of 0x46DAD0 wheel-derived drivetrain scalar",
-    "identify the downstream consumer of 0x47D510 relative-motion channels and the actual normal/tangential impulse application routine"
+    "identify the downstream consumer of 0x47D510 relative-motion channels and the actual normal/tangential impulse application routine",
+    "determine runtime initialization/source of BSS scalar 0x734A98 used by Suspension::0x587FF0",
+    "establish meanings of Suspension component +0x88 and linked state pointer +0x18/+0x1C in the output scalar equation",
+    "map Suspension output +0x24 through component +0xB0 and wheel +0x158 to physical units and normal-load semantics",
+    "confirm front/rear (or left/right pair) orientation of wheel slots 0/1 versus 2/3 in the CarPhysicsInfo+0x170/+0x190 parameter binding"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",
@@ -877,6 +962,12 @@
     "command_line": "objdump -d -Mintel --section=.text Speed.exe",
     "generated_size": 46628837,
     "generated_sha256": "667caa5afcd7d430bc59220275c3f0f95999872fa36a1be595090a919f24f4f8",
-    "note": "The previously registered disassembly is absent from the current runtime. Regenerated dump size differs by 20 bytes from the registered dump; do not replace the registered hash or claim byte-for-byte dump identity. The executable itself matches the registered SHA-256."
+    "note": "The previously registered disassembly is absent from the current runtime. Regenerated dump size differs by 20 bytes from the registered dump; do not replace the registered hash or claim byte-for-byte dump identity. The executable itself matches the registered SHA-256.",
+    "suspension_audit": {
+      "binary_sha256": "1b232d7a5bcf3d2fe8e1f816f8af185308f450280de1edaf8ce8f933f83ebbf6",
+      "tool": "GNU objdump 2.44",
+      "command": "objdump -d -Mintel --start-address=0x587E50 --stop-address=0x588500 Speed.exe; objdump -d -Mintel --start-address=0x46AE90 --stop-address=0x46B060 Speed.exe; objdump -d -Mintel --start-address=0x476C80 --stop-address=0x477860 Speed.exe",
+      "generated_full_dump_sha256": "e26f76116b7b6593c7e00fa4f4766cc7f76246fc32ab201b054729bf41942a89"
+    }
   }
 }
