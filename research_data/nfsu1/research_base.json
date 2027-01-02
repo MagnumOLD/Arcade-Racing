@@ -109,9 +109,9 @@
     },
     {
       "va": "0x46AE90",
-      "role": "generic component-contribution accumulator",
-      "status": "confirmed",
-      "notes": "Traverses linked component objects through virtual methods, obtains each component's vector contribution and accumulates its components multiplied by the supplied time factor. Called from 0x477910 with the adaptive substep dt; exact units and full caller ordering remain open."
+      "role": "component state integrator",
+      "status": "confirmed_explicit_euler_update",
+      "notes": "Calls 0x46AFC0 to build the concatenated derivative buffer, then iterates components, gets state count from virtual slot +0x04 and state pointer from +0x0C, and updates each value as state[i] += dt_sub * derivative[i]. dt_sub is supplied by 0x477910. This is an explicit Euler component-state integration path."
     },
     {
       "va": "0x45FF50",
@@ -346,12 +346,6 @@
       "role": "collect component state derivatives",
       "status": "confirmed_call_and_buffer_flow",
       "notes": "Traverses the component list, calls each component virtual slot +0x18 with the current output-buffer pointer, gets its state-value count from slot +0x04, and advances the output pointer by that count. For RigidBody, slot +0x18 is 0x584E90."
-    },
-    {
-      "va": "0x46AE90",
-      "role": "component state integrator",
-      "status": "confirmed_explicit_euler_update",
-      "notes": "Calls 0x46AFC0 to build the concatenated derivative buffer, then iterates components, gets state count from virtual slot +0x04 and state pointer from +0x0C, and updates each value as state[i] += dt_sub * derivative[i]. dt_sub is supplied by 0x477910. This is an explicit Euler component-state integration path."
     },
     {
       "va": "0x584E90",
