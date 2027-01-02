@@ -357,7 +357,7 @@
       "va": "0x585290",
       "role": "RigidBody quaternion/basis refresh",
       "status": "confirmed_vtable_slot_partial",
-      "notes": "RigidBody vtable 0x6B9614 slot +0x1C, invoked by generic dispatcher 0x46B020. Rebuilds basis +0xA0..+0xA8 from quaternion state around +0x70..+0x78 and +0x148, normalizes quaternion under a small-norm guard, and performs conditional geometry correction through 0x584750. Not itself the Euler integrator."
+      "notes": "RigidBody vtable 0x6B9614 slot +0x1C. Reads quaternion-like q=(object+0x70,+0x74,+0x78,+0x148), writes derived vector object+0xA0/+0xA4/+0xA8 = qw*(qx,qy,qz). It normalizes q to length 200 only when norm>200 and object+0x144>0.7. The +0x144 gate is not mass; +0x148 is quaternion w. For all 35 source car profiles p[0]<=0.3, so this normalization gate is closed at initialization."
     },
     {
       "va": "0x46DE40",
@@ -996,7 +996,8 @@
       "semantics": "unknown; do not label as mass/inertia without further proof",
       "csv": "research_data/nfsu1/rigid_body_parameters_raw.csv",
       "csv_sha256": "3f4504222c73d586f9d1e4b1b0c740ef5252e3e932bacc1b451b8b937d7fd442",
-      "row_count": 35
+      "row_count": 35,
+      "scalar_semantics": "parameter[0] -> RigidBody+0x144 normalization gate; reciprocal -> quaternion w at RigidBody+0x148. Normalize q to length 200 only if norm>200 and gate>0.7. Physical name/units unknown."
     },
     "rigid_body_derivative_output": {
       "state_value_count": 32,
@@ -1212,7 +1213,7 @@
     "establish physical units and interpretation of the incoming support scalar and wheel+0x158; the exact dimensionless geometry multiplier is confirmed",
     "map all four per-slot input fields and the exact force scalar formula in 0x4766B0; establish whether this path is directly fed by suspension support or tire forces",
     "identify the actual collision response/impulse solver outside the confirmed AABB/contact-point pipeline, including writes to both bodies' linear/angular velocity or force/moment state",
-    "establish physical meaning/units of CarPhysicsInfo+0x000 scalar and reciprocal RigidBody+0x144/+0x148; do not assume mass because +0x148 is used in quaternion/basis refresh",
+    "establish the physical name/units of CarPhysicsInfo+0x000 quaternion-normalization gate and the intended quaternion scale; operational gate condition is confirmed",
     "establish physical interpretation and coordinate frame of CarPhysicsInfo+0x010 matrix and its runtime inverse copies RigidBody+0x150/+0x190",
     "map the remaining six unwritten derivative slots and physical meaning of all 32 RigidBody state values"
   ],

@@ -109,3 +109,16 @@ state[i] = state[i] + dt_sub * derivative[i]
 - offset `+0x70` ← отдельный scalar expression, точная семантика не закрыта.
 
 Offsets `+0x0C,+0x5C,+0x6C,+0x74,+0x78,+0x7C` этим методом не записываются. Это dataflow map, не семантическая разметка position/velocity/quaternion для всех 32 значений.
+
+
+## Уточнение нормализации quaternion в 0x585290 (2027-01-02)
+
+Пусть `q=(q_x,q_y,q_z,q_w)), где компоненты берутся из `RigidBody+0x70/+0x74/+0x78/+0x148`.
+
+```
+norm = sqrt(qx* qx + qy*qy + qz*qz + qw*qw)
+if norm > 200 and RigidBody[+0x144] > 0.7:
+    q *= 200 / norm
+```
+
+Метод затем строит `RigidBody+0xA0/+0xA4/+0xA8 = qw*(qx,qy,qz)`. Поэтому `+0x144/+0x148` — не mass/inverse mass pair: `+0x148` — quaternion scalar component, `+0x144` — gate-параметр нормализации. На исходных 35 car profiles `CarPhysicsInfo+0x000) лежит в `[0,0.3]`, и gate `>0.7` закрыт.
