@@ -336,7 +336,7 @@ func _initialize_wheels() -> void:
     var half_track := config.track_width_m * 0.5
     var half_wheelbase := config.wheelbase_m * 0.5
     var static_compression := config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 / (4.0 * maxf(config.suspension_spring_stiffness_n_m, 1.0))
-    var mount_y := config.wheel_radius + SUSPENSION_REST_LENGTH_M - config.ground_clearance_m - config.collision_size.y * 0.5 - 2.0 * static_compression
+    var mount_y := config.wheel_radius + SUSPENSION_REST_LENGTH_M - config.ground_clearance_m - config.collision_size.y * 0.5 - static_compression
     var anchors := [
         Vector3(-half_track, mount_y, -half_wheelbase),
         Vector3(half_track, mount_y, -half_wheelbase),

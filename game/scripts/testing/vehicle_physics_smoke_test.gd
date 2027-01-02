@@ -32,12 +32,15 @@ func _run_test() -> void:
     var contacts := int(settled.get("wheel_contacts", 0))
     var wheel_loads: Array = settled.get("wheel_loads", [])
     var total_load := float(settled.get("total_normal_load_n", 0.0))
+    var actual_clearance := vehicle.global_position.y - vehicle.config.collision_size.y * 0.5
     if contacts != 4:
         failures.append("Expected four independent wheel contacts, got %d." % contacts)
     if wheel_loads.size() != 4:
         failures.append("Expected four wheel load samples, got %d." % wheel_loads.size())
     if total_load < vehicle.config.mass_kg * 9.8 * 0.55 or total_load > vehicle.config.mass_kg * 9.8 * 1.45:
         failures.append("Static suspension load is outside the expected weight range: %.1f N." % total_load)
+    if absf(actual_clearance - vehicle.config.ground_clearance_m) > 0.08:
+        failures.append("Static ground clearance differs from the vehicle configuration.")
     var contact_details: Array = settled.get("wheel_contact_details", [])
     for detail in contact_details:
         if detail is Dictionary and bool(detail.get("contact", false)):
@@ -99,6 +102,7 @@ func _run_test() -> void:
         "static_contacts": contacts,
         "static_wheel_loads_n": wheel_loads,
         "static_total_load_n": total_load,
+        "static_ground_clearance_m": actual_clearance,
         "acceleration_speed_kmh": acceleration_speed,
         "acceleration_telemetry": accelerated,
         "braking_speed_kmh": braking_speed,

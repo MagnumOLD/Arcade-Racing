@@ -8,6 +8,7 @@ The `physics-lab` CI workflow imports the project with Godot 4.8, starts the mai
 
 - four independent wheel contacts and wheel-load samples;
 - static suspension support close to vehicle weight;
+- configured chassis ground clearance;
 - per-surface friction read from the contacted PhysicsMaterial;
 - forward acceleration;
 - service braking;
