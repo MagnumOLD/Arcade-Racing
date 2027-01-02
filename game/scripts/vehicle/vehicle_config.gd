@@ -16,6 +16,7 @@ extends Resource
 @export_group("Chassis")
 @export var mass_kg: float = 1400.0
 @export_range(0.35, 0.65, 0.01) var front_mass_fraction: float = 0.50
+@export var ground_clearance_m: float = 0.36
 @export var collision_size: Vector3 = Vector3(1.8, 0.6, 4.2)
 @export var collision_offset: Vector3 = Vector3.ZERO
 @export var linear_damp: float = 0.02
@@ -27,7 +28,6 @@ extends Resource
 @export var track_width_m: float = 1.55
 
 @export_group("Suspension")
-@export var suspension_rest_length: float = 0.34
 @export var suspension_spring_stiffness_n_m: float = 42000.0
 @export var suspension_damping_n_s_m: float = 4750.0
 
@@ -69,6 +69,10 @@ extends Resource
 
 @export_group("Collision")
 @export_flags_3d_physics var wheel_query_collision_mask: int = 1
+
+
+func power_kw_at_rpm(rpm: float) -> float:
+    return torque_at_rpm(rpm) * maxf(rpm, 0.0) * TAU / 60.0 / 1000.0
 
 
 func torque_at_rpm(rpm: float) -> float:

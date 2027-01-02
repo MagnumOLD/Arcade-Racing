@@ -1,23 +1,32 @@
 # Godot 4.8 validation
 
-The CI validation sequence uses the project editor import mode before running scene tests. This is important because runtime checks load imported DAE and GLB resources from the Godot cache. The vehicle physics smoke test runs against the replacement arcade model: four raycast suspension points, a compact tyre-force curve and the shared RWD/AWD/FWD driven-wheel list. The previous Magic Formula, Rear Grip Assist, Yaw Assist and anti-roll force path are no longer active.
+The `physics-lab` CI workflow imports the project with Godot 4.8, starts the main menu headlessly, runs the vehicle physics smoke test, and exports the Windows x64 build.
 
-## Existing Canyon03 tests
+## Vehicle physics smoke test
 
-- `vehicle_physics_smoke_test.gd` checks both vehicle profiles on flat ground and the RX-7 on the canyon start surface.
-- `gameplay_startup_test.tscn` runs the default race scene twice, once for each vehicle, and checks road contact, four wheel pivots, chase camera, HUD, procedural audio playback, acceleration, pause/resume and finish-trigger behavior.
-- The default race scene still points at the Canyon03 candidate. Canyon03 remains the active route.
+`game/scripts/testing/vehicle_physics_smoke_test.gd` tests the currently available RX-7 profile on a flat test surface:
 
-## Gold Valley Run isolated tests
+- four independent wheel contacts and wheel-load samples;
+- static suspension support close to vehicle weight;
+- forward acceleration;
+- service braking;
+- reverse movement;
+- finite vehicle position and velocity.
 
-- `GoldValleyRun/GoldValleyRaceTrack.tscn` is the composite environment, collision, centreline and marker scene.
-- `game/scenes/gold_valley_race_test.tscn` inherits the normal race scene but overrides `track_scene_path` to Gold Valley. It does not change the default race scene.
-- `game/scenes/testing/gold_valley_gameplay_startup_test.tscn` runs the same startup test against Gold Valley for both RX-7 and Challenger.
-- `tools/validate_gold_valley_route.gd` checks the route curve, 10 checkpoints, start/finish markers, collision body contract and raycasts at three route positions plus the start/finish markers.
-- `tools/build_gold_valley_route.py` extracts the candidate road centreline from the material-separated source geometry; `tools/build_gold_valley_route.gd` creates the Godot Path3D and markers.
+The smoke test is a technical regression check. It does not replace driving the vehicle in the actual game.
 
-Dedicated Gold Valley workflow [52276835959](https://github.com/MagnumOLD/Arcade-Racing/actions/runs/52276835959) passed. Both vehicles spawned with four wheel contacts, accelerated and triggered the finish, timer, pause, HUD and audio checks.
+## Manual validation still required
 
-## Not yet covered
+- Complete driving route in the desktop build.
+- Steering response at low and high speed.
+- Gear changes and manual transmission input.
+- Brake balance and handbrake behavior.
+- Surface grip when the track uses different PhysicsMaterial friction values.
+- Suspension response on real track geometry, bumps, jumps and landings.
+- Visual review of wheel pivots, suspension travel, vehicle model and chase camera.
 
-CI does not simulate a continuous full-route drive. The complete drive, high-speed road-edge/collision review and visual review in the normal desktop renderer are still required before switching the active race scene.
+## Current vehicle scope
+
+The current `physics-lab` vehicle factory exposes the Mazda RX-7 FD3S profile. The shared physics implementation is configuration-driven; additional vehicle profiles are not added as part of this implementation pass.
+
+No separate drift component is included in the current implementation scope.

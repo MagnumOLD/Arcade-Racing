@@ -5,6 +5,7 @@ signal telemetry_updated(data: Dictionary)
 
 const GRAVITY_MPS2 := 9.8
 const CENTER_OF_MASS_HEIGHT_M := -0.12
+const SUSPENSION_REST_LENGTH_M := 0.34
 const STEERING_RATE_RAD_S := 4.5
 const RAY_START_OFFSET_M := 0.20
 const RAY_EXTRA_LENGTH_M := 0.30
@@ -194,7 +195,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         var anchor_local: Vector3 = wheel["anchor_local"]
         var ray_origin := body_transform * (anchor_local + Vector3.UP * RAY_START_OFFSET_M)
         var ray_direction := -body_up
-        var ray_length := config.suspension_rest_length + config.wheel_radius + RAY_START_OFFSET_M + RAY_EXTRA_LENGTH_M
+        var ray_length := SUSPENSION_REST_LENGTH_M + config.wheel_radius + RAY_START_OFFSET_M + RAY_EXTRA_LENGTH_M
         var query := PhysicsRayQueryParameters3D.create(
             ray_origin,
             ray_origin + ray_direction * ray_length,
@@ -240,7 +241,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             contact_normal = contact_normal.normalized()
             var hit_distance: float = ray_origin.distance_to(contact_point)
             var suspension_length := maxf(0.0, hit_distance - RAY_START_OFFSET_M - config.wheel_radius)
-            compression = maxf(0.0, config.suspension_rest_length - suspension_length)
+            compression = maxf(0.0, SUSPENSION_REST_LENGTH_M - suspension_length)
             var local_contact := body_transform.affine_inverse() * contact_point
             var point_velocity := state.get_velocity_at_local_position(local_contact)
             var normal_velocity := point_velocity.dot(contact_normal)
@@ -311,6 +312,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "pitch_rate_rad_s": state.angular_velocity.dot(body_basis.x),
         "yaw_rate_rad_s": yaw_rate,
         "engine_rpm": engine_rpm,
+        "engine_power_kw": config.power_kw_at_rpm(engine_rpm),
         "gear": _gear_display(),
         "gear_index": current_gear,
         "throttle": throttle,
@@ -334,7 +336,8 @@ func _initialize_wheels() -> void:
     _wheel_runtime.clear()
     var half_track := config.track_width_m * 0.5
     var half_wheelbase := config.wheelbase_m * 0.5
-    var mount_y := -config.collision_size.y * 0.5
+    var static_compression := config.mass_kg * GRAVITY_MPS2 / (4.0 * maxf(config.suspension_spring_stiffness_n_m, 1.0))
+    var mount_y := config.wheel_radius + SUSPENSION_REST_LENGTH_M - config.ground_clearance_m - config.collision_size.y * 0.5 - 2.0 * static_compression
     var anchors := [
         Vector3(-half_track, mount_y, -half_wheelbase),
         Vector3(half_track, mount_y, -half_wheelbase),
@@ -457,7 +460,7 @@ func _wheel_brake_torque(service_brake: float, handbrake: float, wheel_index: in
 
 func _get_surface_grip(collider: Variant) -> float:
     if collider is PhysicsBody3D:
-        var material := (collider as PhysicsBody3D).physics_material_override
+        var material: PhysicsMaterial = (collider as PhysicsBody3D).physics_material_override
         if material != null:
             return maxf(material.friction, 0.0)
     return 1.0
@@ -549,7 +552,8 @@ func _attach_rx7_brake_caliper(wheel_name: String, steer_pivot: Node3D) -> void:
 
 
 func get_spawn_height() -> float:
-    return config.wheel_radius + config.suspension_rest_length + config.collision_size.y * 0.5
+    var static_compression := config.mass_kg * GRAVITY_MPS2 / (4.0 * maxf(config.suspension_spring_stiffness_n_m, 1.0))
+    return config.ground_clearance_m + config.collision_size.y * 0.5 + static_compression
 
 
 func get_telemetry() -> Dictionary:
@@ -577,6 +581,7 @@ func get_runtime_tuning() -> Dictionary:
     return {
         "mass_kg": config.mass_kg,
         "front_mass_fraction": config.front_mass_fraction,
+        "ground_clearance_m": config.ground_clearance_m,
         "engine_torque_multiplier": config.engine_torque_multiplier,
         "tire_grip": config.tire_grip,
         "max_speed_kmh": config.max_speed_kmh,
@@ -604,6 +609,8 @@ func apply_runtime_tuning(values: Dictionary) -> void:
                 config.engine_torque_multiplier = clampf(value, 0.5, 2.0)
             "front_mass_fraction":
                 config.front_mass_fraction = clampf(value, 0.35, 0.65)
+            "ground_clearance_m":
+                config.ground_clearance_m = clampf(value, 0.10, 0.60)
             "tire_grip":
                 config.tire_grip = clampf(value, 0.5, 2.0)
             "max_speed_kmh":
