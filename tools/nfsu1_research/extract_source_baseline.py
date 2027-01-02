@@ -232,7 +232,7 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
         for index in range(RECORD_COUNT):
             record = RECORD_START + index * RECORD_STRIDE
             physics = record + PHYSICS_OFFSET
-            raw_name = data[record:record + 16].split(b"\\0", 1)[0]
+            raw_name = data[record:record + 16].split(b"\0", 1)[0]
             name = raw_name.decode("ascii")
             for wheel_slot_pair, parameter_offset in (("0-1", 0x170), ("2-3", 0x190)):
                 values = floats(data, physics + parameter_offset, 8)
