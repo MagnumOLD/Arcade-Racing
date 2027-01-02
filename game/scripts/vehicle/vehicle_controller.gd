@@ -225,13 +225,21 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             drive_torque -= signf(wheel_omega if absf(wheel_omega) > 0.1 else speed_mps) * engine_brake
 
         var brake_torque := _wheel_brake_torque(service_brake, float(_controls["handbrake"]), wheel_index)
-        var brake_direction := signf(wheel_omega)
-        if absf(brake_direction) < 0.1:
-            brake_direction = signf(speed_mps)
-        if absf(brake_direction) < 0.1:
-            brake_direction = signf(drive_torque)
-        var net_wheel_torque := drive_torque - brake_direction * brake_torque
-        wheel_omega += net_wheel_torque / maxf(config.wheel_inertia_kg_m2, 0.1) * delta
+        var wheel_inertia := maxf(config.wheel_inertia_kg_m2, 0.1)
+        var wheel_omega_after_drive := wheel_omega + drive_torque / wheel_inertia * delta
+        if brake_torque > 0.0:
+            var brake_direction := signf(wheel_omega_after_drive)
+            if absf(brake_direction) < 0.1:
+                brake_direction = signf(speed_mps)
+            if absf(brake_direction) < 0.1:
+                brake_direction = signf(drive_torque)
+            var brake_delta := brake_torque / wheel_inertia * delta
+            if absf(wheel_omega_after_drive) <= brake_delta:
+                wheel_omega = 0.0
+            else:
+                wheel_omega = wheel_omega_after_drive - brake_direction * brake_delta
+        else:
+            wheel_omega = wheel_omega_after_drive
 
         if not hit.is_empty():
             _wheel_contacts += 1

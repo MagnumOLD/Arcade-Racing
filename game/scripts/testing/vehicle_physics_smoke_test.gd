@@ -61,11 +61,27 @@ func _run_test() -> void:
         failures.append("Automatic transmission did not upshift during acceleration.")
 
     vehicle.set_controls(0.0, 1.0, 0.0, 0.0)
-    for _frame in range(180):
+    for _frame in range(120):
         await physics_frame
     var braking_speed := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
     if braking_speed >= acceleration_speed:
         failures.append("Service brakes did not reduce speed.")
+
+    vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
+    for _frame in range(240):
+        await physics_frame
+    var pre_handbrake_speed := float(vehicle.get_telemetry().get("speed_kmh", 0.0))
+    vehicle.set_controls(0.0, 0.0, 0.0, 1.0)
+    for _frame in range(120):
+        await physics_frame
+    var handbrake_report := vehicle.get_telemetry()
+    var handbrake_speed := float(handbrake_report.get("speed_kmh", 0.0))
+    var handbrake_wheels: Array = handbrake_report.get("wheel_contact_details", [])
+    if handbrake_speed >= pre_handbrake_speed:
+        failures.append("Handbrake did not reduce speed.")
+    if handbrake_wheels.size() == 4:
+        if absf(float(handbrake_wheels[2].get("angular_speed_rad_s", 0.0))) > 1.0 or absf(float(handbrake_wheels[3].get("angular_speed_rad_s", 0.0))) > 1.0:
+            failures.append("Handbrake did not lock the rear wheels.")
 
     vehicle.set_controls(0.0, 0.0, 0.0, 0.0, 1.0)
     for _frame in range(240):
@@ -107,6 +123,7 @@ func _run_test() -> void:
         "static_ground_clearance_m": actual_clearance,
         "acceleration_speed_kmh": acceleration_speed,
         "acceleration_telemetry": accelerated,
+        "handbrake_speed_kmh": handbrake_speed,
         "braking_speed_kmh": braking_speed,
         "reverse_speed_mps": reverse_speed,
         "airborne_contacts": airborne_contacts,
