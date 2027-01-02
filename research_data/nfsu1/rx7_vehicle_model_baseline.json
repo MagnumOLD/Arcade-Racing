@@ -1,0 +1,269 @@
+{
+  "schema_version": 1,
+  "vehicle": {
+    "name": "Mazda RX-7",
+    "game": "Need for Speed: Underground 1",
+    "car_type_info_index": 8,
+    "model_family": "FD3S"
+  },
+  "evidence_policy": {
+    "SOURCE_CONFIRMED": "raw NFSU1 profile or directly traced binary behavior",
+    "INFERRED": "supported interpretation, not direct proof",
+    "REFERENCE": "serial production vehicle specification, not game data",
+    "DERIVED_REFERENCE": "calculation from a serial production reference",
+    "CALIBRATED": "must be tuned against NFSU1 behavior"
+  },
+  "nfsu1_raw": {
+    "drivetrain_selector": {
+      "value": 1,
+      "status": "SOURCE_CONFIRMED",
+      "meaning": "pair B only enabled"
+    },
+    "driven_axle": {
+      "value": "rear",
+      "status": "INFERRED",
+      "basis": "cross-profile pair A/B mapping; exact wheel pointer ordering not directly proven"
+    },
+    "gear_ratios": {
+      "values": [
+        -3.48,
+        0,
+        3.48,
+        2.02,
+        1.39,
+        1.1,
+        0.85,
+        0
+      ],
+      "status": "SOURCE_CONFIRMED",
+      "source_offset": "CarPhysicsInfo+0x1D0..+0x1EC",
+      "index_interpretation": [
+        "reverse",
+        "neutral",
+        "1st",
+        "2nd",
+        "3rd",
+        "4th",
+        "5th",
+        "unused_or_unknown"
+      ]
+    },
+    "tire_parameters": {
+      "status": "SOURCE_CONFIRMED_RAW_VALUES_UNITS_UNKNOWN",
+      "wheel_slots_0_1": [
+        12,
+        1,
+        1,
+        1.85,
+        1.46,
+        0,
+        0,
+        0
+      ],
+      "wheel_slots_2_3": [
+        12,
+        1,
+        1,
+        1.85,
+        1.46,
+        0,
+        0,
+        0
+      ],
+      "source_offsets": [
+        "CarPhysicsInfo+0x0D0",
+        "CarPhysicsInfo+0x0F0"
+      ]
+    },
+    "suspension_parameters": {
+      "status": "SOURCE_CONFIRMED_RAW_VALUES_UNITS_UNKNOWN",
+      "wheel_slots_0_1": [
+        4.8,
+        40,
+        5,
+        5,
+        38,
+        0.125,
+        -0.13,
+        0.15
+      ],
+      "wheel_slots_2_3": [
+        4.5,
+        35,
+        5.3,
+        5.5,
+        35,
+        0.11,
+        -0.115,
+        0.05
+      ],
+      "source_offsets": [
+        "CarPhysicsInfo+0x170",
+        "CarPhysicsInfo+0x190"
+      ],
+      "warning": "These source byte ranges alias matrix-consumer ranges. Keep source storage once; do not duplicate them as independent parameters."
+    },
+    "brake_parameters": {
+      "status": "SOURCE_CONFIRMED_RAW_VALUES_UNITS_UNKNOWN",
+      "all_wheel_slots": [
+        1.15,
+        0.485,
+        0.5,
+        0.5,
+        0,
+        2.5,
+        17,
+        0
+      ],
+      "source_offset": "CarPhysicsInfo+0x270"
+    }
+  },
+  "serial_fd3s_reference": {
+    "status": "REFERENCE_NOT_VERIFIED_AS_NFSU1_GAME_VALUES",
+    "model_year_reference": "1993 US base manual",
+    "curb_mass_kg": {
+      "value": 1265.069,
+      "status": "REFERENCE",
+      "original_value": "2789 lb"
+    },
+    "static_weight_distribution_front_rear": {
+      "value": [
+        0.5,
+        0.5
+      ],
+      "status": "REFERENCE"
+    },
+    "wheelbase_m": {
+      "value": 2.425,
+      "status": "REFERENCE"
+    },
+    "track_front_rear_m": {
+      "value": [
+        1.46,
+        1.46
+      ],
+      "status": "REFERENCE"
+    },
+    "tire_size": {
+      "value": "225/50R16",
+      "status": "REFERENCE"
+    },
+    "nominal_tire_radius_m": {
+      "value": 0.3157,
+      "status": "DERIVED_REFERENCE",
+      "note": "Geometric unloaded radius; effective rolling radius under load is smaller and must be calibrated."
+    },
+    "engine": {
+      "peak_torque_nm": {
+        "value": 294.212,
+        "status": "REFERENCE",
+        "rpm": 5000,
+        "original_value": "217 lb-ft"
+      },
+      "peak_power_kw": {
+        "value": 190.153,
+        "status": "REFERENCE",
+        "rpm": 6500,
+        "original_value": "255 bhp"
+      },
+      "torque_at_peak_power_nm": {
+        "value": 279.359,
+        "status": "DERIVED_REFERENCE",
+        "rpm": 6500
+      }
+    },
+    "steering_ratio": {
+      "value": 15,
+      "status": "REFERENCE"
+    }
+  },
+  "calibration_initial_values": {
+    "static_load_per_wheel_n": {
+      "value": 3101.5,
+      "status": "DERIVED_REFERENCE",
+      "note": "Assumes level ground, 50:50 front/rear distribution and equal left/right loads."
+    },
+    "final_drive_ratio": {
+      "value": null,
+      "unit": "ratio",
+      "status": "CALIBRATED"
+    },
+    "wheel_effective_radius_m": {
+      "value": null,
+      "unit": "m",
+      "status": "CALIBRATED",
+      "initial_reference_m": 0.3157
+    },
+    "wheel_inertia_kg_m2": {
+      "value": null,
+      "unit": "kg*m^2",
+      "status": "CALIBRATED"
+    },
+    "center_of_mass_m": {
+      "value": null,
+      "unit": "vehicle-local m",
+      "status": "CALIBRATED"
+    },
+    "inertia_tensor_kg_m2": {
+      "value": null,
+      "unit": "kg*m^2",
+      "status": "CALIBRATED"
+    },
+    "spring_rate_n_per_m": {
+      "front": null,
+      "rear": null,
+      "status": "CALIBRATED"
+    },
+    "damping_n_s_per_m": {
+      "front": null,
+      "rear": null,
+      "status": "CALIBRATED"
+    },
+    "tire_mu": {
+      "longitudinal": null,
+      "lateral": null,
+      "status": "CALIBRATED"
+    },
+    "engine_torque_curve": {
+      "status": "CALIBRATED_INCOMPLETE_ANCHORS_ONLY",
+      "anchors": [
+        {
+          "rpm": 5000,
+          "torque_nm": 294.212,
+          "status": "REFERENCE"
+        },
+        {
+          "rpm": 6500,
+          "torque_nm": 279.359,
+          "status": "DERIVED_REFERENCE"
+        }
+      ],
+      "missing": [
+        "idle torque",
+        "low-rpm curve",
+        "rev limiter",
+        "post-peak curve",
+        "engine braking"
+      ]
+    },
+    "steering_max_angle_rad": {
+      "value": null,
+      "status": "CALIBRATED"
+    },
+    "brake_max_torque_nm": {
+      "front": null,
+      "rear": null,
+      "status": "CALIBRATED"
+    }
+  },
+  "compatibility_notes": [
+    "NFSU1 fifth gear ratio 0.85 is retained; published production ratios differ by market/year and must not overwrite game raw data.",
+    "External production specifications are starting references only. Calibrate final parameters against in-game behavior.",
+    "No gameplay code has been modified."
+  ],
+  "sources": [
+    "https://www.auto-brochures.com/makes/Mazda/RX-7/Mazda_US%20RX-7_1993.pdf",
+    "https://www.rx7.net.nz/usspec.htm",
+    "https://grassrootsmotorsports.com/articles/buyer-guide-third-generation-fd-chassis-mazda-rx-7/"
+  ]
+}
