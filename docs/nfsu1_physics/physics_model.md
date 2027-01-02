@@ -144,9 +144,12 @@ wheel_load_scalar = alignment * support_scalar_with_aux
 
 `0x586DA0` получает локальную скорость контакта, вычисляет угол через `0x564BA0`, переводит 16-bit угол в радианы и нормализует диапазон к `[-π, π]`.
 
-В структуре колеса два разных параметрических указателя:
-- `wheel+0x18` — tire curve/grip block, используемый `0x5871B0` и `0x5872A0` (включает Tire[0..2] и Tire[+0x0C]);
-- `wheel+0x1C` — отдельный wheel/drive/brake parameter block, используемый `0x586DA0` и `0x586C90` (поля `+0x04/+0x08/+0x10`). Его физическое имя и точный источник в runtime пока не установлены.
+Объект обработки колеса имеет четыре параметрических указателя:
+- `wheel+0x14` → ContactParam: `0x586DA0` использует `+0x10` для преобразования угловой скорости в продольное скольжение и в low-slip `Fx`; `0x586D20` читает `+0x18` как material/class gate.
+- `wheel+0x18` → TireParam: `0x586DA0` использует `+0x10` в `L_slide`, `0x5871B0` читает Tire[0..2], `0x5872A0` читает Tire[+0x0C].
+- `wheel+0x1C` → BrakeParam: `0x586C90` читает `+0x04/+0x08/+0x10`.
+- `wheel+0x20` → vehicle config: используются `+0x390` и `+0x3C0`.
+Конструктор `0x586350` (vtable `0x6B9504`, class `TwoWheelAckermanSteering`) сохраняет эти ссылки. TireParam приходит из `CarPhysicsInfo+0x0D0/+0x0F0`, BrakeParam — из `CarPhysicsInfo+0x270`; источник ContactParam ещё не замкнут.
 
 Продольный относительный slip velocity:
 ```
@@ -198,7 +201,7 @@ k = L_slide * wheel[+0x158] / norm
 Fx = s_long * k
 Fy = -slip_angle_raw * k
 ```
-Следовательно, до последующего combined cap модуль sliding force равен `L_slide * wheel+0x158`. `0x586C90` — отдельная brake/lock процедура: она сравнивает brake aggregate с порогом, зависящим от `abs(wheel+0x28)` и `Tire+0x10`, и при срабатывании обнуляет wheel angular speed; lock flag зависит от второго порога 1.0. Она не возвращает коэффициент `k`. После этого `0x5872A0` ограничивает combined force vector. Только в sliding branch функция сохраняет `wheel+0x100=s_long` и `wheel+0x104=slip_angle_raw`; в low-slip branch оба поля обнуляются.
+Следовательно, до последующего combined cap модуль sliding force равен `L_slide * wheel+0x158`. `0x586C90` — отдельная brake/lock процедура: она сравнивает brake aggregate с порогом, зависящим от `abs(wheel+0x28)` и `BrakeParam[+0x10]`, и при срабатывании обнуляет wheel angular speed; lock flag зависит от второго порога 1.0. Она не возвращает коэффициент `k`. После этого `0x5872A0` ограничивает combined force vector. Только в sliding branch функция сохраняет `wheel+0x100=s_long` и `wheel+0x104=slip_angle_raw`; в low-slip branch оба поля обнуляются.
 
 **Не закрыто:** точная полная x87-алгебра `k`, brake-input units и детали условной нормализации. Не подменять её произвольным «кулоновским» выражением и не утверждать, что исходная формула полностью восстановлена.
 

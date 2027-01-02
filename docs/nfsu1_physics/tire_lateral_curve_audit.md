@@ -158,7 +158,7 @@ Fy = -slip_angle_raw * k
 
 ## Закрытие sliding scalar и brake/lock path (2027-01-02)
 
-### 1. Два параметрических блока колеса
+### 1. Четыре параметрических указателя объекта колеса
 
 По wheel constructor `0x586350` и потребителям:
 - `wheel+0x18` — tire curve/grip parameter block. `0x5871B0` читает из него Tire[0..2], а `0x5872A0` — Tire[+0x0C].
