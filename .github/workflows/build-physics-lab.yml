@@ -1,4 +1,4 @@
-name: Build and validate physics-lab vehicle physics (Godot 4.8) - transmission
+name: Build and validate physics-lab vehicle physics (Godot 4.8) - brakes
 
 on:
   push:
