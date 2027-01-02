@@ -1,4 +1,4 @@
-name: Build and validate physics-lab vehicle physics (Godot 4.8) - gearbox
+name: Build and validate physics-lab vehicle physics (Godot 4.8) - handbrake
 
 on:
   push:
