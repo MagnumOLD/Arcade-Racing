@@ -305,6 +305,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             "lateral_force_n": lateral_force,
             "slip_angle_deg": rad_to_deg(slip_angle),
             "slip_ratio": slip_ratio,
+            "locked": wheel_locked,
             "angular_speed_rad_s": wheel_omega,
         })
 
