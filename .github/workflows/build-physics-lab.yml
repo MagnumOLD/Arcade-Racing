@@ -1,4 +1,4 @@
-name: Build physics-lab preparation
+name: Build and validate physics-lab vehicle physics
 
 on:
   push:
