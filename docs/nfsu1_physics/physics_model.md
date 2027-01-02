@@ -183,7 +183,18 @@ wheel[+0x10C] != 0
 Fx = s_long * k
 Fy = -slip_angle_raw * k
 ```
-Здесь `s_long` — продольная относительная скорость, а `slip_angle_raw` — исходный угол от `0x564BA0`, сохранённый в `wheel+0x104`; это не второй боковой velocity channel. Радианное значение угла отдельно используется для gate и lateral curve. Общий коэффициент `k` формируется из нагрузки, параметров шины/поверхности, wheel grip scales и brake/lock path; точная x87-алгебра остаётся открытой. `0x586C90` участвует в brake/lock modulation и может менять lock state/угловую скорость. После этого `0x5872A0` ограничивает combined force vector. Только в sliding branch функция сохраняет `wheel+0x100=s_long` и `wheel+0x104=slip_angle_raw`; в low-slip branch оба поля обнуляются.
+Здесь `s_long` — продольная относительная скорость, а `slip_angle_raw` — исходный угол от `0x564BA0`, сохранённый в `wheel+0x104`; это не второй боковой velocity channel. Радианное значение угла отдельно используется для gate и lateral curve. Общий коэффициент теперь восстановлен на уровне x87-алгебры:
+```
+norm = sqrt(s_long*s_long + slip_angle_raw*slip_angle_raw)
+L_slide = Surface[+0x04] * Tire[+0x10]
+          * wheel[+0x180] * wheel[+0x17C] * wheel[+0x178]
+if vehicle_config[+0x3C0] == 1:
+    L_slide *= grip_modifier_586D20
+k = L_slide * wheel[+0x158] / norm
+Fx = s_long * k
+Fy = -slip_angle_raw * k
+```
+Следовательно, до последующего combined cap модуль sliding force равен `L_slide * wheel+0x158`. `0x586C90` — отдельная brake/lock процедура: она сравнивает brake aggregate с порогом, зависящим от `abs(wheel+0x28)` и `Tire+0x10`, и при срабатывании обнуляет wheel angular speed; lock flag зависит от второго порога 1.0. Она не возвращает коэффициент `k`. После этого `0x5872A0` ограничивает combined force vector. Только в sliding branch функция сохраняет `wheel+0x100=s_long` и `wheel+0x104=slip_angle_raw`; в low-slip branch оба поля обнуляются.
 
 **Не закрыто:** точная полная x87-алгебра `k`, brake-input units и детали условной нормализации. Не подменять её произвольным «кулоновским» выражением и не утверждать, что исходная формула полностью восстановлена.
 
@@ -192,13 +203,18 @@ Fy = -slip_angle_raw * k
 Подтверждено:
 ```
 F = sqrt(Fx*Fx + Fy*Fy)
-if F > L:
-    Fx *= L/F
-    Fy *= L/F
+L_cap = Surface[+0x00] * Tire[+0x0C]
+        * wheel[+0x180] * wheel[+0x17C] * wheel[+0x178]
+        * wheel[+0x158] * 1.0
+if vehicle_config[+0x3C0] == 1:
+    L_cap *= grip_modifier_586D20
+if F > L_cap:
+    Fx *= L_cap/F
+    Fy *= L_cap/F
 ```
-`L` зависит от surface material coefficient, tire parameter `+0x0C`, wheel scales `+0x178/+0x17C/+0x180`, load `+0x158` и дополнительного коэффициента в одной из ветвей. Обе компоненты масштабируются одним коэффициентом.
+`L_cap` использует surface field `+0x00), tire parameter `+0x0C), wheel scales `+0x178/+0x17C/+0x180), load `+0x158), global 1.0 и тот же условный `0x586D20` modifier. Обе компоненты масштабируются одним коэффициентом.
 
-Это обязательный системный принцип для переноса: продольная и боковая силы не могут независимо превышать общий доступный grip.
+Это обязательный системный принцип для переноса: продольная и боковая силы не могут независимо превышать общий доступный grip. `wheel+0x168` хранит utilization ratio `F/L_cap`, ограниченный сверху 1.0; при sliding/lock выставляется 1.0, без контакта — 0.
 
 ## 6. Двигатель, коробка и привод
 

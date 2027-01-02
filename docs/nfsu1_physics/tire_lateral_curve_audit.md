@@ -154,3 +154,76 @@ Fy = -slip_angle_raw * k
 - low-slip: `wheel+0x100=0`, `wheel+0x104=0`;
 - sliding: `wheel+0x100=s_long`, `wheel+0x104=slip_angle_raw`;
 - обе ветви сохраняют `s_long` отдельно в `wheel+0x160/+0x164`.
+
+
+## Закрытие sliding scalar и brake/lock path (2027-01-02)
+
+### 1. Sliding vector scalar
+
+По участку `0x586DA0:0x586F45..0x5870A0`:
+```
+s_long = Tire[+0x10] * wheel_omega - contact_longitudinal_speed
+alpha_raw = uint16(angle_from_0x564BA0)
+norm = sqrt(s_long*s_long + alpha_raw*alpha_raw)
+
+L_slide = Surface[surface_index][+0x04]
+          * Tire[+0x10]
+          * wheel[+0x180] * wheel[+0x17C] * wheel[+0x178]
+if vehicle_config[+0x3C0] == 1:
+    L_slide *= grip_modifier_586D20
+
+k = L_slide * wheel[+0x158] / norm
+Fx = s_long * k
+Fy = -alpha_raw * k
+```
+Следовательно:
+```
+sqrt(Fx*Fx + Fy*Fy) = L_slide * wheel[+0x158]
+```
+до применения следующего combined cap (при ненулевом norm).
+
+Здесь alpha_raw — 16-bit угол в исходном формате, не радианы и не боковая скорость. Радианный угол используется отдельно для threshold и lateral curve. Размерность знаменателя смешанная и требует калибровки/понимания внутреннего формата угла; формулу нельзя без преобразования копировать в SI.
+
+### 2. Дополнительный grip modifier 0x586D20
+
+Функция возвращает 1.0 в базовых/неподходящих ветвях. В активной ветви:
+```
+v = clamp((vehicle_config[+0x390] - 13.4108181) * 0.11185, 0, 1)
+modifier = 0.85 + 0.15 * v
+```
+Диапазон результата: 0.85..1.0. Входные gate-проверки также учитывают wheel lock state, wheel angular speed и material/class field `wheel+0x14 -> +0x18` (активная ветвь при значении не меньше 2). Точная игровая семантика config+0x390 пока неизвестна.
+
+Этот modifier применяется:
+- в sliding branch при расчёте `L_slide`;
+- повторно в `0x5872A0) при расчёте `L_cap);
+только когда `vehicle_config+0x3C0 == 1).
+
+### 3. Combined cap и utilization
+
+```
+L_cap = Surface[surface_index][+0x00] * Tire[+0x0C]
+        * wheel[+0x180] * wheel[+0x17C] * wheel[+0x178]
+        * wheel[+0x158] * 1.0
+if vehicle_config[+0x3C0] == 1:
+    L_cap *= modifier_586D20
+
+F = sqrt(Fx*Fx + Fy*Fy)
+if F > L_cap:
+    Fx *= L_cap/F
+    Fy *= L_cap/F
+```
+
+`wheel+0x168` получает utilization `F/L_cap), capped at 1.0; при sliding/lock устанавливается 1.0, без контакта — 0.
+
+### 4. Brake/lock helper 0x586C90
+
+Собирает brake aggregate:
+```
+brake_sum = (Tire[+0x08]*wheel[+0x174]*10.0
+             + Tire[+0x04]*wheel[+0x170]*4.0) * 1.2
+lock_threshold = abs(wheel[+0x28])*0.1
+                 + Tire[+0x10]*lock_test_input
+```
+Сравнивает эти значения. При переходе через порог обнуляет wheel angular speed `+0x28); lock flag `+0x10C` выбирается дополнительным сравнением brake aggregate с 1.0. Если порог не достигнут, lock flag сбрасывается без обнуления angular speed.
+
+Важно: `0x586C90` не возвращает коэффициент tire force; это отдельный side-effect helper для wheel rotation/lock state.
