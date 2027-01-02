@@ -590,22 +590,22 @@
       "fields": [
         {
           "offset": "0x170",
-          "observed": "start of first 8-float Suspension parameter block used by wheel slots 0/1; passed to component+0x14",
+          "observed": "8-float block passed to Suspension components for wheel slots 0/1; byte range is also the second half of the 16-float matrix at +0x150 consumed by 0x46A510",
           "status": "confirmed_raw_data_semantics_unknown"
         },
         {
           "offset": "0x190",
-          "observed": "start of second 8-float Suspension parameter block used by wheel slots 2/3; passed to component+0x14",
+          "observed": "8-float block passed to Suspension components for wheel slots 2/3; byte range is also the first half of the alternative 16-float matrix at +0x190 consumed by 0x46A510",
           "status": "confirmed_raw_data_semantics_unknown"
         },
         {
           "offset": "0x150..0x18C",
-          "observed": "16-float parameter matrix selected by 0x46A510 when nested+0x138==0; scaled into component+0x150..0x18C",
+          "observed": "16-float matrix selected by 0x46A510; its second 8-float half (+0x170..+0x18C) is also passed to Suspension slots 0/1",
           "status": "confirmed_consumer_layout_semantics_unknown"
         },
         {
           "offset": "0x190..0x1CC",
-          "observed": "alternative 16-float parameter matrix selected by 0x46A510 when nested+0x138!=0; scaled into component+0x150..0x18C",
+          "observed": "alternative 16-float matrix selected by 0x46A510; its first 8-float half (+0x190..+0x1AC) is also passed to Suspension slots 2/3",
           "status": "confirmed_consumer_layout_semantics_unknown"
         },
         {
@@ -634,7 +634,7 @@
           "status": "confirmed_gear_ratio_array"
         }
       ],
-      "notes": "The copy routine preserves these offsets, but no consumer chain currently maps either group to a verified spring, damper, bump-stop or suspension equation. Suspension constructor 0x587E50 binds per-wheel components to the blocks at +0x170 and +0x190 using +0x170+floor(wheel_slot/2)*0x20; each block is eight floats. The names/units of these parameters remain unresolved. A reproducible 70-row export of the two eight-float Suspension parameter blocks for all 35 vehicles is stored in suspension_parameters_raw.csv."
+      "notes": "The copy routine preserves these offsets, but no consumer chain currently maps either group to a verified spring, damper, bump-stop or suspension equation. Suspension constructor 0x587E50 binds per-wheel components to the blocks at +0x170 and +0x190 using +0x170+floor(wheel_slot/2)*0x20; each block is eight floats. The names/units of these parameters remain unresolved. A reproducible 70-row export of the two eight-float Suspension parameter blocks for all 35 vehicles is stored in suspension_parameters_raw.csv. Important cross-consumer alias: CarPhysicsInfo+0x170..+0x18C is simultaneously the second half of matrix A (+0x150..+0x18C) and the 8-float block passed to Suspension components for wheel slots 0/1. CarPhysicsInfo+0x190..+0x1AC is simultaneously the first half of matrix B (+0x190..+0x1CC) and the 8-float block passed to Suspension components for wheel slots 2/3. These are not independent storage blocks. The two consumers interpret the same bytes differently; preserve the alias in any data model/export and do not duplicate or rename the values as suspension-exclusive parameters."
     },
     "suspension_component": {
       "size": null,
@@ -1471,7 +1471,6 @@
     "determine runtime initialization/source of BSS scalar 0x734A98 used by Suspension::0x587FF0",
     "establish meanings of Suspension component +0x88 and linked state pointer +0x18/+0x1C in the output scalar equation",
     "map Suspension output +0x24 through component +0xB0 and wheel +0x158 to physical units and normal-load semantics",
-    "confirm front/rear (or left/right pair) orientation of wheel slots 0/1 versus 2/3 in the CarPhysicsInfo+0x170/+0x190 parameter binding",
     "determine exact x87 wheel angular-speed correction formula and units in 0x46DD00",
     "map 0x46DF10 input from outer object+0x2B4 and drivetrain component states +0x44/+0x14/+0x60 to actual driver controls",
     "map all 27 drivetrain profile floats to the reads in 0x46D440, 0x46D610 and related routines; resolve the runtime pointer/data interpretation conflict before assigning semantics",
@@ -1493,7 +1492,8 @@
     "trace the source object for wheel+0x14 ContactParam and establish units of its +0x10 rolling conversion and +0x18 material class",
     "establish physical roles/units of TireParam p[0..4] and BrakeParam p[1..4]; only direct consumers are currently mapped",
     "establish SI units/calibration of wheel+0x2C inertia-like denominator, wheel+0x16C damping parameter and wheel+0x114 feedback torque state",
-    "complete Ackerman steering geometry mapping beyond the confirmed wheel rotation angle/omega state"
+    "complete Ackerman steering geometry mapping beyond the confirmed wheel rotation angle/omega state",
+    "establish whether the overlapping CarPhysicsInfo matrix/suspension parameter ranges are intentionally shared calibration data or reused layout, and identify any runtime mutation that changes one consumer's view"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",

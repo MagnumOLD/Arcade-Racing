@@ -59,3 +59,12 @@
 - `CarPhysicsInfo+0x050` — scalar modifier для элемента input matrix `+0x028), после чего результат инвертируется в `RigidBody+0x190`.
 
 Это **не** те массивы, которые экспортируются в `vehicle_parameter_matrices_raw.csv` по `CarPhysicsInfo+0x150/+0x190). Последние относятся к nested structure, читаются consumer `0x46A510) и масштабируются в destination `owner+0x150..+0x180`. Сохранять эти два набора как независимые источники данных.
+
+
+## Cross-consumer alias with Suspension
+
+The matrix and Suspension views overlap in memory; they are not independent parameter blocks:
+- Matrix A at `CarPhysicsInfo+0x150..+0x18C`: its second half `+0x170..+0x18C` is passed as the eight-float parameter block for Suspension wheel slots 0/1.
+- Matrix B at `CarPhysicsInfo+0x190..+0x1CC`: its first half `+0x190..+0x1AC` is passed as the eight-float parameter block for Suspension wheel slots 2/3.
+
+This is a confirmed address-range alias between two consumers, not proof that the values have one shared physical meaning. Preserve a single underlying byte range and separate consumer-specific views in the eventual vehicle configuration model. Whether the alias is intentional shared calibration or a reused layout, and whether runtime mutation changes either view, remain open.
