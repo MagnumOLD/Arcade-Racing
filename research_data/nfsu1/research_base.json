@@ -1547,6 +1547,34 @@
       "CALIBRATED"
     ],
     "criticality_rule": "unknown original details are non-blocking when a justified and testable Godot engineering substitute exists",
-    "implementation_boundary": "no gameplay code changes until separately approved"
+    "implementation_boundary": "no gameplay code changes until separately approved",
+    "calibration_baseline": {
+      "status": "EXTERNAL_REFERENCE_ONLY_NOT_NFSU1_CONFIRMED",
+      "vehicle_reference": "1993 Mazda RX-7 FD3S US base manual",
+      "curb_mass_kg": 1265.069,
+      "weight_distribution_front_rear": [
+        0.5,
+        0.5
+      ],
+      "wheelbase_m": 2.425,
+      "track_front_rear_m": [
+        1.46,
+        1.46
+      ],
+      "nominal_tire_size": "225/50R16",
+      "nominal_tire_radius_m": 0.3157,
+      "engine_peak_torque_nm": 294.212,
+      "engine_peak_torque_rpm": 5000,
+      "engine_peak_power_kw": 190.153,
+      "engine_peak_power_rpm": 6500,
+      "derived_torque_at_peak_power_nm": 279.359,
+      "steering_ratio": 15,
+      "sources": [
+        "https://www.auto-brochures.com/makes/Mazda/RX-7/Mazda_US%20RX-7_1993.pdf",
+        "https://www.rx7.net.nz/usspec.htm",
+        "https://grassrootsmotorsports.com/articles/buyer-guide-third-generation-fd-chassis-mazda-rx-7/"
+      ],
+      "caveat": "These are serial-car reference values, not verified NFSU1 game parameters. Tune against in-game behavior; do not overwrite raw game gear ratios."
+    }
   }
 }
