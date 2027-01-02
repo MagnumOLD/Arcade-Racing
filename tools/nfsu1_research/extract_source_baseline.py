@@ -221,12 +221,44 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
             row.update({f"gear_ratio_{i}_f32": format(value, ".9g") for i, value in enumerate(gear_ratios)})
             writer.writerow(row)
 
+    suspension_path = output_csv.parent / "suspension_parameters_raw.csv"
+    suspension_columns = [
+        "index", "car_name", "record_file_offset", "physics_file_offset",
+        "wheel_slot_pair", "parameter_block_offset",
+    ] + [f"parameter_{i}_f32" for i in range(8)]
+    with suspension_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=suspension_columns)
+        writer.writeheader()
+        for index in range(RECORD_COUNT):
+            record = RECORD_START + index * RECORD_STRIDE
+            physics = record + PHYSICS_OFFSET
+            raw_name = data[record:record + 16].split(b"\\0", 1)[0]
+            name = raw_name.decode("ascii")
+            for wheel_slot_pair, parameter_offset in (("0-1", 0x170), ("2-3", 0x190)):
+                values = floats(data, physics + parameter_offset, 8)
+                row = {
+                    "index": index,
+                    "car_name": name,
+                    "record_file_offset": f"0x{record:06X}",
+                    "physics_file_offset": f"0x{physics:06X}",
+                    "wheel_slot_pair": wheel_slot_pair,
+                    "parameter_block_offset": f"0x{parameter_offset:03X}",
+                }
+                row.update({
+                    f"parameter_{i}_f32": format(value, ".9g")
+                    for i, value in enumerate(values)
+                })
+                writer.writerow(row)
+
     return {
         "file": path.name,
         "size": len(data),
         "sha256": digest,
         "drivetrain_variant_map_csv": str(variant_map_path),
         "drivetrain_variant_map_csv_sha256": sha256(variant_map_path),
+        "suspension_parameters_csv": str(suspension_path),
+        "suspension_parameters_csv_sha256": sha256(suspension_path),
+        "suspension_parameter_binding": {"wheel_slot_pairs": {"0-1": "CarPhysicsInfo+0x170", "2-3": "CarPhysicsInfo+0x190"}, "float_count_per_block": 8, "block_stride": "0x20"},
         "drivetrain_variant_selector": {"field": "CarPhysicsInfo+0x1C0", "thresholds": [0.2, 0.8], "pair_thresholds": [0.001, 0.999], "table_base_va": "0x006F10F8", "table_stride": "0x6C", "pair_a_ratio_offset": "0x1B8", "pair_b_ratio_offset": "0x1BC", "gear_ratio_array_offset": "0x1D0", "gear_ratio_count": 8},
         "chunk_offset": f"0x{CHUNK_OFFSET:06X}",
         "chunk_id": f"0x{chunk_id:08X}",
@@ -395,7 +427,7 @@ def main() -> None:
     exe_info = read_pe(args.exe, exe_data) if args.exe else None
     manifest = {
         "tool": "extract_source_baseline.py",
-        "tool_version": 5,
+        "tool_version": 6,
         "exe": exe_info,
         "exe_tables": extract_exe_tables(args.exe, args.out_dir, args.allow_changed, exe_data, exe_info) if args.exe else None,
         "bun": extract_bun(args.bun, args.out_dir / "vehicle_data_raw.csv", args.allow_changed),

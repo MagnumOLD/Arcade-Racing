@@ -508,7 +508,7 @@
           "status": "confirmed_gear_ratio_array"
         }
       ],
-      "notes": "The copy routine preserves these offsets, but no consumer chain currently maps either group to a verified spring, damper, bump-stop or suspension equation. Suspension constructor 0x587E50 binds per-wheel components to the blocks at +0x170 and +0x190 using +0x170+floor(wheel_slot/2)*0x20; each block is eight floats. The names/units of these parameters remain unresolved."
+      "notes": "The copy routine preserves these offsets, but no consumer chain currently maps either group to a verified spring, damper, bump-stop or suspension equation. Suspension constructor 0x587E50 binds per-wheel components to the blocks at +0x170 and +0x190 using +0x170+floor(wheel_slot/2)*0x20; each block is eight floats. The names/units of these parameters remain unresolved. A reproducible 70-row export of the two eight-float Suspension parameter blocks for all 35 vehicles is stored in suspension_parameters_raw.csv."
     },
     "suspension_component": {
       "size": null,
@@ -796,6 +796,21 @@
         "0x00477848"
       ],
       "notes": "Vtable pointer assigned directly by constructor 0x587E50. Slot +0x1C is invoked by generic linked-list dispatcher 0x46B020."
+    },
+    "suspension_parameters_raw": {
+      "source": "GLOBALB.BUN",
+      "record_count": 35,
+      "rows": 70,
+      "csv": "research_data/nfsu1/suspension_parameters_raw.csv",
+      "csv_sha256": "eaedaa71e8473768ef5a129fe802b41b5190387c2b510173d28b8f7de2bd2cda",
+      "binding": "CarPhysicsInfo+0x170+floor(wheel_slot/2)*0x20",
+      "block_stride": "0x20",
+      "float_count_per_block": 8,
+      "wheel_slot_pairs": {
+        "0-1": "CarPhysicsInfo+0x170",
+        "2-3": "CarPhysicsInfo+0x190"
+      },
+      "semantic_notes": "Parameters are raw. In Suspension::0x587FF0, parameter[5] is the upper compression bound, parameter[6] the lower bound; parameters[0..4] enter the output scalar expression; parameter[7] has no read in this method."
     }
   },
   "formulas": [
@@ -967,7 +982,8 @@
       "binary_sha256": "1b232d7a5bcf3d2fe8e1f816f8af185308f450280de1edaf8ce8f933f83ebbf6",
       "tool": "GNU objdump 2.44",
       "command": "objdump -d -Mintel --start-address=0x587E50 --stop-address=0x588500 Speed.exe; objdump -d -Mintel --start-address=0x46AE90 --stop-address=0x46B060 Speed.exe; objdump -d -Mintel --start-address=0x476C80 --stop-address=0x477860 Speed.exe",
-      "generated_full_dump_sha256": "e26f76116b7b6593c7e00fa4f4766cc7f76246fc32ab201b054729bf41942a89"
+      "generated_full_dump_sha256": "e26f76116b7b6593c7e00fa4f4766cc7f76246fc32ab201b054729bf41942a89",
+      "generated_parameter_csv_sha256": "eaedaa71e8473768ef5a129fe802b41b5190387c2b510173d28b8f7de2bd2cda"
     }
   }
 }
