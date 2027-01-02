@@ -134,7 +134,7 @@ g = 4 * |A × B|^2 - 3
 alignment = min_upper(g, 0.3)
 wheel_load_scalar = alignment * support_scalar_with_aux
 ```
-При отсутствии положительного входного scalar `wheel+0x158` обнуляется. Геометрический множитель теперь подтверждён полностью: для `A=(wheel+0x80..+0x88)`, `B=(wheel+0x140..+0x148)`, код строит `C=A×B`, `D=C×A`, затем `g=min(4*(D·B)-3,0.3)=min(4*|A×B|²-3,0.3)`; нижний clamp не найден. При contact flag также строится контактная точка `wheel+0x130..+0x138 = body_basis - Tire[+0x10]*B`. Результат `0x586980` сохраняется caller-ом в wheel-component `+0xB0`, отдельно от nested wheel-state `+0x158`.
+При отсутствии положительного входного scalar `wheel+0x158` обнуляется. Геометрический множитель теперь подтверждён полностью: для `A=(wheel+0x80..+0x88)`, `B=(wheel+0x140..+0x148)`, код строит `C=A×B`, `D=C×A`, затем `g=min(4*(D·B)-3,0.3)=min(4*|A×B|²-3,0.3)`; нижний clamp не найден. При contact flag также строится контактная точка `wheel+0x130..+0x138 = body_basis - WheelParam[+0x10]*B`. Результат `0x586980` сохраняется caller-ом в wheel-component `+0xB0`, отдельно от nested wheel-state `+0x158`.
 
 **Ключевое ограничение:** геометрический множитель подтверждён, но единицы входного support scalar и итогового `wheel+0x158` неизвестны. Не называть его силой в N без калибровки; неизвестно также, нормированы ли векторы A/B в runtime.
 
@@ -144,9 +144,13 @@ wheel_load_scalar = alignment * support_scalar_with_aux
 
 `0x586DA0` получает локальную скорость контакта, вычисляет угол через `0x564BA0`, переводит 16-bit угол в радианы и нормализует диапазон к `[-π, π]`.
 
+В структуре колеса два разных параметрических указателя:
+- `wheel+0x18` — tire curve/grip block, используемый `0x5871B0` и `0x5872A0` (включает Tire[0..2] и Tire[+0x0C]);
+- `wheel+0x1C` — отдельный wheel/drive/brake parameter block, используемый `0x586DA0` и `0x586C90` (поля `+0x04/+0x08/+0x10`). Его физическое имя и точный источник в runtime пока не установлены.
+
 Продольный относительный slip velocity:
 ```
-s_long = Tire[+0x10] * wheel_omega - contact_longitudinal_speed
+s_long = WheelParam[+0x10] * wheel_omega - contact_longitudinal_speed
 wheel[+0x160] = s_long
 wheel[+0x164] = s_long
 ```
@@ -162,7 +166,7 @@ wheel[+0x10C] == 0
 ```
 Силы:
 ```
-Fx = wheel[+0x108] / Tire[+0x10]
+Fx = wheel[+0x108] / WheelParam[+0x10]
 Fy = signed_lateral_curve(slip_angle, Tire[0], Tire[1], Tire[2])
 wheel[+0x154] = 0
 wheel[+0x100] = 0
@@ -186,7 +190,7 @@ Fy = -slip_angle_raw * k
 Здесь `s_long` — продольная относительная скорость, а `slip_angle_raw` — исходный угол от `0x564BA0`, сохранённый в `wheel+0x104`; это не второй боковой velocity channel. Радианное значение угла отдельно используется для gate и lateral curve. Общий коэффициент теперь восстановлен на уровне x87-алгебры:
 ```
 norm = sqrt(s_long*s_long + slip_angle_raw*slip_angle_raw)
-L_slide = Surface[+0x04] * Tire[+0x10]
+L_slide = Surface[+0x04] * WheelParam[+0x10]
           * wheel[+0x180] * wheel[+0x17C] * wheel[+0x178]
 if vehicle_config[+0x3C0] == 1:
     L_slide *= grip_modifier_586D20

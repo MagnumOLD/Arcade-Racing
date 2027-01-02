@@ -136,7 +136,7 @@ Fy = -s_lateral * k
 Ранее боковой член sliding branch был описан как отдельная lateral relative-slip velocity. Это было неверно.
 
 По прямым записям в `0x586DA0`:
-- `wheel+0x160` и `wheel+0x164` получают `s_long = Tire[+0x10]*wheel_omega - contact_longitudinal_speed`;
+- `wheel+0x160` и `wheel+0x164` получают `s_long = WheelParam[+0x10]*wheel_omega - contact_longitudinal_speed`;
 - `wheel+0x100` получает тот же `s_long);
 - `wheel+0x104` получает исходное 16-bit значение угла, возвращённое `0x564BA0`;
 - радианное представление этого угла находится отдельно во временном поле и используется для сравнения с `Tire[0]) и для вызова боковой кривой.
@@ -158,16 +158,22 @@ Fy = -slip_angle_raw * k
 
 ## Закрытие sliding scalar и brake/lock path (2027-01-02)
 
-### 1. Sliding vector scalar
+### 1. Два параметрических блока колеса
+
+По wheel constructor `0x586350` и потребителям:
+- `wheel+0x18` — tire curve/grip parameter block. `0x5871B0` читает из него Tire[0..2], а `0x5872A0` — Tire[+0x0C].
+- `wheel+0x1C` — отдельный wheel/drive/brake parameter block. `0x586DA0` и `0x586C90` читают из него WheelParam[+0x04], [+0x08], [+0x10]. Источник и физические названия этого блока пока не установлены.
+
+### 2. Sliding vector scalar
 
 По участку `0x586DA0:0x586F45..0x5870A0`:
 ```
-s_long = Tire[+0x10] * wheel_omega - contact_longitudinal_speed
+s_long = WheelParam[+0x10] * wheel_omega - contact_longitudinal_speed
 alpha_raw = uint16(angle_from_0x564BA0)
 norm = sqrt(s_long*s_long + alpha_raw*alpha_raw)
 
 L_slide = Surface[surface_index][+0x04]
-          * Tire[+0x10]
+          * WheelParam[+0x10]
           * wheel[+0x180] * wheel[+0x17C] * wheel[+0x178]
 if vehicle_config[+0x3C0] == 1:
     L_slide *= grip_modifier_586D20
@@ -184,7 +190,7 @@ sqrt(Fx*Fx + Fy*Fy) = L_slide * wheel[+0x158]
 
 Здесь alpha_raw — 16-bit угол в исходном формате, не радианы и не боковая скорость. Радианный угол используется отдельно для threshold и lateral curve. Размерность знаменателя смешанная и требует калибровки/понимания внутреннего формата угла; формулу нельзя без преобразования копировать в SI.
 
-### 2. Дополнительный grip modifier 0x586D20
+### 3. Дополнительный grip modifier 0x586D20
 
 Функция возвращает 1.0 в базовых/неподходящих ветвях. В активной ветви:
 ```
@@ -198,7 +204,7 @@ modifier = 0.85 + 0.15 * v
 - повторно в `0x5872A0) при расчёте `L_cap);
 только когда `vehicle_config+0x3C0 == 1).
 
-### 3. Combined cap и utilization
+### 4. Combined cap и utilization
 
 ```
 L_cap = Surface[surface_index][+0x00] * Tire[+0x0C]
@@ -215,14 +221,14 @@ if F > L_cap:
 
 `wheel+0x168` получает utilization `F/L_cap), capped at 1.0; при sliding/lock устанавливается 1.0, без контакта — 0.
 
-### 4. Brake/lock helper 0x586C90
+### 5. Brake/lock helper 0x586C90
 
 Собирает brake aggregate:
 ```
-brake_sum = (Tire[+0x08]*wheel[+0x174]*10.0
-             + Tire[+0x04]*wheel[+0x170]*4.0) * 1.2
+brake_sum = (WheelParam[+0x08]*wheel[+0x174]*10.0
+             + WheelParam[+0x04]*wheel[+0x170]*4.0) * 1.2
 lock_threshold = abs(wheel[+0x28])*0.1
-                 + Tire[+0x10]*lock_test_input
+                 + WheelParam[+0x10]*lock_test_input
 ```
 Сравнивает эти значения. При переходе через порог обнуляет wheel angular speed `+0x28); lock flag `+0x10C` выбирается дополнительным сравнением brake aggregate с 1.0. Если порог не достигнут, lock flag сбрасывается без обнуления angular speed.
 
