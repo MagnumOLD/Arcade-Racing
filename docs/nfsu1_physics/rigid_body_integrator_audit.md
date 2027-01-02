@@ -122,3 +122,45 @@ if norm > 200 and RigidBody[+0x144] > 0.7:
 ```
 
 Метод затем строит `RigidBody+0xA0/+0xA4/+0xA8 = qw*(qx,qy,qz)`. Поэтому `+0x144/+0x148` — не mass/inverse mass pair: `+0x148` — quaternion scalar component, `+0x144` — gate-параметр нормализации. На исходных 35 car profiles `CarPhysicsInfo+0x000) лежит в `[0,0.3]`, и gate `>0.7` закрыт.
+
+
+## Закрытие layout 32-state vector: 26 активных значений и 6 пропусков (2027-01-02)
+
+### 1. Внешний get/set layout
+
+`0x5841F0` копирует внутреннее состояние в caller buffer через `0x584240`.  
+`0x584210` копирует caller buffer во внутреннее состояние через тот же `0x584240`.
+
+Оба направления используют одну схему из 26 значений:
+- offsets `+0x00..+0x08`: 3 float;
+- offsets `+0x10..+0x4C`: 16 float;
+- offsets `+0x50..+0x58`: 3 float;
+- offsets `+0x60..+0x68`: 3 float;
+- offset `+0x70`: 1 float.
+
+Это offsets относительно state pointer `object+0x20`. Внутренний virtual state count остаётся 32, поэтому шесть пропусков:
+```
++0x0C, +0x5C, +0x6C, +0x74, +0x78, +0x7C
+```
+не входят в эту внешнюю get/set схему.
+
+### 2. Совпадение с derivative builder
+
+`0x584E90` формирует производные для тех же 26 активных позиций:
+- `out+0x00..+0x08) ← `object+0xA0..+0xA8`;
+- `out+0x10..+0x4C) ← `0x584DE0(object+0x30 matrix, object+0xC0 vector)`;
+- `out+0x50..+0x58) ← `object+0x110..+0x118`;
+- `out+0x60..+0x68) ← `object+0x120..+0x128`;
+- `out+0x70) ← отдельный scalar expression.
+
+Те же шесть пропусков не записываются derivative builder-ом. Это позволяет считать их reserved/non-integrated slots в текущем RigidBody path, хотя их назначение в структуре полностью не установлено.
+
+### 3. Инициализация
+
+`0x584290` задаёт identity matrix в state offsets `+0x10,+0x24,+0x38,+0x4C` (в терминах state pointer; object offsets `+0x30,+0x44,+0x58,+0x6C`), нулевые значения для ряда vector/scalar slots и отдельные quaternion-like components.
+
+### 4. Что теперь можно утверждать
+
+- Интегратор имеет 32-value allocation, но 26 значений составляют сериализуемый get/set layout и имеют derivative output.
+- Шесть offsets пропускаются и get/set, и derivative builder.
+- Физические имена 26 активных slots (позиция, ориентация, линейная/угловая скорость и scalar) пока не назначаются: это потребует проверки caller buffer semantics и downstream consumers.

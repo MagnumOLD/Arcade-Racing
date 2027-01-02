@@ -418,6 +418,24 @@
       "role": "RigidBody matrix derivative helper",
       "status": "confirmed_dataflow_partial_semantics",
       "notes": "Called by 0x584E90 with object+0x30 matrix state, object+0xC0 vector channel and derivative output+0x10; writes a 4x4 derivative-like block. Exact physical axes remain open."
+    },
+    {
+      "va": "0x5841F0",
+      "role": "RigidBody state getter",
+      "status": "confirmed_copy_layout",
+      "notes": "Copies the 26 active state values from object+0x20 to caller buffer via 0x584240."
+    },
+    {
+      "va": "0x584210",
+      "role": "RigidBody state setter",
+      "status": "confirmed_copy_layout",
+      "notes": "Copies 26 active values from caller buffer into object+0x20 via 0x584240."
+    },
+    {
+      "va": "0x584240",
+      "role": "RigidBody state copy helper",
+      "status": "confirmed_26_value_layout",
+      "notes": "Copies 3 floats at relative +0x00..08, 16 floats at +0x10..4C, 3 floats at +0x50..58, 3 floats at +0x60..68 and 1 float at +0x70. Six offsets +0x0C,+0x5C,+0x6C,+0x74,+0x78,+0x7C are not copied."
     }
   ],
   "structures": {
@@ -663,7 +681,33 @@
           "observed": "fourth quaternion-like component read by 0x585290",
           "status": "confirmed_usage_semantics_partial"
         }
-      ]
+      ],
+      "state_layout": {
+        "state_count": 32,
+        "state_pointer": "object+0x20",
+        "active_external_get_set_and_derivative_offsets": [
+          "0x00..0x08",
+          "0x10..0x4C",
+          "0x50..0x58",
+          "0x60..0x68",
+          "0x70"
+        ],
+        "active_value_count": 26,
+        "omitted_offsets": [
+          "0x0C",
+          "0x5C",
+          "0x6C",
+          "0x74",
+          "0x78",
+          "0x7C"
+        ],
+        "omitted_count": 6,
+        "get_method": "0x5841F0",
+        "set_method": "0x584210",
+        "common_copy_helper": "0x584240",
+        "derivative_method": "0x584E90",
+        "semantics": "raw dataflow mapped; physical names not assigned"
+      }
     }
   },
   "tables": {
@@ -1259,7 +1303,7 @@
     "identify semantic meaning of the two 4x4 parameter matrices at CarPhysicsInfo+0x150 and +0x190 and establish exact pointer identity from 0x46A380 to the copied CarPhysicsInfo block",
     "determine the physical meaning and units of CarPhysicsInfo+0x1BC, used as the drivetrain output divisor",
     "locate any runtime writer for lateral curve[0] at BSS 0x734AA8 or prove it remains a zero baseline in the shipped game",
-    "map the remaining six unwritten derivative slots and physical meaning of the 32 RigidBody state values; establish exact scheduling order of 0x477910, 0x478830 and component refresh relative to each Euler substep",
+    "assign physical meanings to the 26 active RigidBody state slots and their derivatives by tracing caller buffer semantics and downstream consumers; six reserved slots are excluded from get/set and derivative paths",
     "establish whether 0x47A0A0 is a collision/impact response, stability aid or another event-state subsystem",
     "close the exact common scalar k and its dimensions in 0x586DA0; establish dimensional relationship between s_long and raw 16-bit slip angle; determine full 0x586C90 brake/lock modulation semantics",
     "confirm physical orientation of pair A and pair B and whether +0x1B8/+0x1BC are final-drive ratios or equivalent drivetrain speed coefficients",
