@@ -31,9 +31,9 @@ func _run_test() -> void:
     var settled := vehicle.get_telemetry()
     var static_linear_velocity: Vector3 = settled.get("linear_velocity", Vector3.ZERO)
     var static_angular_velocity: Vector3 = settled.get("angular_velocity", Vector3.ZERO)
-    if static_linear_velocity.length() > 0.10:
+    if static_linear_velocity.length() > 0.05:
         failures.append("Vehicle did not settle to rest; linear speed %.3f m/s." % static_linear_velocity.length())
-    if static_angular_velocity.length() > 0.12:
+    if static_angular_velocity.length() > 0.06:
         failures.append("Suspension/body continued oscillating after settling; angular speed %.3f rad/s." % static_angular_velocity.length())
     var contacts := int(settled.get("wheel_contacts", 0))
     var wheel_loads: Array = settled.get("wheel_loads", [])
@@ -47,8 +47,10 @@ func _run_test() -> void:
         failures.append("Expected four wheel load samples, got %d." % wheel_loads.size())
     if total_load < vehicle.config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * 0.90 or total_load > vehicle.config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * 1.10:
         failures.append("Static suspension load does not balance vehicle weight: %.1f N." % total_load)
-    if absf(front_load_fraction - vehicle.config.front_mass_fraction) > 0.08:
+    if absf(front_load_fraction - vehicle.config.front_mass_fraction) > 0.04:
         failures.append("Static axle load distribution does not match the chassis configuration.")
+    if int(settled.get("wheel_visuals_found", 0)) != 4:
+        failures.append("Expected all four RX-7 wheel pivots to be available for suspension animation.")
     if absf(actual_clearance - vehicle.config.ground_clearance_m) > 0.08:
         failures.append("Static ground clearance differs from the vehicle configuration.")
     var contact_details: Array = settled.get("wheel_contact_details", [])
@@ -82,6 +84,16 @@ func _run_test() -> void:
         failures.append("Engine power telemetry was not generated.")
     if int(accelerated.get("gear_index", 1)) < 2:
         failures.append("Automatic transmission did not upshift during acceleration.")
+
+    vehicle.set_controls(1.0, 0.0, 1.0, 0.0)
+    for _frame in range(120):
+        await physics_frame
+    var turn_up_alignment := vehicle.global_transform.basis.y.normalized().dot(Vector3.UP)
+    if turn_up_alignment < 0.5:
+        failures.append("Vehicle lost upright stability during a hard steering input; up alignment %.3f." % turn_up_alignment)
+    vehicle.set_controls(0.0, 0.0, 0.0, 0.0)
+    for _frame in range(30):
+        await physics_frame
 
     vehicle.set_controls(0.0, 1.0, 0.0, 0.0)
     for _frame in range(120):
@@ -168,6 +180,7 @@ func _run_test() -> void:
         "straight_lateral_displacement_m": straight_lateral_displacement,
         "straight_lateral_speed_mps": straight_lateral_speed,
         "straight_yaw_rate_rad_s": straight_yaw_rate,
+        "hard_turn_up_alignment": turn_up_alignment,
         "acceleration_speed_kmh": acceleration_speed,
         "acceleration_telemetry": accelerated,
         "handbrake_speed_kmh": handbrake_speed,
