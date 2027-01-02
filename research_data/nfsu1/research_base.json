@@ -364,6 +364,30 @@
       "role": "drivetrain wheel torque/longitudinal-force feedback scalar",
       "status": "confirmed_formula_structure_units_unknown",
       "notes": "For participating wheels computes (wheel[+0x108] - Tire[+0x10]*wheel[+0x118]) / wheel[+0x2C], averages each selected pair, scales pair A/B by engine block +0x08/+0x0C (CarPhysicsInfo +0x1B8/+0x1BC), combines according to selector +0x10, and multiplies by current gear ratio at engine block +0x20+4*gear. Units and exact physical interpretation remain unknown."
+    },
+    {
+      "va": "0x584880",
+      "role": "add vector to force accumulator",
+      "status": "confirmed",
+      "notes": "Adds input vector components to receiver object+0x120/+0x124/+0x128. No integration."
+    },
+    {
+      "va": "0x5848B0",
+      "role": "force and moment accumulator",
+      "status": "confirmed_formula_with_units_unknown",
+      "notes": "Input EAX=force vector F, EDX=lever arm r, ECX=receiver. Caps |F| at 1000 (global 0x6B5AEC), adds F to object+0x70..+0x78; computes M=r×F, caps |M| at 10 (global 0x6B5AF0), adds M to object+0x80..+0x88. Units and exact receiver class are caller-dependent/unknown."
+    },
+    {
+      "va": "0x4766B0",
+      "role": "four-slot wheel/contact force-to-body accumulator path",
+      "status": "confirmed_four_iteration_call_to_force_moment_accumulator_partial_inputs",
+      "notes": "Called by 0x475110 after component dispatch and geometry prep. Iterates four slots at offsets 0,0x30,0x60,0x90; transforms local force/lever-arm data and conditionally calls 0x5848B0. Full local field semantics and force scalar remain open."
+    },
+    {
+      "va": "0x475110",
+      "role": "component and four-wheel force update wrapper",
+      "status": "confirmed_call_flow",
+      "notes": "Calls 0x46B020, then 0x47B070 geometry/contact preparation, then 0x4766B0; updates additional component state and dispatches again in a conditional branch."
     }
   ],
   "structures": {
@@ -896,6 +920,23 @@
       "incoming_scalar": "wheel-component+0x24 plus optional dt auxiliary",
       "contact_flag": "wheel+0x155",
       "units": "unknown"
+    },
+    "force_moment_path": {
+      "force_accumulator": "0x584880",
+      "force_and_torque_accumulator": "0x5848B0",
+      "four_slot_caller": "0x4766B0",
+      "wrapper": "0x475110",
+      "iteration_offsets": [
+        "0x00",
+        "0x30",
+        "0x60",
+        "0x90"
+      ],
+      "limits": {
+        "force": 1000,
+        "torque": 10
+      },
+      "units": "unknown"
     }
   },
   "formulas": [
@@ -1044,6 +1085,20 @@
       "function": "0x586980",
       "expression": "A=(wheel[+0x80],wheel[+0x84],wheel[+0x88]); B=(wheel[+0x140],wheel[+0x144],wheel[+0x148]); C=A×B; D=C×A; g=min(4*(D·B)-3,0.3)=min(4*|A×B|^2-3,0.3); wheel[+0x158]=max(support_scalar,0)*g",
       "notes": "D·B=|A×B|^2 by vector identity. No lower clamp on g is observed. Contact flag is copied from AL. Exact dimensions/units and physical interpretation of support_scalar/wheel+0x158 remain open."
+    },
+    {
+      "id": "force_moment_accumulator",
+      "status": "confirmed_formula_units_unknown",
+      "function": "0x5848B0",
+      "expression": "F_limited = F * min(1,1000/|F|); M=r×F_limited; M_limited=M*min(1,10/|M|); object[+0x70..+0x78]+=F_limited; object[+0x80..+0x88]+=M_limited",
+      "notes": "Raw caps are observed constants, not confirmed SI force/moment units."
+    },
+    {
+      "id": "vector_accumulator",
+      "status": "confirmed_formula",
+      "function": "0x584880",
+      "expression": "object[+0x120..+0x128] += vector",
+      "notes": "Simple additive vector accumulator."
     }
   ],
   "open_questions": [
@@ -1078,7 +1133,8 @@
     "map all 27 drivetrain profile floats to the reads in 0x46D440, 0x46D610 and related routines; resolve the runtime pointer/data interpretation conflict before assigning semantics",
     "determine the physical meaning and units of wheel+0x2C, Tire+0x10 and the feedback scalar computed by 0x46DE40",
     "establish whether CarPhysicsInfo+0x1B8/+0x1BC are true final-drive ratios or equivalent wheel-speed conversion coefficients",
-    "establish physical units and interpretation of the 0x586980 geometry multiplier and wheel+0x158; the exact dimensionless expression g=4*|A×B|^2-3, upper clamp 0.3, is now confirmed"
+    "establish physical units and interpretation of the 0x586980 geometry multiplier and wheel+0x158; the exact dimensionless expression g=4*|A×B|^2-3, upper clamp 0.3, is now confirmed",
+    "map all four per-slot input fields and the exact force scalar formula in 0x4766B0; establish whether this path is directly fed by suspension support or tire forces"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",

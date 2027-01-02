@@ -21,7 +21,7 @@
 | NFS-DRIVE | Двигатель и трансмиссия | PARTIAL | Помимо wheel-pair/gear mapping восстановлены: `0x46DE40` wheel-force/torque feedback scalar; `0x46E470` добавляет drive torque в `wheel+0x108` с contact/lock и pair split; `0x46DD00` корректирует wheel angular speed `+0x28` (не распределяет torque); `0x46DF10` использует thresholds 0.05/0.95/1.0 для state/input classifier | Полная формула `0x46DD00`, единицы, семантика 27 profile fields, torque-RPM, limiter, boost/NOS, clutch/shift, смысл input/state, pair A/B orientation |
 | NFS-BODY | Кузов и аэродинамика | PARTIAL | `0x479660`: `F=-C*g(|v|)*v`, таблица drag `(0,0),(0.4,0),(2,20)`; `0x479700`: угол-зависимая сила вдоль базиса кузова, порог 5°, масштаб 1.5, clamp `[-3,4/7]` | Физический смысл второй силы, масса, центр масс, инерция, коэффициент/единицы drag и точки приложения |
 | NFS-COLL | Столкновения | PARTIAL | Восстановлен contact pipeline: `48C670/48DB5E/48E698 → 483B00 → 47DCE0/47DDE0` (frame transforms), `484050/483DA0` (contact correction), `47D510` (relative-motion snapshot `+0x1E0..+0x24C`, dt `+0x274`) | Найти downstream consumer snapshot, contact normal/penetration и реальное применение normal/tangential impulse, restitution, friction, auto-auto и auto-world |
-| NFS-CYCLE | Физический цикл | PARTIAL | `0x477910` вычисляет adaptive substep до 4.4 мс; `0x46AFC0` собирает производные компонентов, `0x46AE90` выполняет явный Эйлер `state += dt_sub*derivative`; RigidBody имеет 32 state values и отдельный quaternion/basis refresh `0x585290`. `0x478830` обходит 4 колеса и вызывает `0x4789E0` | Mapping 32 state values, порядок virtual scheduling относительно vehicle wrapper, смысл пяти агрегируемых объектов и единицы |
+| NFS-CYCLE | Физический цикл | PARTIAL | `0x477910` вычисляет adaptive substep до 4.4 мс; `0x46AFC0` собирает производные компонентов, `0x46AE90` выполняет явный Эйлер; `0x5848B0` накапливает силу и `r×F` с caps 1000/10; `0x475110→0x4766B0` проходит четыре wheel/contact slots и передаёт вклады в force/moment path | Mapping 32 state values, порядок virtual scheduling, семантика четырёх slot inputs, SI units, масса/инерция/центр масс |
 | NFS-CARS | Автомобили и структуры | PARTIAL | Для всех 35 машин выгружены 8 gear ratios, коэффициенты pair A/B и selector; 11 pair-A-only, 18 both-pairs, 6 pair-B-only. Дополнительно выгружены 70 восьмиfloatовых Suspension-блоков: `CarPhysicsInfo+0x170` для слотов 0/1 и `+0x190` для 2/3. RX7: selector 1.0, передачи `[-3.48,0,3.48,2.02,1.39,1.10,0.85,0]` | Семантика 4×4 матриц и 27-полевых профилей, точное соответствие pair A/B фронту/заду, единицы и смысл параметров подвески, полный профиль RX7 |
 | NFS-FINAL | Сверка и спецификация | PARTIAL | Создана source-grounded рабочая спецификация `physics_model.md`, отделяющая подтверждённые формулы от решений Godot и открытых вопросов; старые неподтверждённые Atlas-адреса удалены из основной модели | Закрыть критические зависимости, единицы и параметры, затем провести размерностную/логическую сверку и довести спецификацию до готовой к реализации |
 
@@ -129,3 +129,11 @@
 - `wheel+0x158 = g * max(incoming_support_scalar,0)`; нижний clamp для g не обнаружен.
 - При контакте строится contact-related point `wheel+0x130..+0x138 = body_basis - Tire[+0x10]*B`.
 - Единицы и физическая интерпретация support scalar и `wheel+0x158` остаются открытыми. Это не готовая нормальная сила в ньютонах.
+
+
+## Дополнение цикла 2027-01-02: force/moment path
+
+- Подтверждён простой vector accumulator `0x584880): добавляет вектор в `object+0x120..+0x128`.
+- Подтверждён force/moment accumulator `0x5848B0): добавляет силу в `object+0x70..+0x78`, момент `r×F` в `object+0x80..+0x88`; исходные ограничения модулей — 1000 и 10, единицы неизвестны.
+- `0x475110` вызывает `0x4766B0`; тот проходит четыре wheel/contact slots и условно применяет вклады через `0x5848B0`.
+- Это закрывает наличие отдельного пути преобразования контактных сил в момент кузова, но не полный force scalar и не связь всех входов с tire/suspension.
