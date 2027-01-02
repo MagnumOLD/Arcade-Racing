@@ -100,6 +100,7 @@ func _run_test() -> void:
         "static_wheel_loads_n": wheel_loads,
         "static_total_load_n": total_load,
         "acceleration_speed_kmh": acceleration_speed,
+        "acceleration_telemetry": accelerated,
         "braking_speed_kmh": braking_speed,
         "reverse_speed_mps": reverse_speed,
         "airborne_contacts": airborne_contacts,

@@ -14,6 +14,7 @@ func _ready() -> void:
     _add_key_action("handbrake", [KEY_SPACE])
     _add_key_action("gear_up", [KEY_E])
     _add_key_action("gear_down", [KEY_Q])
+    _add_key_action("gear_neutral", [KEY_N])
     _add_key_action("pause", [KEY_ESCAPE])
     _add_key_action("reset_vehicle", [KEY_R])
 

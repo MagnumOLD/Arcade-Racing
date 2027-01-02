@@ -3,7 +3,6 @@ extends RigidBody3D
 
 signal telemetry_updated(data: Dictionary)
 
-const GRAVITY_MPS2 := 9.8
 const CENTER_OF_MASS_HEIGHT_M := -0.12
 const SUSPENSION_REST_LENGTH_M := 0.34
 const STEERING_RATE_RAD_S := 4.5
@@ -85,7 +84,10 @@ func _physics_process(delta: float) -> void:
             Input.get_action_strength("handbrake"),
             Input.get_action_strength("reverse")
         )
-        if not config.automatic_transmission:
+        if Input.is_action_just_pressed("gear_neutral"):
+            current_gear = 0
+            _shift_timer = maxf(config.shift_time_s, 0.0)
+        elif not config.automatic_transmission:
             if Input.is_action_just_pressed("gear_up"):
                 _request_gear_change(1)
             elif Input.is_action_just_pressed("gear_down"):
@@ -177,7 +179,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
     var total_speed := state.linear_velocity.length()
     if total_speed > 0.05:
         var drag_force := 0.5 * 1.225 * PhysicsRuntimeConfig.air_density_multiplier * config.drag_coefficient * config.frontal_area_m2 * total_speed * total_speed
-        var rolling_force := config.mass_kg * GRAVITY_MPS2 * 0.015
+        var rolling_force := config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * 0.015
         state.apply_central_force(-state.linear_velocity.normalized() * (drag_force + rolling_force))
 
     _wheel_contacts = 0
@@ -333,7 +335,7 @@ func _initialize_wheels() -> void:
     _wheel_runtime.clear()
     var half_track := config.track_width_m * 0.5
     var half_wheelbase := config.wheelbase_m * 0.5
-    var static_compression := config.mass_kg * GRAVITY_MPS2 / (4.0 * maxf(config.suspension_spring_stiffness_n_m, 1.0))
+    var static_compression := config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 / (4.0 * maxf(config.suspension_spring_stiffness_n_m, 1.0))
     var mount_y := config.wheel_radius + SUSPENSION_REST_LENGTH_M - config.ground_clearance_m - config.collision_size.y * 0.5 - 2.0 * static_compression
     var anchors := [
         Vector3(-half_track, mount_y, -half_wheelbase),
@@ -549,7 +551,7 @@ func _attach_rx7_brake_caliper(wheel_name: String, steer_pivot: Node3D) -> void:
 
 
 func get_spawn_height() -> float:
-    var static_compression := config.mass_kg * GRAVITY_MPS2 / (4.0 * maxf(config.suspension_spring_stiffness_n_m, 1.0))
+    var static_compression := config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 / (4.0 * maxf(config.suspension_spring_stiffness_n_m, 1.0))
     return config.ground_clearance_m + config.collision_size.y * 0.5 + static_compression
 
 
