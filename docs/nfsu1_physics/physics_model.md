@@ -70,7 +70,7 @@ global[0x6F0870] = dt_sub
 ### Не установлено
 
 - точный порядок виртуального scheduling `0x477910` и `0x478830`;
-- точный интегратор линейной/угловой скорости, ориентации и позиции;
+- точное соответствие 32 state values RigidBody позициям, линейной/угловой скорости, quaternion и вспомогательным каналам;
 - физический смысл пяти агрегируемых объектов;
 - единицы внутренних накопителей.
 
@@ -238,7 +238,7 @@ F_drag = -object[+0x144] * g(|v|) * v
 
 ### Не установлено
 
-Масса, тензор инерции, центр масс и полный rigid-body integrator в текущем бинарном разборе не закрыты. Для Godot эти параметры должны быть заданы отдельно и откалиброваны, а не выданы за извлечённые из NFSU1.
+Масса, тензор инерции и центр масс не закрыты. Общий компонентный integrator установлен: явный Эйлер \`state += dt*derivative\`; но mapping state vector, производных и точный порядок обновления RigidBody пока не закрыты. Для Godot эти параметры должны быть заданы отдельно и откалиброваны, а не выданы за извлечённые из NFSU1.
 
 ## 8. Столкновения
 
@@ -301,7 +301,7 @@ RX-7: CarTypeInfo index 8, drivetrain selector 1.0, variant 2; передачи 
 3. BSS steering curves `0x706678/0x7066C8` и lateral curve[0] `0x734AA8`.
 4. Torque curve, boost/NOS, clutch, limiter, shift timing и 27 drivetrain profile fields.
 5. Pair A/B orientation and differential semantics.
-6. Масса, центр масс, инерция и точный rigid-body integration path.
+6. Масса, центр масс, инерция и mapping 32-значного RigidBody state vector.
 7. Полный collision response: normal/tangent impulse, restitution и friction.
 8. Полная семантика 4×4 matrices и runtime pointer identity.
 9. Семантический профиль всех 35 автомобилей с размерностной проверкой.

@@ -340,6 +340,30 @@
       "role": "vehicle component-update wrapper and constraint lifecycle wrapper",
       "status": "confirmed_call_sequence",
       "notes": "Calls 0x46B020 on its component list, then 0x477770, and later calls 0x46B020 on a nested list when its condition is met. Its presence in the vehicle vtable at 0x6C82D4 establishes a vehicle-class scheduling method; its exact outer ordering relative to 0x477910 and 0x478830 remains unresolved."
+    },
+    {
+      "va": "0x46AFC0",
+      "role": "collect component state derivatives",
+      "status": "confirmed_call_and_buffer_flow",
+      "notes": "Traverses the component list, calls each component virtual slot +0x18 with the current output-buffer pointer, gets its state-value count from slot +0x04, and advances the output pointer by that count. For RigidBody, slot +0x18 is 0x584E90."
+    },
+    {
+      "va": "0x46AE90",
+      "role": "component state integrator",
+      "status": "confirmed_explicit_euler_update",
+      "notes": "Calls 0x46AFC0 to build the concatenated derivative buffer, then iterates components, gets state count from virtual slot +0x04 and state pointer from +0x0C, and updates each value as state[i] += dt_sub * derivative[i]. dt_sub is supplied by 0x477910. This is an explicit Euler component-state integration path."
+    },
+    {
+      "va": "0x584E90",
+      "role": "RigidBody derivative builder",
+      "status": "confirmed_vtable_slot_partial_field_mapping",
+      "notes": "RigidBody vtable 0x6B9614 slot +0x18. Builds a 32-value derivative/output array from quaternion/basis and vector channels around object+0x110..+0x128. Exact index-to-physical-field mapping remains open."
+    },
+    {
+      "va": "0x585290",
+      "role": "RigidBody quaternion/basis refresh",
+      "status": "confirmed_vtable_slot_partial",
+      "notes": "RigidBody vtable 0x6B9614 slot +0x1C, invoked by generic dispatcher 0x46B020. Rebuilds basis +0xA0..+0xA8 from quaternion state around +0x70..+0x78 and +0x148, normalizes quaternion under a small-norm guard, and performs conditional geometry correction through 0x584750. Not itself the Euler integrator."
     }
   ],
   "structures": {
@@ -553,6 +577,37 @@
           "offset": "0x0A0..0x0AC",
           "observed": "geometry and linked-object pointers used by contact query/transform",
           "status": "confirmed_usage"
+        }
+      ]
+    },
+    "rigid_body": {
+      "size_state_values": 32,
+      "vtable": "0x6B9614",
+      "fields": [
+        {
+          "offset": "0x020",
+          "observed": "start of 32-float state array returned by virtual slot +0x0C",
+          "status": "confirmed"
+        },
+        {
+          "offset": "0x070..0x078",
+          "observed": "quaternion-like state read by 0x585290",
+          "status": "confirmed_usage_semantics_partial"
+        },
+        {
+          "offset": "0x0A0..0x0A8",
+          "observed": "derived basis rebuilt from quaternion",
+          "status": "confirmed"
+        },
+        {
+          "offset": "0x110..0x128",
+          "observed": "vector channels read by derivative builder 0x584E90",
+          "status": "confirmed_usage_semantics_partial"
+        },
+        {
+          "offset": "0x148",
+          "observed": "fourth quaternion-like component read by 0x585290",
+          "status": "confirmed_usage_semantics_partial"
         }
       ]
     }
@@ -811,6 +866,16 @@
         "2-3": "CarPhysicsInfo+0x190"
       },
       "semantic_notes": "Parameters are raw. In Suspension::0x587FF0, parameter[5] is the upper compression bound, parameter[6] the lower bound; parameters[0..4] enter the output scalar expression; parameter[7] has no read in this method."
+    },
+    "component_state_integrator": {
+      "derivative_collector": "0x46AFC0",
+      "integrator": "0x46AE90",
+      "update": "state[i] += dt_sub * derivative[i]",
+      "method": "explicit Euler",
+      "substep_source": "0x477910",
+      "rigid_body_state_count": 32,
+      "rigid_body_state_offset": "0x20",
+      "mapping_status": "partial"
     }
   },
   "formulas": [
@@ -931,6 +996,13 @@
       "function": "0x587FF0",
       "expression": "spring=((x*p[0]+1)*p[1])*x; damping=(rate>0 ? p[2] : p[3])*rate; linked=(x-linked_x)*p[4]; output=max(0,spring+damping+component[+0x88]+linked+global[0x734A98]*upper_overshoot); x=clamp(q,p[6],p[5])",
       "notes": "p[0..6] roles are established by direct use; p[7] is not read in this method. Parameter units, +0x88 meaning, linked-object meaning and BSS runtime scalar remain unknown."
+    },
+    {
+      "id": "component_state_explicit_euler",
+      "status": "confirmed_formula",
+      "function": "0x46AE90",
+      "expression": "state[i] = state[i] + dt_sub * derivative[i]",
+      "notes": "0x46AFC0 collects per-component derivatives through virtual slot +0x18; 0x46AE90 integrates the concatenated buffer into each component state array. For RigidBody, 32 values begin at object+0x20. Exact field mapping remains open."
     }
   ],
   "open_questions": [
@@ -952,7 +1024,7 @@
     "map the 27 floats in each 0x6C drivetrain variant table to engine, clutch, boost, shift and ratio behavior",
     "determine the physical meaning and units of CarPhysicsInfo+0x1BC, used as the drivetrain output divisor",
     "locate any runtime writer for lateral curve[0] at BSS 0x734AA8 or prove it remains a zero baseline in the shipped game",
-    "establish virtual scheduling order between 0x477910 and 0x478830 and identify the rigid-body velocity/position integrator",
+    "map the 32-value RigidBody state vector and derivative output from 0x584E90 to position, linear/angular velocity and quaternion; establish exact scheduling order of 0x477910, 0x478830 and component refresh relative to each Euler substep",
     "establish whether 0x47A0A0 is a collision/impact response, stability aid or another event-state subsystem",
     "close the exact common scalar k and conditional normalization in the 0x586DA0 sliding force vector; determine units and complete 0x586C90 brake/lock modulation semantics",
     "confirm physical orientation of pair A and pair B and whether +0x1B8/+0x1BC are final-drive ratios or equivalent drivetrain speed coefficients",
