@@ -363,3 +363,27 @@ RX-7: CarTypeInfo index 8, drivetrain selector 1.0, variant 2; передачи 
 - разделение source-confirmed и game-calibrated значений.
 
 Исследовательская работа не считается конечной целью. Конечный критерий — целостная, непротиворечивая и проверяемая модель физики Arcade Racing.
+
+
+## 5.5. Вращательная динамика колеса
+
+Для класса `TwoWheelAckermanSteering` (vtable `0x6B9504`) подтверждены два интегрируемых состояния:
+- `wheel+0x24) — угол вращения колеса;
+- `wheel+0x28) — угловая скорость.
+
+Производные из `0x586BE0`:
+```
+dtheta = wheel[+0x28]
+T_half = 0.5 * (wheel[+0x108]
+                - ContactParam[+0x10] * wheel[+0x118]
+                + wheel[+0x114])
+wheel[+0x114] = T_half
+
+domega = (T_half
+          - 0.002 * Surface[surface_index][+0x04] * wheel[+0x28]
+          - 0.1 * wheel[+0x16C] * wheel[+0x28])
+         / wheel[+0x2C]
+```
+При lock flag `+0x10C) выходное `domega=0). В low-slip ветви и при `dt>0.001) дополнительно вычитается `wheel+0x160/(ContactParam+0x10*dt)). `0x586810` обновляет колесный transform по углу `+0x24).
+
+`wheel+0x2C) выполняет роль inertia-like denominator, `wheel+0x16C) — дополнительного rotational damping coefficient; физические единицы и калибровка остаются открытыми. Подробный dataflow: `wheel_rotation_dynamics_audit.md`.

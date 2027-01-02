@@ -436,6 +436,36 @@
       "role": "RigidBody state copy helper",
       "status": "confirmed_26_value_layout",
       "notes": "Copies 3 floats at relative +0x00..08, 16 floats at +0x10..4C, 3 floats at +0x50..58, 3 floats at +0x60..68 and 1 float at +0x70. Six offsets +0x0C,+0x5C,+0x6C,+0x74,+0x78,+0x7C are not copied."
+    },
+    {
+      "va": "0x586190",
+      "role": "Wheel component state count",
+      "status": "confirmed_returns_2",
+      "notes": "Vtable 0x6B9504 slot +0x04; returns 2 integrated state values."
+    },
+    {
+      "va": "0x5861A0",
+      "role": "Wheel component state getter",
+      "status": "confirmed",
+      "notes": "Vtable slot +0x08; copies wheel+0x24 and wheel+0x28 to caller buffer."
+    },
+    {
+      "va": "0x5861C0",
+      "role": "Wheel component state setter",
+      "status": "confirmed",
+      "notes": "Vtable slot +0x10; copies caller values to wheel+0x24 and wheel+0x28."
+    },
+    {
+      "va": "0x586BE0",
+      "role": "Wheel rotation derivative builder",
+      "status": "confirmed_binary_formula_units_unknown",
+      "notes": "Vtable slot +0x18. dtheta=wheel+0x28. T_half=0.5*(wheel+0x108-ContactParam+0x10*wheel+0x118+wheel+0x114); wheel+0x114=T_half. domega=(T_half-0.002*Surface+0x04*wheel+0x28-0.1*wheel+0x16C*wheel+0x28)/wheel+0x2C. If lock flag +0x10C then domega=0; if not sliding and dt>0.001 subtract wheel+0x160/(ContactParam+0x10*dt)."
+    },
+    {
+      "va": "0x586810",
+      "role": "Wheel transform refresh",
+      "status": "confirmed_uses_rotation_angle",
+      "notes": "Vtable slot +0x1C; rebuilds wheel matrix/transform from wheel+0x24 via 0x564900 and applies lock/speed state checks."
     }
   ],
   "structures": {
@@ -774,6 +804,31 @@
       "class_name": "TwoWheelAckermanSteering",
       "vtable": "0x6B9504",
       "constructor": "0x586350"
+    },
+    "two_wheel_ackerman_steering": {
+      "class_name": "TwoWheelAckermanSteering",
+      "object_short_name": "Wheel",
+      "vtable": "0x6B9504",
+      "constructor": "0x586350",
+      "state_count": 2,
+      "state_fields": {
+        "+0x24": {
+          "role": "wheel rotation angle",
+          "status": "confirmed_by_dtheta_equals_omega_and_transform_refresh"
+        },
+        "+0x28": {
+          "role": "wheel angular velocity",
+          "status": "confirmed_by_tire_slip_and_derivative_equation"
+        }
+      },
+      "pointer_fields": {
+        "+0x14": "ContactParam",
+        "+0x18": "TireParam",
+        "+0x1C": "BrakeParam",
+        "+0x20": "VehicleConfig"
+      },
+      "derivative_builder": "0x586BE0",
+      "transform_refresh": "0x586810"
     }
   },
   "tables": {
@@ -1376,6 +1431,13 @@
       "function": "0x586C90",
       "expression": "brake_sum=(BrakeParam[+0x08]*wheel[+0x174]*10 + BrakeParam[+0x04]*wheel[+0x170]*4)*1.2; lock_threshold=abs(wheel[+0x28])*0.1+BrakeParam[+0x10]*lock_test_input",
       "notes": "BrakeParam is wheel+0x1C; ContactParam, TireParam and VehicleConfig are separate pointer fields."
+    },
+    {
+      "id": "wheel_rotational_dynamics",
+      "status": "confirmed_binary_formula_units_unknown",
+      "function": "0x586BE0",
+      "expression": "dtheta=omega; T_half=0.5*(wheel+0x108-ContactParam+0x10*Fx_long+wheel+0x114); wheel+0x114=T_half; domega=(T_half-0.002*Surface+0x04*omega-0.1*wheel+0x16C*omega)/wheel+0x2C; if locked domega=0; if not sliding and dt>0.001 domega-=wheel+0x160/(ContactParam+0x10*dt)",
+      "notes": "wheel+0x24 is angle, +0x28 angular velocity. wheel+0x2C has inertia-like denominator role, +0x16C damping-like role. Units not established."
     }
   ],
   "open_questions": [
@@ -1419,7 +1481,9 @@
     "identify semantic meaning and units of vehicle_config+0x390 and the material/class gates in 0x586D20",
     "validate exact branch interpretation and physical calibration of brake_sum/lock_threshold in 0x586C90; units of Tire+0x04/+0x08 and wheel brake inputs remain unknown",
     "trace the source object for wheel+0x14 ContactParam and establish units of its +0x10 rolling conversion and +0x18 material class",
-    "establish physical roles/units of TireParam p[0..4] and BrakeParam p[1..4]; only direct consumers are currently mapped"
+    "establish physical roles/units of TireParam p[0..4] and BrakeParam p[1..4]; only direct consumers are currently mapped",
+    "establish SI units/calibration of wheel+0x2C inertia-like denominator, wheel+0x16C damping parameter and wheel+0x114 feedback torque state",
+    "complete Ackerman steering geometry mapping beyond the confirmed wheel rotation angle/omega state"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",

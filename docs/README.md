@@ -98,3 +98,5 @@
 
 - [Tire parameters, 35 vehicles](../research_data/nfsu1/tire_parameters_raw.csv)
 - [Wheel brake parameters, 35 vehicles](../research_data/nfsu1/wheel_brake_parameters_raw.csv)
+
+- [Wheel rotation dynamics](nfsu1_physics/wheel_rotation_dynamics_audit.md)
