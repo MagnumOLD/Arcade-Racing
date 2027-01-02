@@ -222,6 +222,35 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
             }
             writer.writerow(row)
 
+    tire_path = output_csv.parent / "tire_parameters_raw.csv"
+    tire_columns = ["index", "car_name", "record_file_offset", "physics_file_offset", "parameter_block_offset", "wheel_slot_pair"] + [f"p{i}" for i in range(8)]
+    with tire_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=tire_columns)
+        writer.writeheader()
+        for index in range(RECORD_COUNT):
+            record = RECORD_START + index * RECORD_STRIDE
+            physics = record + PHYSICS_OFFSET
+            name = data[record:record + 16].split(b"\0", 1)[0].decode("ascii")
+            for offset, slot_pair in ((0x0D0, "0-1"), (0x0F0, "2-3")):
+                values = floats(data, physics + offset, 8)
+                row = {"index": index, "car_name": name, "record_file_offset": f"0x{record:06X}", "physics_file_offset": f"0x{physics:06X}", "parameter_block_offset": f"0x{offset:03X}", "wheel_slot_pair": slot_pair}
+                row.update({f"p{i}": format(value, ".9g") for i, value in enumerate(values)})
+                writer.writerow(row)
+
+    brake_path = output_csv.parent / "wheel_brake_parameters_raw.csv"
+    brake_columns = ["index", "car_name", "record_file_offset", "physics_file_offset", "parameter_block_offset", "wheel_slot_pair"] + [f"p{i}" for i in range(8)]
+    with brake_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=brake_columns)
+        writer.writeheader()
+        for index in range(RECORD_COUNT):
+            record = RECORD_START + index * RECORD_STRIDE
+            physics = record + PHYSICS_OFFSET
+            name = data[record:record + 16].split(b"\0", 1)[0].decode("ascii")
+            values = floats(data, physics + 0x270, 8)
+            row = {"index": index, "car_name": name, "record_file_offset": f"0x{record:06X}", "physics_file_offset": f"0x{physics:06X}", "parameter_block_offset": "0x270", "wheel_slot_pair": "all"}
+            row.update({f"p{i}": format(value, ".9g") for i, value in enumerate(values)})
+            writer.writerow(row)
+
     variant_map_path = output_csv.parent / "car_drivetrain_variant_map.csv"
     variant_map_columns = [
         "index", "car_name", "record_file_offset", "physics_file_offset",
@@ -319,6 +348,10 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
             "runtime_inverse_matrix_destinations": ["RigidBody+0x150", "RigidBody+0x190"],
             "note": "Raw fields only; physical semantics and units are not assigned."
         },
+        "tire_parameters_csv": str(tire_path),
+        "tire_parameters_csv_sha256": sha256(tire_path),
+        "wheel_brake_parameters_csv": str(brake_path),
+        "wheel_brake_parameters_csv_sha256": sha256(brake_path),
         "car_names": [row["car_name"] for row in rows],
     }
 
@@ -473,7 +506,7 @@ def main() -> None:
     exe_info = read_pe(args.exe, exe_data) if args.exe else None
     manifest = {
         "tool": "extract_source_baseline.py",
-        "tool_version": 7,
+        "tool_version": 8,
         "exe": exe_info,
         "exe_tables": extract_exe_tables(args.exe, args.out_dir, args.allow_changed, exe_data, exe_info) if args.exe else None,
         "bun": extract_bun(args.bun, args.out_dir / "vehicle_data_raw.csv", args.allow_changed),
