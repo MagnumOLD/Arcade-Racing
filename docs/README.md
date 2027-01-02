@@ -91,3 +91,7 @@
 - Реальные GLB и validation logs доступны в GitHub Actions artifact run 52030123872 (artifact 17944610051, SHA-256 `29b8be012e1334f001b42c25c776f392feeee8ae8a7264e373f8bb1c903e66ca`). GLB и validation logs доступны как GitHub Actions artifact; в resource-preparation они пока не закоммичены, чтобы не обходить ограничения записи GitHub Actions token.
 - Canyon: восстановление 40 DAE meshes и 113 DDS references автоматизировано; сейчас проверяются структура, collision duplicates и соответствие JSON transforms. Точную трассу пока не объявлять готовой.
 - Физика автомобилей, тестовый полигон и финальная интеграция на каньоне ещё не выполнены. `main` остаётся на исходном commit `dbcd5c87092028cfdc23b04b2e9398242cccd9e2`; все новые ресурсы и инструменты находятся в `resource-preparation`.
+
+- [RigidBody parameter block](nfsu1_physics/rigid_body_parameter_audit.md)
+- [Force/moment accumulation](nfsu1_physics/force_moment_accumulator_audit.md)
+- [RigidBody parameters, 35 vehicles](../research_data/nfsu1/rigid_body_parameters_raw.csv)

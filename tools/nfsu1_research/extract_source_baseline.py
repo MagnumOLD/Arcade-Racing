@@ -200,7 +200,7 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
         for index in range(RECORD_COUNT):
             record = RECORD_START + index * RECORD_STRIDE
             physics = record + PHYSICS_OFFSET
-            raw_name = data[record:record + 16].split(b"\\0", 1)[0]
+            raw_name = data[record:record + 16].split(b"\0", 1)[0]
             name = raw_name.decode("ascii")
             scalar = floats(data, physics, 1)[0]
             matrix = list(floats(data, physics + 0x10, 16))
