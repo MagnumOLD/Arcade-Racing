@@ -382,7 +382,7 @@ func _update_transmission(delta: float) -> void:
     var road_rpm := absf(speed_mps) / maxf(config.wheel_radius, 0.05) * absf(_current_gear_ratio()) * config.final_drive_ratio * 60.0 / TAU
     if engine_rpm >= config.shift_up_rpm and road_rpm >= config.shift_up_rpm * 0.60 and current_gear < gear_count:
         _request_gear_change(1)
-    elif engine_rpm <= config.shift_down_rpm and road_rpm <= config.shift_down_rpm * 0.75 and current_gear > 1:
+    elif engine_rpm <= config.shift_down_rpm and road_rpm <= config.shift_down_rpm * 0.50 and current_gear > 1:
         _request_gear_change(-1)
 
 
