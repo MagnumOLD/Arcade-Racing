@@ -39,7 +39,7 @@
       "va": "0x586DA0",
       "role": "per-wheel tire force and slip-branch calculation",
       "status": "confirmed_branch_structure_force_vector_partial",
-      "notes": "Computes slip angle through 0x564BA0 and wraps to [-pi,pi]; longitudinal relative slip velocity s_long=Tire[+0x10]*wheel[+0x28]-contact_speed is stored at wheel+0x160/+0x164. A second lateral relative-slip channel is retained in the local stack and copied to wheel+0x104. If abs(s_long)>0.5, or abs(slip_angle)>Tire[0], or wheel+0x10C is locked, enters sliding branch (+0x154=1): constructs a common-coefficient force vector from longitudinal/lateral slip channels with opposite lateral sign, calls 0x586C90 for brake/lock modulation, and applies a conditional common normalization before storing wheel+0x118/+0x11C; 0x5872A0 then enforces the combined friction limit. Exact common coefficient algebra, units and brake-input semantics remain open. Otherwise low-slip branch (+0x154=0): Fx=wheel[+0x108]/Tire[+0x10], Fy from 0x5871B0 with angle sign."
+      "notes": "Computes slip angle through 0x564BA0 and wraps to [-pi,pi]; longitudinal relative slip velocity s_long=Tire[+0x10]*wheel[+0x28]-contact_speed is stored at wheel+0x160/+0x164. A second lateral relative-slip channel is retained in the local stack and copied to wheel+0x104. If abs(s_long)>0.5, or abs(slip_angle)>Tire[0], or wheel+0x10C is locked, enters sliding branch (+0x154=1): constructs a common-coefficient force vector from longitudinal relative velocity and raw 16-bit slip-angle channel with opposite lateral sign, calls 0x586C90 for brake/lock modulation, and applies a conditional common normalization before storing wheel+0x118/+0x11C; 0x5872A0 then enforces the combined friction limit. Exact common coefficient algebra, units and brake-input semantics remain open. Otherwise low-slip branch (+0x154=0): Fx=wheel[+0x108]/Tire[+0x10], Fy from 0x5871B0 with angle sign. Direct output stores wheel+0x100=s_long and wheel+0x104=raw slip angle returned by 0x564BA0; radians are separately used for the slip-angle gate and lateral curve. Do not treat wheel+0x104 as a lateral velocity."
     },
     {
       "va": "0x5871B0",
@@ -1127,8 +1127,8 @@
       "id": "tire_sliding_force_vector_structure",
       "status": "confirmed_vector_dataflow_partial_scalar",
       "function": "0x586DA0",
-      "expression": "sliding branch forms Fx = s_long * k and Fy = -s_lat * k from the two relative-slip channels and a shared scalar k; the brake/lock helper 0x586C90 modulates the path, a conditional common normalization is applied, then 0x5872A0 caps sqrt(Fx^2+Fy^2) to the combined friction limit",
-      "notes": "The shared scalar's complete x87 stack expression and physical units are not yet closed. wheel+0x100/+0x104 retain the slip channels; wheel+0x118/+0x11C receive the force components. This entry deliberately records the vector structure without inventing k."
+      "expression": "sliding branch forms Fx = s_long * k and Fy = -slip_angle_raw * k; s_long is longitudinal relative velocity from Tire[+0x10]*wheel_omega - contact_speed, slip_angle_raw is the original 16-bit angle returned by 0x564BA0 and stored at wheel+0x104. A radians-converted angle is separately used for the gate and lateral curve. Brake/lock helper 0x586C90 modulates the path; 0x5872A0 caps the combined vector.",
+      "notes": "The lateral output channel is not a second lateral velocity. Exact common scalar k, its dimensions, and full brake modulation remain open."
     },
     {
       "id": "suspension_parameter_operational_roles",
@@ -1196,7 +1196,7 @@
     "locate any runtime writer for lateral curve[0] at BSS 0x734AA8 or prove it remains a zero baseline in the shipped game",
     "map the remaining six unwritten derivative slots and physical meaning of the 32 RigidBody state values; establish exact scheduling order of 0x477910, 0x478830 and component refresh relative to each Euler substep",
     "establish whether 0x47A0A0 is a collision/impact response, stability aid or another event-state subsystem",
-    "close the exact common scalar k and conditional normalization in the 0x586DA0 sliding force vector; determine units and complete 0x586C90 brake/lock modulation semantics",
+    "close the exact common scalar k and its dimensions in 0x586DA0; establish dimensional relationship between s_long and raw 16-bit slip angle; determine full 0x586C90 brake/lock modulation semantics",
     "confirm physical orientation of pair A and pair B and whether +0x1B8/+0x1BC are final-drive ratios or equivalent drivetrain speed coefficients",
     "map shift-state thresholds and determine units of 0x46DAD0 wheel-derived drivetrain scalar",
     "identify the downstream consumer of 0x47D510 relative-motion channels and the actual normal/tangential impulse application routine",
