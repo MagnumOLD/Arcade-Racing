@@ -207,7 +207,24 @@
     "inertia_tensor_kg_m2": {
       "value": null,
       "unit": "kg*m^2",
-      "status": "CALIBRATED"
+      "status": "CALIBRATED",
+      "initial_estimate": {
+        "value_xyz": [
+          2090.664,
+          2254.026,
+          482.35
+        ],
+        "unit": "kg*m^2",
+        "status": "ENGINEERING_ESTIMATE",
+        "method": "uniform solid rectangular bounding-box approximation",
+        "dimensions_m": {
+          "length": 4.28,
+          "width": 1.75,
+          "height": 1.23
+        },
+        "axis_mapping": "X=lateral pitch axis, Y=vertical yaw axis, Z=longitudinal roll axis in the model's local coordinate frame",
+        "warning": "This is a coarse starting estimate, not a measured FD3S inertia tensor or NFSU1 parameter. Tune against yaw/roll/pitch response."
+      }
     },
     "spring_rate_n_per_m": {
       "front": null,
