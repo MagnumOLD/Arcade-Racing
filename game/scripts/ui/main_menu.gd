@@ -66,7 +66,6 @@ func _build_menu() -> void:
     vehicle_select.custom_minimum_size.y = 46.0
     vehicle_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     vehicle_select.add_item("Mazda RX-7 FD3S")
-    vehicle_select.add_item("Dodge Challenger Concept")
     vehicle_select.select(0)
     column.add_child(vehicle_select)
 
@@ -109,7 +108,7 @@ func _build_menu() -> void:
     column.add_child(build_label)
 
     start_button.pressed.connect(func() -> void:
-        GameSession.selected_vehicle_id = &"rx7_fd3s" if vehicle_select.selected == 0 else &"challenger_concept"
+        GameSession.selected_vehicle_id = &"rx7_fd3s"
         var selected_track_path := "res://GoldValleyRun/GoldValleyRaceTrack.tscn" if track_select.selected == 0 else "res://CTTOUGED_candidate.tscn"
         if not ResourceLoader.exists(selected_track_path):
             push_error("Selected race track is missing: " + selected_track_path)

@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Arcade Racing"
-config/description="Arcade canyon driving with the Mazda RX-7 FD3S and Dodge Challenger Concept."
+config/description="Arcade canyon driving prototype with the Mazda RX-7 FD3S."
 run/main_scene="res://game/scenes/main_menu.tscn"
 
 [autoload]

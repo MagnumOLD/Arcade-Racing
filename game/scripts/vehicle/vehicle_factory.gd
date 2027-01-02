@@ -6,10 +6,6 @@ const VEHICLES := {
         "config": "res://game/resources/vehicles/rx7_fd3s.tres",
         "model": "res://assets/vehicles/mazda_rx7/RX7.glb",
     },
-    &"challenger_concept": {
-        "config": "res://game/resources/vehicles/challenger_concept.tres",
-        "model": "res://assets/vehicles/dodge_challenger/Challenger.glb",
-    },
 }
 
 
@@ -38,7 +34,7 @@ static func create_vehicle(vehicle_id: StringName, player_controlled: bool = tru
 
 
 static func vehicle_ids() -> Array[StringName]:
-    return [&"rx7_fd3s", &"challenger_concept"]
+    return [&"rx7_fd3s"]
 
 
 static func vehicle_model_path(vehicle_id: StringName) -> String:

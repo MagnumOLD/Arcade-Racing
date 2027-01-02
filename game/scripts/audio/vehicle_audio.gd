@@ -52,8 +52,6 @@ func _process(delta: float) -> void:
     _smoothed_wind_gain = lerpf(_smoothed_wind_gain, wind_target_gain, 1.0 - exp(-3.0 * delta))
 
     var firing_events_per_revolution: float = 2.0
-    if vehicle.config.vehicle_id == &"challenger_concept":
-        firing_events_per_revolution = 4.0
     var engine_frequency: float = maxf(24.0, rpm / 60.0 * firing_events_per_revolution)
     var tire_frequency: float = 1250.0 + maximum_wheel_slip * 16.0
     var wind_frequency: float = 65.0 + speed * 7.5
