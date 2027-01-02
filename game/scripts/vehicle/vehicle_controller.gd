@@ -251,13 +251,14 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             var hit_distance: float = ray_origin.distance_to(contact_point)
             var suspension_length := maxf(0.0, hit_distance - RAY_START_OFFSET_M - config.wheel_radius)
             compression = maxf(0.0, SUSPENSION_REST_LENGTH_M - suspension_length)
-            var local_contact := body_transform.affine_inverse() * contact_point
-            var point_velocity := state.linear_velocity + state.angular_velocity.cross(contact_point - body_transform.origin)
+            var force_offset := contact_point - body_transform.origin
+            var center_of_mass_world := body_transform * center_of_mass
+            var point_velocity := state.linear_velocity + state.angular_velocity.cross(contact_point - center_of_mass_world)
             var normal_velocity := point_velocity.dot(contact_normal)
             suspension_force = maxf(0.0, config.suspension_spring_stiffness_n_m * compression - config.suspension_damping_n_s_m * normal_velocity)
             normal_load = suspension_force
             if normal_load > 0.0:
-                state.apply_force(contact_normal * normal_load, local_contact)
+                state.apply_force(contact_normal * normal_load, force_offset)
 
                 var steering_basis := Basis(body_up, _steering_angle) if is_front else Basis.IDENTITY
                 var wheel_forward := (steering_basis * body_forward).slide(contact_normal).normalized()
@@ -281,7 +282,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
                     longitudinal_force = combined_force.x
                     lateral_force = combined_force.y
                 var tire_force := wheel_forward * longitudinal_force + wheel_right * lateral_force
-                state.apply_force(tire_force, local_contact)
+                state.apply_force(tire_force, force_offset)
                 if wheel_locked:
                     wheel_omega = 0.0
                 else:

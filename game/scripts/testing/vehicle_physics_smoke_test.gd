@@ -25,10 +25,16 @@ func _run_test() -> void:
     vehicle.position = Vector3(0.0, 2.0, 0.0)
     _test_root.add_child(vehicle)
 
-    for _frame in range(360):
+    for _frame in range(480):
         await physics_frame
 
     var settled := vehicle.get_telemetry()
+    var static_linear_velocity: Vector3 = settled.get("linear_velocity", Vector3.ZERO)
+    var static_angular_velocity: Vector3 = settled.get("angular_velocity", Vector3.ZERO)
+    if static_linear_velocity.length() > 0.10:
+        failures.append("Vehicle did not settle to rest; linear speed %.3f m/s." % static_linear_velocity.length())
+    if static_angular_velocity.length() > 0.12:
+        failures.append("Suspension/body continued oscillating after settling; angular speed %.3f rad/s." % static_angular_velocity.length())
     var contacts := int(settled.get("wheel_contacts", 0))
     var wheel_loads: Array = settled.get("wheel_loads", [])
     var total_load := float(settled.get("total_normal_load_n", 0.0))
@@ -48,11 +54,24 @@ func _run_test() -> void:
                 failures.append("Wheel did not read the test surface friction.")
                 break
 
+    var straight_start_position := vehicle.global_position
+    var straight_start_basis := vehicle.global_transform.basis.orthonormalized()
     vehicle.set_controls(1.0, 0.0, 0.0, 0.0)
     for _frame in range(420):
         await physics_frame
     var accelerated := vehicle.get_telemetry()
     var acceleration_speed := float(accelerated.get("speed_kmh", 0.0))
+    var straight_displacement := vehicle.global_position - straight_start_position
+    var straight_lateral_displacement := straight_displacement.dot(straight_start_basis.x)
+    var accelerated_velocity: Vector3 = accelerated.get("linear_velocity", Vector3.ZERO)
+    var straight_lateral_speed := accelerated_velocity.dot(straight_start_basis.x)
+    var straight_yaw_rate := absf(float(accelerated.get("yaw_rate_rad_s", 0.0)))
+    if absf(straight_lateral_displacement) > 1.0:
+        failures.append("Uncommanded lateral drift during straight acceleration: %.2f m." % straight_lateral_displacement)
+    if absf(straight_lateral_speed) > 0.50:
+        failures.append("Uncommanded lateral velocity during straight acceleration: %.2f m/s." % straight_lateral_speed)
+    if straight_yaw_rate > 0.12:
+        failures.append("Vehicle yawed without steering during straight acceleration: %.3f rad/s." % straight_yaw_rate)
     if acceleration_speed < 10.0:
         failures.append("Vehicle did not accelerate; speed %.1f km/h." % acceleration_speed)
     if float(accelerated.get("engine_power_kw", 0.0)) <= 0.0:
@@ -121,6 +140,11 @@ func _run_test() -> void:
         "static_wheel_loads_n": wheel_loads,
         "static_total_load_n": total_load,
         "static_ground_clearance_m": actual_clearance,
+        "static_linear_velocity_mps": static_linear_velocity,
+        "static_angular_velocity_rad_s": static_angular_velocity,
+        "straight_lateral_displacement_m": straight_lateral_displacement,
+        "straight_lateral_speed_mps": straight_lateral_speed,
+        "straight_yaw_rate_rad_s": straight_yaw_rate,
         "acceleration_speed_kmh": acceleration_speed,
         "acceleration_telemetry": accelerated,
         "handbrake_speed_kmh": handbrake_speed,
