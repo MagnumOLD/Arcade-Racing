@@ -199,7 +199,7 @@ def extract_bun(path: Path, output_csv: Path, allow_changed: bool) -> dict:
         for index in range(RECORD_COUNT):
             record = RECORD_START + index * RECORD_STRIDE
             physics = record + PHYSICS_OFFSET
-            name = data[record:record + 16].split(b"\\0", 1)[0].decode("ascii")
+            name = data[record:record + 16].split(b"\0", 1)[0].decode("ascii")
             pair_a_ratio = floats(data, physics + 0x1B8, 1)[0]
             pair_b_ratio = floats(data, physics + 0x1BC, 1)[0]
             selector = floats(data, physics + 0x1C0, 1)[0]
