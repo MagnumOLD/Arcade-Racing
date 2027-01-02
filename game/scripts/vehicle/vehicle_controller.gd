@@ -242,7 +242,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             var suspension_length := maxf(0.0, hit_distance - RAY_START_OFFSET_M - config.wheel_radius)
             compression = maxf(0.0, SUSPENSION_REST_LENGTH_M - suspension_length)
             var local_contact := body_transform.affine_inverse() * contact_point
-            var point_velocity := state.get_velocity_at_local_position(local_contact)
+            var point_velocity := state.linear_velocity + state.angular_velocity.cross(contact_point - body_transform.origin)
             var normal_velocity := point_velocity.dot(contact_normal)
             suspension_force = maxf(0.0, config.suspension_spring_stiffness_n_m * compression - config.suspension_damping_n_s_m * normal_velocity)
             normal_load = suspension_force
@@ -371,9 +371,10 @@ func _update_transmission(delta: float) -> void:
     var gear_count := config.gear_ratios.size()
     if gear_count <= 0:
         return
-    if engine_rpm >= config.shift_up_rpm and current_gear < gear_count:
+    var road_rpm := absf(speed_mps) / maxf(config.wheel_radius, 0.05) * absf(_current_gear_ratio()) * config.final_drive_ratio * 60.0 / TAU
+    if engine_rpm >= config.shift_up_rpm and road_rpm >= config.shift_up_rpm * 0.75 and current_gear < gear_count:
         _request_gear_change(1)
-    elif engine_rpm <= config.shift_down_rpm and current_gear > 1:
+    elif engine_rpm <= config.shift_down_rpm and road_rpm <= config.shift_down_rpm * 1.10 and current_gear > 1:
         _request_gear_change(-1)
 
 
