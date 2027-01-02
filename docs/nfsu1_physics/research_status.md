@@ -17,7 +17,7 @@
 | ID | Направление | Статус | Уже установлено | Осталось |
 |---|---|---|---|---|
 | NFS-TIRE | Шины и колёса | PARTIAL | Low-slip: `Fx=wheel+0x108/Tire+0x10`, `Fy` по семи боковым кривым. Sliding gate подтверждён; восстановлена структура общего вектора `Fx=s_long*k`, `Fy=-s_lateral*k`, brake/lock path и последующая общая нормализация; friction circle подтверждён | Полная x87-алгебра `k`, единицы, brake-input semantics, BSS curve[0], вращательная динамика |
-| NFS-SUSP | Подвеска | PARTIAL | Подтверждены virtual dispatch, compression/contact/rate, формула output `+0x24` и переход к `wheel+0x158`. Установлены операционные роли p[0..6]: прогрессия/масштаб пружины, два damping коэффициента, linked coupling, верхний/нижний пределы; p[7] этим методом не читается | SI units и калибровка параметров/output; `+0x88`, linked state, BSS `0x734A98`, p[7] consumer; ориентация пар колёс |
+| NFS-SUSP | Подвеска | PARTIAL | Подтверждены virtual dispatch, compression/contact/rate, формула output `+0x24`, параметры p[0..6] и точный геометрический множитель `0x586980`: `min(4*|A×B|²-3,0.3)` перед `wheel+0x158` | SI units и калибровка support scalar/`wheel+0x158`; нормировка A/B; `+0x88`, linked state, BSS `0x734A98`, p[7] consumer; ориентация пар колёс |
 | NFS-DRIVE | Двигатель и трансмиссия | PARTIAL | Помимо wheel-pair/gear mapping восстановлены: `0x46DE40` wheel-force/torque feedback scalar; `0x46E470` добавляет drive torque в `wheel+0x108` с contact/lock и pair split; `0x46DD00` корректирует wheel angular speed `+0x28` (не распределяет torque); `0x46DF10` использует thresholds 0.05/0.95/1.0 для state/input classifier | Полная формула `0x46DD00`, единицы, семантика 27 profile fields, torque-RPM, limiter, boost/NOS, clutch/shift, смысл input/state, pair A/B orientation |
 | NFS-BODY | Кузов и аэродинамика | PARTIAL | `0x479660`: `F=-C*g(|v|)*v`, таблица drag `(0,0),(0.4,0),(2,20)`; `0x479700`: угол-зависимая сила вдоль базиса кузова, порог 5°, масштаб 1.5, clamp `[-3,4/7]` | Физический смысл второй силы, масса, центр масс, инерция, коэффициент/единицы drag и точки приложения |
 | NFS-COLL | Столкновения | PARTIAL | Восстановлен contact pipeline: `48C670/48DB5E/48E698 → 483B00 → 47DCE0/47DDE0` (frame transforms), `484050/483DA0` (contact correction), `47D510` (relative-motion snapshot `+0x1E0..+0x24C`, dt `+0x274`) | Найти downstream consumer snapshot, contact normal/penetration и реальное применение normal/tangential impulse, restitution, friction, auto-auto и auto-world |
@@ -121,3 +121,11 @@
 - Подтверждено фактическое место добавления drive torque: `0x46E470` пишет в `wheel+0x108`, учитывает wheel lock, contact-dependent split и speed-share mode. Тип differential не назначен.
 - `0x46DF10` напрямую использует thresholds 0.05, 0.95, 1.0 и 0.0, но смысл входа и состояний не доказан.
 - Направление остаётся PARTIAL: torque curve, boost/NOS, clutch, limiter, shift timings, единицы и 27-полевой profile semantics не закрыты.
+
+
+## Дополнение цикла 2027-01-02: закрыта геометрическая формула колёсной нагрузки
+
+- По полному x87 участку `0x586980` подтверждено тождество `(A×B)×A · B = |A×B|²` и точный коэффициент `g=min(4*|A×B|²-3,0.3)`.
+- `wheel+0x158 = g * max(incoming_support_scalar,0)`; нижний clamp для g не обнаружен.
+- При контакте строится contact-related point `wheel+0x130..+0x138 = body_basis - Tire[+0x10]*B`.
+- Единицы и физическая интерпретация support scalar и `wheel+0x158` остаются открытыми. Это не готовая нормальная сила в ньютонах.
