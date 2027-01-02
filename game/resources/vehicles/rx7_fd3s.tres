@@ -48,7 +48,6 @@ torque_nm_points = PackedFloat32Array(180, 210, 250, 285, 305, 314, 300, 270, 19
 max_speed_kmh = 250.0
 drag_coefficient = 0.38
 frontal_area_m2 = 1.8
-downforce_coefficient = 0.7
 automatic_transmission = true
 drive_layout = &"rwd"
 awd_front_share = 0.5

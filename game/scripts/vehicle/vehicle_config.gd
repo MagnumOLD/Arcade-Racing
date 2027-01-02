@@ -65,7 +65,6 @@ extends Resource
 @export var max_speed_kmh: float = 250.0
 @export var drag_coefficient: float = 0.42
 @export var frontal_area_m2: float = 2.0
-@export var downforce_coefficient: float = 0.0 # Retained for compatibility with the existing tuner; not used by the approved base model.
 
 @export_group("Collision")
 @export_flags_3d_physics var wheel_query_collision_mask: int = 1

@@ -25,9 +25,6 @@ var yaw_rate: float = 0.0
 var telemetry: Dictionary = {}
 var wheel_visuals_found: int = 0
 var default_config: VehicleConfig
-var runtime_front_grip_multiplier: float = 1.0
-var runtime_rear_grip_multiplier: float = 1.0
-
 var _model_root: Node3D
 var _wheel_visuals: Array[Dictionary] = []
 var _wheel_runtime: Array[Dictionary] = []
@@ -591,9 +588,6 @@ func get_runtime_tuning() -> Dictionary:
         "max_brake_torque_nm": config.max_brake_torque_nm,
         "handbrake_torque_nm": config.handbrake_torque_nm,
         "drag_coefficient": config.drag_coefficient,
-        "downforce_coefficient": config.downforce_coefficient,
-        "front_grip_multiplier": runtime_front_grip_multiplier,
-        "rear_grip_multiplier": runtime_rear_grip_multiplier,
     }
 
 
@@ -625,17 +619,13 @@ func apply_runtime_tuning(values: Dictionary) -> void:
                 config.handbrake_torque_nm = clampf(value, 1000.0, 12000.0)
             "drag_coefficient":
                 config.drag_coefficient = clampf(value, 0.1, 0.9)
-            "front_grip_multiplier":
-                runtime_front_grip_multiplier = clampf(value, 0.5, 1.8)
-            "rear_grip_multiplier":
-                runtime_rear_grip_multiplier = clampf(value, 0.5, 1.8)
     _apply_config_to_body()
+    _initialize_wheels()
 
 
 func reset_runtime_tuning() -> void:
     if default_config == null:
         return
     config = default_config.duplicate(true) as VehicleConfig
-    runtime_front_grip_multiplier = 1.0
-    runtime_rear_grip_multiplier = 1.0
     _apply_config_to_body()
+    _initialize_wheels()
