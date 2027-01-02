@@ -212,7 +212,7 @@ if F > L:
 - `0x46DD00` корректирует wheel angular speed `+0x28` на основе drivetrain-derived scalar, целевого значения, selector и contact flags. Это не распределитель момента.
 - `0x46DE40` формирует feedback scalar из `(wheel+0x108 - Tire+0x10 * wheel+0x118) / wheel+0x2C` по ведущим парам, затем применяет pair coefficients и gear ratio.
 - `0x46E470` добавляет drive torque-like вклады в wheel `+0x108), пропуская locked wheels; внутри пары использует contact-dependent base share и режимное/скоростное распределение.
-- Все 35 автомобилей имеют выгруженные drivetrain selector, коэффициенты pair A/B и gear ratios; 27-полевые variant profiles выгружены как raw values.
+- Все 35 автомобилей имеют выгруженные drivetrain selector, коэффициенты pair A/B и gear ratios; три 27-полевых variant profiles выгружены как raw values. Из них прямые consumers установлены для p[23] (масштабирует component+0x84) и p[24..26] (state-dependent scalars в component+0xE4); физические имена неизвестны. Ветвь `0x46D440`, читающая p[0] как pointer, противоречит raw float values и пока не считается объяснённой.
 
 ### Частично восстановленная передача момента
 

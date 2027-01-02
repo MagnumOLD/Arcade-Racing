@@ -61,9 +61,9 @@
     },
     {
       "va": "0x46D440",
-      "role": "tabulated scalar calculation used by drivetrain update",
+      "role": "drive-request scalar generator",
       "status": "confirmed_behavior_inferred_semantics",
-      "notes": "Samples three uniform tables and applies several mode/flag-dependent multipliers; exact engine input semantics not mapped. The component class created by 0x46D7E0 has a vtable method 0x46D3D0 which calls this routine; component+0x1C holds the selected 0x6F10F8-family variant pointer, but the internal semantics of the 27-float table are not yet mapped."
+      "notes": "Samples three uniform tables and applies several mode/flag-dependent multipliers; exact engine input semantics not mapped. The component class created by 0x46D7E0 has a vtable method 0x46D3D0 which calls this routine; component+0x1C holds the selected 0x6F10F8-family variant pointer, but the internal semantics of the 27-float table are not yet mapped. Output is consumed by drivetrain update before 0x46E470 adds drive torque-like contributions to wheel+0x108. It samples three UniformTable channels and applies state-dependent multipliers. It is not yet proven to output SI torque or a direct engine torque-RPM curve. Conditional branch reads profile pointer at component+0x1C only when component+0x84!=0; raw profile[0] is a float, so runtime reachability/pointer interpretation remains unresolved."
     },
     {
       "va": "0x46DF10",
@@ -75,7 +75,7 @@
       "va": "0x46DFB0",
       "role": "drivetrain state-machine update",
       "status": "confirmed_behavior_inferred_semantics",
-      "notes": "Reads current/target indices +0x3C/+0x38, state +0x44/+0x60 and indexed coefficient table at config+0x20."
+      "notes": "Reads current/target indices +0x3C/+0x38, state +0x44/+0x60 and indexed coefficient table at config+0x20. Reads profile+0x60 or +0x64 into component+0xE4 depending on 0x460BC0(0x78A840); in a separate gear/state transition branch reads profile+0x68 into component+0xE4."
     },
     {
       "va": "0x46E470",
@@ -255,7 +255,7 @@
       "va": "0x46D7E0",
       "role": "constructs drivetrain/engine component from CarPhysicsInfo and a selected variant table",
       "status": "confirmed_dataflow_semantics_partial",
-      "notes": "Called from 0x47716D. Stores pointer to CarPhysicsInfo+0x1B0 at component+0x18, selected 0x6F10F8/0x6F1164/0x6F11D0 variant-table pointer at component+0x1C, and related config pointers at +0x20/+0x34. Sets vtable 0x6C847C, initializes subcomponent through 0x46D610 and state through 0x46DBB0. The vtable contains method 0x46D3D0. Exact meanings of table fields remain open."
+      "notes": "Called from 0x47716D. Stores pointer to CarPhysicsInfo+0x1B0 at component+0x18, selected 0x6F10F8/0x6F1164/0x6F11D0 variant-table pointer at component+0x1C, and related config pointers at +0x20/+0x34. Sets vtable 0x6C847C, initializes subcomponent through 0x46D610 and state through 0x46DBB0. The vtable contains method 0x46D3D0. Exact meanings of table fields remain open. Direct profile consumers: profile+0x5C (float index 23) multiplies existing component+0x84; profile+0x60 (index 24) is copied to component+0xE4 at construction."
     },
     {
       "va": "0x46D3D0",
@@ -1017,6 +1017,71 @@
         "0x7C"
       ],
       "semantics": "partial dataflow only"
+    },
+    "drivetrain_profile_consumers": {
+      "profile_size_bytes": "0x6C",
+      "fields": [
+        {
+          "offset": "0x00",
+          "index": 0,
+          "consumer": "0x46D440",
+          "operation": "conditional pointer dereference [profile[0]+0x2AC] when component+0x84!=0",
+          "status": "CONFLICT_RAW_FLOAT_VS_POINTER"
+        },
+        {
+          "offset": "0x5C",
+          "index": 23,
+          "consumer": "0x46D7E0",
+          "operation": "component+0x84 *= profile[23]",
+          "status": "CONFIRMED_OPERATION"
+        },
+        {
+          "offset": "0x60",
+          "index": 24,
+          "consumer": "0x46D7E0/0x46DFB0",
+          "operation": "copy to component+0xE4",
+          "status": "CONFIRMED_OPERATION"
+        },
+        {
+          "offset": "0x64",
+          "index": 25,
+          "consumer": "0x46DFB0",
+          "operation": "mode-dependent copy to component+0xE4",
+          "status": "CONFIRMED_OPERATION"
+        },
+        {
+          "offset": "0x68",
+          "index": 26,
+          "consumer": "0x46DFB0",
+          "operation": "state/gear-transition copy to component+0xE4",
+          "status": "CONFIRMED_OPERATION"
+        }
+      ],
+      "variant_values": {
+        "0x6F10F8": [
+          1,
+          0,
+          -0.7,
+          -0.9
+        ],
+        "0x6F1164": [
+          1.2,
+          0,
+          -0.7,
+          -0.9
+        ],
+        "0x6F11D0": [
+          1.1,
+          0,
+          -0.7,
+          -0.9
+        ]
+      },
+      "unknowns": [
+        "physical names/units",
+        "other 22 fields",
+        "profile[0] conditional pointer reachability"
+      ]
     }
   },
   "formulas": [
@@ -1192,7 +1257,6 @@
     "determine semantics of four-wheel geometry state written by 0x477570/0x587F90; do not conflate wheel-object offsets +0x170/+0x174 with CarPhysicsInfo offsets +0x170/+0x190",
     "identify the role and data layout consumed by 0x483D20 and the body transform helpers 0x47DCE0/0x47DDE0",
     "identify semantic meaning of the two 4x4 parameter matrices at CarPhysicsInfo+0x150 and +0x190 and establish exact pointer identity from 0x46A380 to the copied CarPhysicsInfo block",
-    "map the 27 floats in each 0x6C drivetrain variant table to engine, clutch, boost, shift and ratio behavior",
     "determine the physical meaning and units of CarPhysicsInfo+0x1BC, used as the drivetrain output divisor",
     "locate any runtime writer for lateral curve[0] at BSS 0x734AA8 or prove it remains a zero baseline in the shipped game",
     "map the remaining six unwritten derivative slots and physical meaning of the 32 RigidBody state values; establish exact scheduling order of 0x477910, 0x478830 and component refresh relative to each Euler substep",
@@ -1215,7 +1279,11 @@
     "identify the actual collision response/impulse solver outside the confirmed AABB/contact-point pipeline, including writes to both bodies' linear/angular velocity or force/moment state",
     "establish the physical name/units of CarPhysicsInfo+0x000 quaternion-normalization gate and the intended quaternion scale; operational gate condition is confirmed",
     "establish physical interpretation and coordinate frame of CarPhysicsInfo+0x010 matrix and its runtime inverse copies RigidBody+0x150/+0x190",
-    "map the remaining six unwritten derivative slots and physical meaning of all 32 RigidBody state values"
+    "map the remaining six unwritten derivative slots and physical meaning of all 32 RigidBody state values",
+    "resolve runtime reachability of 0x46D440 branch that dereferences profile[0] as a pointer although the three raw profile[0] values are floats; no post-constructor writer to component+0x1C has been identified",
+    "map the three UniformTable channels used by 0x46D440 to their source descriptors, axes and physical roles; determine drive-request scalar units",
+    "establish physical meaning and units of drivetrain profile p[23] and p[24..26], which are directly consumed but currently only operationally mapped",
+    "map remaining 22 floats of each 27-field drivetrain profile to concrete code consumers"
   ],
   "restrictions": [
     "No Arcade-Racing game implementation changes are included in this research baseline.",
