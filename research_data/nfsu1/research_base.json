@@ -1533,11 +1533,20 @@
     }
   },
   "implementation_spec": {
-    "document": "docs/nfsu1_physics/physics_model.md",
-    "status": "PARTIAL_SOURCE_GROUNDED_PORT_SPEC",
-    "goal": "produce a vehicle physics model for Arcade-Racing; binary reverse engineering is supporting evidence, not the deliverable",
+    "document": "docs/nfsu1_physics/vehicle_model_implementation_spec.md",
+    "status": "INITIAL_UNIFIED_VEHICLE_MODEL_ARCHITECTURE",
+    "goal": "produce a complete, dimensionally consistent and testable vehicle physics model for Arcade-Racing; NFSU1 reverse engineering is supporting evidence, not the deliverable",
     "note": "The spec distinguishes source-confirmed equations from Godot implementation decisions and explicitly lists unresolved calibration/solver questions.",
     "last_updated": "2027-01-02",
-    "latest_completed_area": "drivetrain wheel coupling, torque distribution and feedback structure"
+    "latest_completed_area": "drivetrain wheel coupling, torque distribution and feedback structure",
+    "next_priority": "fill critical Mazda RX-7 SI calibration parameters; validate dimensions and force/update ordering; do not resume broad reverse engineering unless a critical model dependency requires it",
+    "evidence_labels": [
+      "SOURCE-CONFIRMED",
+      "INFERRED",
+      "ENGINEERING",
+      "CALIBRATED"
+    ],
+    "criticality_rule": "unknown original details are non-blocking when a justified and testable Godot engineering substitute exists",
+    "implementation_boundary": "no gameplay code changes until separately approved"
   }
 }
