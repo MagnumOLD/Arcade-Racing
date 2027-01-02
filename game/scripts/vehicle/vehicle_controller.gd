@@ -7,7 +7,6 @@ const CENTER_OF_MASS_HEIGHT_M := -0.12
 const SUSPENSION_REST_LENGTH_M := 0.34
 const STEERING_RATE_RAD_S := 4.5
 const RAY_START_OFFSET_M := 0.20
-const RAY_EXTRA_LENGTH_M := 0.30
 const MIN_DIRECTION_SPEED_MPS := 1.0
 const WHEEL_NAMES := ["front_left", "front_right", "rear_left", "rear_right"]
 
@@ -76,6 +75,9 @@ func set_controls(throttle: float, brake: float, steering: float, handbrake: flo
 
 
 func _physics_process(delta: float) -> void:
+    var default_gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity", PhysicsRuntimeConfig.DEFAULT_GRAVITY))
+    gravity_scale = PhysicsRuntimeConfig.gravity_mps2 / maxf(absf(default_gravity), 0.001)
+
     if input_enabled:
         set_controls(
             Input.get_action_strength("accelerate"),
@@ -106,6 +108,13 @@ func _physics_process(delta: float) -> void:
         var is_front := bool(wheel["front"])
         pivot.rotation.y = _steering_angle if is_front else 0.0
         var wheel_speed := float(_wheel_runtime[wheel_index].get("angular_speed", 0.0)) if wheel_index < _wheel_runtime.size() else 0.0
+        if wheel_index < _wheel_runtime.size():
+            var wheel_state: Dictionary = _wheel_runtime[wheel_index]
+            var target_body_position: Vector3 = wheel["base_body_position"]
+            target_body_position.y = float(wheel_state["anchor_local"].y) - float(wheel_state.get("suspension_length", SUSPENSION_REST_LENGTH_M))
+            var visual_parent := pivot.get_parent() as Node3D
+            if visual_parent != null:
+                pivot.position = visual_parent.to_local(to_global(target_body_position))
         wheel["angle"] = float(wheel["angle"]) + wheel_speed * delta
         var axis := config.wheel_spin_axis.normalized()
         if axis.length_squared() < 0.5:
@@ -194,7 +203,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         var anchor_local: Vector3 = wheel["anchor_local"]
         var ray_origin := body_transform * (anchor_local + Vector3.UP * RAY_START_OFFSET_M)
         var ray_direction := -body_up
-        var ray_length := SUSPENSION_REST_LENGTH_M + config.wheel_radius + RAY_START_OFFSET_M + RAY_EXTRA_LENGTH_M
+        var ray_length := SUSPENSION_REST_LENGTH_M + config.wheel_radius + RAY_START_OFFSET_M
         var query := PhysicsRayQueryParameters3D.create(
             ray_origin,
             ray_origin + ray_direction * ray_length,
@@ -211,6 +220,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         var contact_point := ray_origin + ray_direction * ray_length
         var surface_grip := 1.0
         var compression := 0.0
+        var suspension_length := SUSPENSION_REST_LENGTH_M
         var suspension_force := 0.0
         var wheel_omega := wheel_angular_speeds[wheel_index]
         var is_front := bool(wheel["front"])
@@ -249,16 +259,16 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             var contact_normal: Vector3 = hit["normal"]
             contact_normal = contact_normal.normalized()
             var hit_distance: float = ray_origin.distance_to(contact_point)
-            var suspension_length := maxf(0.0, hit_distance - RAY_START_OFFSET_M - config.wheel_radius)
-            compression = maxf(0.0, SUSPENSION_REST_LENGTH_M - suspension_length)
+            suspension_length = clampf(hit_distance - RAY_START_OFFSET_M - config.wheel_radius, 0.0, SUSPENSION_REST_LENGTH_M)
+            compression = SUSPENSION_REST_LENGTH_M - suspension_length
             var force_offset := contact_point - body_transform.origin
             var center_of_mass_world := body_transform * center_of_mass
             var point_velocity := state.linear_velocity + state.angular_velocity.cross(contact_point - center_of_mass_world)
-            var normal_velocity := point_velocity.dot(contact_normal)
-            suspension_force = maxf(0.0, config.suspension_spring_stiffness_n_m * compression - config.suspension_damping_n_s_m * normal_velocity)
+            var suspension_velocity := point_velocity.dot(body_up)
+            suspension_force = maxf(0.0, config.suspension_spring_stiffness_n_m * compression - config.suspension_damping_n_s_m * suspension_velocity)
             normal_load = suspension_force
             if normal_load > 0.0:
-                state.apply_force(contact_normal * normal_load, force_offset)
+                state.apply_force(body_up * normal_load, force_offset)
 
                 var steering_basis := Basis(body_up, _steering_angle) if is_front else Basis.IDENTITY
                 var wheel_forward := (steering_basis * body_forward).slide(contact_normal).normalized()
@@ -291,6 +301,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         if not is_finite(wheel_omega):
             wheel_omega = 0.0
         _wheel_runtime[wheel_index]["angular_speed"] = wheel_omega
+        _wheel_runtime[wheel_index]["suspension_length"] = suspension_length
         _wheel_loads.append(normal_load)
         total_normal_load += normal_load
         _wheel_slip_angles.append(rad_to_deg(absf(slip_angle)))
@@ -301,6 +312,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
             "normal_load_n": normal_load,
             "suspension_force_n": suspension_force,
             "compression_m": compression,
+            "suspension_length_m": suspension_length,
             "surface_grip": surface_grip,
             "longitudinal_force_n": longitudinal_force,
             "lateral_force_n": lateral_force,
@@ -343,6 +355,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
         "wheel_visuals_found": wheel_visuals_found,
         "automatic_transmission": config.automatic_transmission,
         "shifting": _shift_timer > 0.0,
+        "gravity_mps2": PhysicsRuntimeConfig.gravity_mps2,
+        "gravity_scale": gravity_scale,
     }
 
 
@@ -350,20 +364,22 @@ func _initialize_wheels() -> void:
     _wheel_runtime.clear()
     var half_track := config.track_width_m * 0.5
     var half_wheelbase := config.wheelbase_m * 0.5
-    var static_compression := config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 / (4.0 * maxf(config.suspension_spring_stiffness_n_m, 1.0))
-    var mount_y := config.wheel_radius + SUSPENSION_REST_LENGTH_M - config.ground_clearance_m - config.collision_size.y * 0.5 - static_compression
-    var anchors := [
-        Vector3(-half_track, mount_y, -half_wheelbase),
-        Vector3(half_track, mount_y, -half_wheelbase),
-        Vector3(-half_track, mount_y, half_wheelbase),
-        Vector3(half_track, mount_y, half_wheelbase),
-    ]
+    var front_mass_fraction := clampf(config.front_mass_fraction, 0.35, 0.65)
+    var spring_stiffness := maxf(config.suspension_spring_stiffness_n_m, 1.0)
+
     for index in range(4):
+        var is_front := index < 2
+        var axle_mass_fraction := front_mass_fraction if is_front else 1.0 - front_mass_fraction
+        var static_compression := config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * axle_mass_fraction / (2.0 * spring_stiffness)
+        var mount_y := config.wheel_radius + SUSPENSION_REST_LENGTH_M - config.ground_clearance_m - config.collision_size.y * 0.5 - static_compression
+        var side := -1.0 if index % 2 == 0 else 1.0
+        var axle_z := -half_wheelbase if is_front else half_wheelbase
         _wheel_runtime.append({
             "name": WHEEL_NAMES[index],
-            "anchor_local": anchors[index],
-            "front": index < 2,
+            "anchor_local": Vector3(side * half_track, mount_y, axle_z),
+            "front": is_front,
             "angular_speed": 0.0,
+            "suspension_length": SUSPENSION_REST_LENGTH_M,
         })
 
 
@@ -532,6 +548,7 @@ func _setup_wheel_visuals() -> void:
             "front": config.front_wheel_names.has(wheel_name),
             "angle": 0.0,
             "wheel_index": wheel_index,
+            "base_body_position": to_local(steer_pivot.global_position),
         })
 
 

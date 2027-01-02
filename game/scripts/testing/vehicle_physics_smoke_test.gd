@@ -39,12 +39,16 @@ func _run_test() -> void:
     var wheel_loads: Array = settled.get("wheel_loads", [])
     var total_load := float(settled.get("total_normal_load_n", 0.0))
     var actual_clearance := vehicle.global_position.y - vehicle.config.collision_size.y * 0.5
+    var front_load := float(wheel_loads[0]) + float(wheel_loads[1]) if wheel_loads.size() == 4 else 0.0
+    var front_load_fraction := front_load / maxf(total_load, 1.0)
     if contacts != 4:
         failures.append("Expected four independent wheel contacts, got %d." % contacts)
     if wheel_loads.size() != 4:
         failures.append("Expected four wheel load samples, got %d." % wheel_loads.size())
-    if total_load < vehicle.config.mass_kg * 9.8 * 0.55 or total_load > vehicle.config.mass_kg * 9.8 * 1.45:
-        failures.append("Static suspension load is outside the expected weight range: %.1f N." % total_load)
+    if total_load < vehicle.config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * 0.90 or total_load > vehicle.config.mass_kg * PhysicsRuntimeConfig.gravity_mps2 * 1.10:
+        failures.append("Static suspension load does not balance vehicle weight: %.1f N." % total_load)
+    if absf(front_load_fraction - vehicle.config.front_mass_fraction) > 0.08:
+        failures.append("Static axle load distribution does not match the chassis configuration.")
     if absf(actual_clearance - vehicle.config.ground_clearance_m) > 0.08:
         failures.append("Static ground clearance differs from the vehicle configuration.")
     var contact_details: Array = settled.get("wheel_contact_details", [])
@@ -122,6 +126,9 @@ func _run_test() -> void:
         await physics_frame
     var airborne := vehicle.get_telemetry()
     var airborne_contacts := int(airborne.get("wheel_contacts", -1))
+    var default_fall_speed := vehicle.linear_velocity.y
+    if default_fall_speed > -1.8 or default_fall_speed < -3.1:
+        failures.append("Default gravity produced an unexpected free-fall speed: %.3f m/s." % default_fall_speed)
     var airborne_loads: Array = airborne.get("wheel_loads", [])
     if airborne_contacts != 0:
         failures.append("Airborne vehicle retained wheel contact.")
@@ -129,6 +136,22 @@ func _run_test() -> void:
         if absf(float(load)) > 0.01:
             failures.append("Airborne wheel retained normal load.")
             break
+
+    vehicle.freeze = true
+    airborne_transform = vehicle.global_transform
+    airborne_transform.origin = Vector3(0.0, 80.0, 0.0)
+    vehicle.global_transform = airborne_transform
+    vehicle.linear_velocity = Vector3.ZERO
+    vehicle.angular_velocity = Vector3.ZERO
+    PhysicsRuntimeConfig.set_world_parameter("gravity_mps2", 4.9)
+    vehicle.sleeping = false
+    vehicle.freeze = false
+    for _frame in range(30):
+        await physics_frame
+    var half_gravity_fall_speed := vehicle.linear_velocity.y
+    if half_gravity_fall_speed > -0.75 or half_gravity_fall_speed < -1.70:
+        failures.append("Runtime gravity setting did not produce the expected free-fall speed: %.3f m/s." % half_gravity_fall_speed)
+    PhysicsRuntimeConfig.reset_defaults()
 
     if not _is_finite_vector(vehicle.global_position) or not _is_finite_vector(vehicle.linear_velocity):
         failures.append("Vehicle transform or velocity became non-finite.")
@@ -153,6 +176,8 @@ func _run_test() -> void:
         "reverse_speed_mps": reverse_speed,
         "airborne_contacts": airborne_contacts,
         "airborne_loads_n": airborne_loads,
+        "default_gravity_fall_speed_mps": default_fall_speed,
+        "half_gravity_fall_speed_mps": half_gravity_fall_speed,
         "surface_friction": 0.65,
         "final_position": vehicle.global_position,
         "final_velocity": vehicle.linear_velocity,
