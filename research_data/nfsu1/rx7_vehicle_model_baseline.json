@@ -175,6 +175,15 @@
     "steering_ratio": {
       "value": 15,
       "status": "REFERENCE"
+    },
+    "differential": {
+      "value": "Torsen-type limited-slip",
+      "status": "REFERENCE"
+    },
+    "anti_roll_bars": {
+      "front": true,
+      "rear": true,
+      "status": "REFERENCE"
     }
   },
   "calibration_initial_values": {
@@ -423,7 +432,20 @@
         "status": "CALIBRATED_STARTING_GUESS",
         "note": "Downforce disabled until sign and magnitude are validated; drag area is a starting estimate only."
       },
-      "warning": "This seed is intentionally provisional. It is a coherent starting point for the model, not an asserted reconstruction of NFSU1 values. Tune it with repeatable in-game tests."
+      "warning": "This seed is intentionally provisional. It is a coherent starting point for the model, not an asserted reconstruction of NFSU1 values. Tune it with repeatable in-game tests.",
+      "differential": {
+        "model": "Torsen-like torque-bias limited-slip",
+        "torque_bias_ratio": 2,
+        "preload_nm": 0,
+        "status": "CALIBRATED_STARTING_GUESS_WITH_SERIAL_REFERENCE",
+        "note": "Torsen-type LSD is listed in production FD3S references; 2.0 bias is only an initial model parameter, not a confirmed factory or NFSU1 value."
+      },
+      "anti_roll_bars": {
+        "front_rate_n_per_m": 12000,
+        "rear_rate_n_per_m": 9000,
+        "status": "CALIBRATED_STARTING_GUESS",
+        "note": "Simplified axle coupling rates; not measured factory stabilizer stiffness or NFSU1 values."
+      }
     }
   },
   "compatibility_notes": [
