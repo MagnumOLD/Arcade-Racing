@@ -56,6 +56,15 @@ jobs:
           if ($startup.ExitCode -ne 0) { Get-Content "reports/startup.stdout.log", "reports/startup.stderr.log"; throw "Main menu startup failed." }
           $logs = (Get-Content "reports/import.stdout.log" -Raw) + (Get-Content "reports/import.stderr.log" -Raw) + (Get-Content "reports/startup.stdout.log" -Raw) + (Get-Content "reports/startup.stderr.log" -Raw)
           if ($logs -match "SCRIPT ERROR|Parse Error|ERROR: Failed loading resource") { throw "Godot reported script or resource errors." }
+      - name: Run vehicle physics smoke test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $test = Start-Process -FilePath $env:GODOT_EXE -ArgumentList @("--headless", "--path", ".", "--script", "res://game/scripts/testing/vehicle_physics_smoke_test.gd") -WorkingDirectory (Get-Location).Path -Wait -PassThru -NoNewWindow -RedirectStandardOutput "reports/physics-test.stdout.log" -RedirectStandardError "reports/physics-test.stderr.log"
+          Get-Content "reports/physics-test.stdout.log", "reports/physics-test.stderr.log"
+          if ($test.ExitCode -ne 0) { throw "Vehicle physics smoke test failed." }
+          $testLogs = (Get-Content "reports/physics-test.stdout.log" -Raw) + (Get-Content "reports/physics-test.stderr.log" -Raw)
+          if ($testLogs -notmatch "VEHICLE_PHYSICS_SMOKE_TEST_PASS") { throw "Vehicle physics smoke test did not report success." }
       - name: Export Windows x64 build
         shell: pwsh
         run: |

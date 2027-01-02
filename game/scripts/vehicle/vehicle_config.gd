@@ -15,9 +15,9 @@ extends Resource
 
 @export_group("Chassis")
 @export var mass_kg: float = 1400.0
-@export var center_of_mass_offset: Vector3 = Vector3(0.0, -0.15, 0.0)
+@export_range(0.35, 0.65, 0.01) var front_mass_fraction: float = 0.50
 @export var collision_size: Vector3 = Vector3(1.8, 0.6, 4.2)
-@export var collision_offset: Vector3 = Vector3(0.0, 0.0, 0.0)
+@export var collision_offset: Vector3 = Vector3.ZERO
 @export var linear_damp: float = 0.02
 @export var angular_damp: float = 0.35
 
@@ -28,25 +28,11 @@ extends Resource
 
 @export_group("Suspension")
 @export var suspension_rest_length: float = 0.34
-@export var suspension_compression_travel_m: float = 0.10
-@export var suspension_rebound_travel_m: float = 0.06
 @export var suspension_spring_stiffness_n_m: float = 42000.0
 @export var suspension_damping_n_s_m: float = 4750.0
 
-@export_group("Arcade Ride Height")
-@export var ride_height_m: float = 0.60
-@export_range(1.0, 30.0, 0.5) var ride_height_smoothing: float = 12.0
-
 @export_group("Tyres")
-@export var tire_static_friction: float = 1.25
-@export var tire_sliding_friction: float = 0.92
-@export var lateral_stiffness: float = 8.5
-@export var longitudinal_stiffness: float = 10.0
-@export var tire_peak_slip_angle_rad: float = 0.14
-@export var tire_slide_angle_rad: float = 0.55
-@export var tire_peak_slip_ratio: float = 0.12
-@export var tire_slide_slip_ratio: float = 0.65
-@export_range(0.0, 1.0, 0.01) var traction_control_strength: float = 0.90
+@export var tire_grip: float = 1.20
 @export var wheel_inertia_kg_m2: float = 1.25
 
 @export_group("Steering and Brakes")
@@ -71,18 +57,15 @@ extends Resource
 @export var gear_ratios: PackedFloat32Array = PackedFloat32Array([3.50, 2.20, 1.52, 1.18, 0.94, 0.78])
 @export var torque_rpm_points: PackedFloat32Array = PackedFloat32Array([850.0, 1500.0, 2500.0, 3500.0, 4500.0, 5500.0, 6500.0, 7500.0, 9000.0])
 @export var torque_nm_points: PackedFloat32Array = PackedFloat32Array([150.0, 190.0, 235.0, 275.0, 305.0, 314.0, 300.0, 270.0, 190.0])
+@export var automatic_transmission: bool = true
+@export var drive_layout: StringName = &"rwd"
+@export_range(0.0, 1.0, 0.01) var awd_front_share: float = 0.50
 
-@export_group("Aerodynamics")
+@export_group("Longitudinal")
+@export var max_speed_kmh: float = 250.0
 @export var drag_coefficient: float = 0.42
 @export var frontal_area_m2: float = 2.0
-@export var downforce_coefficient: float = 0.65
-
-@export_group("Handling Assists")
-@export var rear_assist_p280: float = 0.0
-@export var rear_assist_p284: float = 2.5
-@export var rear_assist_ramp_rate: float = 1.0
-@export var yaw_assist_strength: float = 1.8
-@export var yaw_assist_drift_threshold_rad: float = 0.18
+@export var downforce_coefficient: float = 0.0 # Retained for compatibility with the existing tuner; not used by the approved base model.
 
 @export_group("Collision")
 @export_flags_3d_physics var wheel_query_collision_mask: int = 1

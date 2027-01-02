@@ -120,4 +120,4 @@ func _on_telemetry(data: Dictionary) -> void:
     _gear_label.text = "GEAR %s" % String(data.get("gear", "1"))
     _rpm_label.text = "RPM %04d" % int(data.get("engine_rpm", 900.0))
     var slip: float = absf(float(data.get("slip_angle_deg", 0.0)))
-    _slip_label.text = "DRIFT  %02d°" % int(slip) if slip >= 12.0 else ""
+    _slip_label.text = "SLIP  %02d°" % int(slip) if slip >= 12.0 else ""

@@ -117,10 +117,11 @@ func _spawn_player_vehicle() -> void:
         push_error("RaceStart marker is missing from the canyon scene.")
         return
 
-    _start_transform = start_marker.global_transform
     _vehicle = VehicleFactory.create_vehicle(GameSession.selected_vehicle_id, true)
     if _vehicle == null:
         return
+    _start_transform = start_marker.global_transform
+    _start_transform.origin += _start_transform.basis.y * _vehicle.get_spawn_height()
     _vehicle.process_mode = Node.PROCESS_MODE_PAUSABLE
     _vehicle.global_transform = _start_transform
     add_child(_vehicle)
