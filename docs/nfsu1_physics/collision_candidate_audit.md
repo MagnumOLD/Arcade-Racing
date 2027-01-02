@@ -76,3 +76,44 @@
 3. relative-motion snapshot (`0x47D510)).
 
 Downstream consumer snapshot и фактический impulse solver пока не найдены. Называть `0x483B00`, `0x47DCE0`, `0x47DDE0` полным collision response нельзя.
+
+
+## Дополнение: broadphase и геометрический contact-candidate pipeline (2027-01-02)
+
+### 1. Candidate list / AABB path
+
+`0x440820` сбрасывает candidate-record list и связанные счётчики/ссылки.
+
+`0x440890`:
+- получает два набора ограничивающих координат через `0x5673A0`;
+- сравнивает min/max по трём осям;
+- при пересечении/валидном overlap добавляет или обновляет candidate record;
+- очищает старые ссылки/счётчики перед перестроением списка.
+
+Это broadphase/contact candidate management, а не физический impulse solver.
+
+### 2. Геометрическая коррекция 0x484050
+
+`0x484050` вызывается, в частности, из `0x48C670` и `0x48E698` после `0x483B00`.
+
+Функция:
+1. получает/строит две точки и преобразует их через matrix/vector helpers;
+2. формирует среднюю точку с коэффициентом 0.5;
+3. вызывает `0x483DA0` для корректировки точки по набору contact/material records;
+4. добавляет полученную геометрическую поправку;
+5. вызывает `0x483F90`, который преобразует вектор и записывает результат в выходной буфер;
+6. уменьшает reference counters использованных contact records.
+
+В этой цепочке не обнаружено записи в RigidBody state array, force accumulator `+0x70..+0x88` или torque accumulator `+0x108). Поэтому `0x484050` подтверждён как геометрическая подготовка/коррекция contact data, а не доказанный расчёт restitution/normal impulse.
+
+### 3. Сводка подтверждённого collision path
+
+- `0x440820/0x440890`: candidate list reset/rebuild и AABB overlap.
+- `0x483B00`: валидация candidate и подготовка локальных transform/vector данных.
+- `0x483DA0`: weighted contact-point correction по материалам/записям.
+- `0x483F90`: vector transform/output helper.
+- `0x484050`: объединяет/корректирует геометрические candidate points.
+- `0x47D510`: snapshot current/previous point groups и relative-motion channels.
+- `0x48C670`, `0x48DB5E`, `0x48E698`: реальные call paths, использующие эту геометрическую цепочку.
+
+**Не найдено в этих функциях:** нормальный импульс, коэффициент restitution, касательный импульс/трение и явное изменение линейной/угловой скорости обоих тел. Это остаётся открытой частью NFS-COLL.

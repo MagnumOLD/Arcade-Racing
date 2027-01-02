@@ -259,14 +259,16 @@ F_drag = -object[+0x144] * g(|v|) * v
 
 ## 8. Столкновения
 
-Подтверждён отдельный кластер:
-- `0x483B00` — валидация contact candidate и подготовка transform/basis;
-- `0x483DA0` — проход contact-like записей и усреднённая взвешенная геометрическая поправка;
-- `0x484050` — candidate point correction;
+Подтверждённый pipeline:
+- `0x440820/0x440890` — сброс/перестроение candidate list и AABB overlap;
+- `0x483B00` — валидация candidate и подготовка transform/basis;
+- `0x483DA0` — weighted contact-point correction по contact/material records;
+- `0x484050` — объединение/геометрическая коррекция contact points;
+- `0x483F90` — vector transform/output helper;
 - `0x47DCE0/0x47DDE0` — подготовка basis/transform данных;
 - `0x47D510` — snapshot current/previous point groups и relative-motion channels `+0x1E0..+0x24C`.
 
-Normal impulse, restitution, tangential friction и полный auto-auto/auto-world response не найдены. Поэтому не копировать этот неполный кластер как готовый solver.
+В этих функциях не обнаружены записи в rigid-body state/force accumulators и не найдены normal impulse, restitution или tangential impulse. Это пока геометрия контакта и подготовка данных, а не готовый collision solver. Полный auto-auto/auto-world response остаётся открытым.
 
 ## 9. Целевая реализация в Godot 4.8
 

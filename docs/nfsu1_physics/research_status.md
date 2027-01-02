@@ -137,3 +137,10 @@
 - Подтверждён force/moment accumulator `0x5848B0): добавляет силу в `object+0x70..+0x78`, момент `r×F` в `object+0x80..+0x88`; исходные ограничения модулей — 1000 и 10, единицы неизвестны.
 - `0x475110` вызывает `0x4766B0`; тот проходит четыре wheel/contact slots и условно применяет вклады через `0x5848B0`.
 - Это закрывает наличие отдельного пути преобразования контактных сил в момент кузова, но не полный force scalar и не связь всех входов с tire/suspension.
+
+
+## Дополнение цикла 2027-01-02: collision pipeline уточнён
+
+- Подтверждён broadphase AABB candidate path: `0x440820` reset, `0x440890` overlap/rebuild.
+- `0x484050` теперь классифицирован по фактическому call flow: собирает и корректирует contact points, вызывает `0x483DA0` и `0x483F90), но не изменяет rigid-body state/force accumulators.
+- NFS-COLL переведён из NOT_STARTED в PARTIAL: геометрический этап понятнее, но impulse response всё ещё не найден.
